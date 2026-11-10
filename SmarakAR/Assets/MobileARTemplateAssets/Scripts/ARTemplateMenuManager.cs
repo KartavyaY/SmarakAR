@@ -418,6 +418,13 @@ namespace UnityEngine.XR.Templates.AR
             {
                 Destroy(child.gameObject);
             }
+
+            // Smarak: spawned objects are re-parented under AR anchors (see SpawnAnchorer),
+            // so they are no longer children of the spawner.
+            foreach (var anchored in FindObjectsByType<Smarak.AR.AnchoredObject>(FindObjectsSortMode.None))
+            {
+                Destroy(anchored.gameObject);
+            }
         }
 
         /// <summary>

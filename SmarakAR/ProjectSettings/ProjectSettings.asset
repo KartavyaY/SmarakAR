@@ -576,7 +576,7 @@ PlayerSettings:
   enableInternalProfiler: 0
   logObjCUncaughtExceptions: 1
   enableCrashReportAPI: 0
-  cameraUsageDescription: AR Camera
+  cameraUsageDescription: Smarak uses the camera to place a 3D Taj Mahal on your table in augmented reality.
   locationUsageDescription: 
   microphoneUsageDescription: 
   bluetoothUsageDescription: 
