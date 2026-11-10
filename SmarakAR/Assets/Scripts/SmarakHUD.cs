@@ -30,8 +30,12 @@ namespace Smarak.AR
         [SerializeField] ARInteractorSpawnTrigger m_SpawnTrigger;
         [SerializeField] ARTemplateMenuManager m_MenuManager;
 
+        static readonly int k_PlaneAlphaId = Shader.PropertyToID("_PlaneAlpha");
+        const float k_PlaneFadeSeconds = 0.3f;
+
         MonumentLayers m_Monument;
         bool m_PlanesVisible = true;
+        float m_PlaneAlpha = 1f;
 
         void OnEnable()
         {
@@ -92,10 +96,26 @@ namespace Smarak.AR
 
         void OnTogglePlanes()
         {
-            // The template menu owns plane fading; it toggles its own flag, so mirror it here.
-            m_MenuManager.ShowHideDebugPlane();
             m_PlanesVisible = !m_PlanesVisible;
             UpdatePlanesLabel();
+        }
+
+        void LateUpdate()
+        {
+            // The template's ARPlaneMeshVisualizerFader (deprecated XRI tween) never got its alpha
+            // onto the plane material on device, and it writes _PlaneAlpha every Update. So the HUD
+            // owns plane visibility: fade our own value and write it after the fader, every frame,
+            // on every plane (new planes included). _PlaneAlpha = 0 hides plane, dots and shadows.
+            var target = m_PlanesVisible ? 1f : 0f;
+            m_PlaneAlpha = Mathf.MoveTowards(m_PlaneAlpha, target, Time.unscaledDeltaTime / k_PlaneFadeSeconds);
+
+            if (m_PlaneManager == null)
+                return;
+            foreach (var plane in m_PlaneManager.trackables)
+            {
+                if (plane.TryGetComponent<MeshRenderer>(out var r))
+                    r.material.SetFloat(k_PlaneAlphaId, m_PlaneAlpha);
+            }
         }
 
         void UpdatePlanesLabel()
