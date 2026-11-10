@@ -233,13 +233,13 @@
       }
     },
     "com.unity.xr.arcore": {
-      "version": "6.6.2",
+      "version": "6.7.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {
         "com.unity.xr.core-utils": "2.6.0",
         "com.unity.xr.management": "4.4.0",
-        "com.unity.xr.arfoundation": "6.6.2",
+        "com.unity.xr.arfoundation": "6.7.1",
         "com.unity.modules.androidjni": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
