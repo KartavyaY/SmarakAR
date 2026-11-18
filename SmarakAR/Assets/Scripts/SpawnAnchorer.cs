@@ -102,7 +102,7 @@ namespace Smarak.AR
             if (spawned == null)
             {
                 // Object was deleted while the anchor was being created.
-                Destroy(anchor.gameObject);
+                AnchoredObject.RemoveAnchor(anchor, m_AnchorManager);
                 return;
             }
 
