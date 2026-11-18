@@ -256,7 +256,8 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_TipsTag").objectReferenceValue = tipsTag;
             plannerSo.FindProperty("m_ChipOn").colorValue = k_Accent;
             plannerSo.FindProperty("m_ChipOff").colorValue = k_Secondary;
-            plannerSo.FindProperty("m_TextOn").colorValue = k_OnAccent;
+            plannerSo.FindProperty("m_TextOn").colorValue = k_AccentLight; // outlined chips: amber rim + tint, amber label
+            plannerSo.FindProperty("m_TextOff").colorValue = k_Text;
             plannerSo.ApplyModifiedPropertiesWithoutUndo();
             log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts, pages built\n");
             return true;
@@ -304,7 +305,9 @@ namespace Smarak.Editor
             var chips = new Button[names.Length];
             for (var i = 0; i < names.Length; i++)
             {
-                chips[i] = Button($"{label} {names[i]} Chip", row, res, names[i], i == selected, out var t);
+                // Outlined chips; VisitPlanner paints the selection (amber rim + tint, amber label). Same start state here.
+                chips[i] = Button($"{label} {names[i]} Chip", row, res, names[i], false, out var t);
+                if (i == selected) { chips[i].image.color = k_Accent; t.color = k_AccentLight; }
                 t.fontSizeMax = 26; t.fontSizeMin = 18; t.fontSize = 26;
             }
             return chips;

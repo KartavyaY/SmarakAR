@@ -34,7 +34,7 @@ namespace Smarak.Editor
         const float k_Touch = 96f;        // button height, ~47 pt
         const float k_SliderHit = 90f;    // slider touch height, 44 pt; the visible track is thinner
         const float k_Track = 14f;
-        const float k_Knob = 60f;
+        const float k_Knob = 52f;
         const float k_ButtonFont = 30f;   // ~15 pt
         const float k_BodyFont = 32f;     // ~16 pt
         const float k_LabelFont = 28f;
@@ -45,15 +45,41 @@ namespace Smarak.Editor
         const string k_Disclaimer = "Interpretation, not a survey-accurate model";
         const string k_SpriteDir = "Assets/UI/Generated";
 
-        static readonly Color k_Panel = new Color(0.07f, 0.06f, 0.05f, 0.72f);
-        static readonly Color k_Secondary = new Color(1f, 1f, 1f, 0.16f);
-        static readonly Color k_Accent = new Color(0.93f, 0.80f, 0.55f); // sandstone gold
-        static readonly Color k_OnAccent = new Color(0.16f, 0.12f, 0.06f);
-        static readonly Color k_Track_ = new Color(1f, 1f, 1f, 0.28f);
-
-        static readonly Color k_HomeBg = new Color(0.075f, 0.062f, 0.05f, 1f); // opaque: hides the camera feed
+        // "Heritage Lens" tokens (UI Redesign/, Google Stitch): zinc surfaces, 1 px borders, amber accent.
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
+        static readonly Color k_Bg = Hex("#09090B");
+        static readonly Color k_Surface = Hex("#121215");
+        static readonly Color k_Raised = Hex("#18181B");
+        static readonly Color k_Border = Hex("#27272A");
+        static readonly Color k_BorderStrong = Hex("#3F3F46");
+        static readonly Color k_Accent = Hex("#F59E0B");      // amber: primary, selected, key labels
+        static readonly Color k_AccentLight = Hex("#FBBF24");
+        static readonly Color k_OnAccent = Hex("#09090B");
+        static readonly Color k_Text = Hex("#FAFAFA");
+        static readonly Color k_Muted = Hex("#A1A1AA");
+        static readonly Color k_Live = Hex("#10B981");
+        // Older names, kept so every screen picks up the new look.
+        static readonly Color k_Panel = new Color(k_Surface.r, k_Surface.g, k_Surface.b, 0.97f); // over the camera feed
+        static readonly Color k_Secondary = k_BorderStrong; // outlined sprite: this rim, 25% of it as fill
+        static readonly Color k_Track_ = k_Border;
+        static readonly Color k_HomeBg = k_Bg; // opaque: hides the camera feed
 
         static Sprite s_Rounded, s_Circle, s_Chevron, s_House, s_MapPin;
+        static Sprite s_Outlined, s_Ring, s_Gradient, s_Glow, s_Knob, s_CircleRing;
+        static TMP_FontAsset s_Font, s_FontSemi, s_FontBold, s_Icons;
+
+        const string k_FontDir = "Assets/Fonts";
+
+        /// <summary>Material Symbols Rounded code points (fonts.google.com/icons). The icon font is a fallback of Inter, so
+        /// these work inside any label; <see cref="Icon"/> draws one on its own.</summary>
+        internal static class Ic
+        {
+            public const string Home = "", Back = "", Forward = "", Close = "", Info = "",
+                Map = "", Pin = "", Time = "", Day = "", Sun = "", Event = "",
+                Spark = "", ViewAR = "", Star = "", Car = "", Layers = "", Touch = "",
+                Hand = "", Explore = "", Family = "", Book = "", Camera = "", Fort = "",
+                Train = "", Temple = "", Lightbulb = "", Lock = "", Reset = "";
+        }
 
         [MenuItem("Smarak/Build Demo HUD")]
         public static void BuildMenu()
@@ -171,6 +197,7 @@ namespace Smarak.Editor
             }
 
             LoadSprites();
+            LoadFonts(log);
             var tmpRes = new TMP_DefaultControls.Resources { standard = s_Rounded, background = s_Rounded };
 
             // Root: full screen, fitted to the safe area, drawn above the template UI.
@@ -235,7 +262,10 @@ namespace Smarak.Editor
             var chips = new Button[presetNames.Length];
             for (var i = 0; i < presetNames.Length; i++)
             {
-                chips[i] = Button($"Time {presetNames[i]} Chip", chipRow, tmpRes, presetNames[i], i == 0, out var chipLabel);
+                chips[i] = Button($"Time {presetNames[i]} Chip", chipRow, tmpRes, presetNames[i], false, out var chipLabel);
+                chips[i].image.sprite = s_Rounded; // filled amber when on, clear when off (TimeOfDay paints it; same start state here)
+                chips[i].image.color = i == 0 ? k_Accent : Color.clear;
+                chipLabel.color = i == 0 ? k_OnAccent : k_Muted;
                 chipLabel.fontSizeMax = 26; chipLabel.fontSizeMin = 20; chipLabel.fontSize = 26;
             }
 
@@ -442,9 +472,10 @@ namespace Smarak.Editor
             chipsProp.arraySize = chips.Length;
             for (var i = 0; i < chips.Length; i++)
                 chipsProp.GetArrayElementAtIndex(i).objectReferenceValue = chips[i];
-            todSo.FindProperty("m_ChipOn").colorValue = k_Accent;
-            todSo.FindProperty("m_ChipOff").colorValue = k_Secondary;
+            todSo.FindProperty("m_ChipOn").colorValue = k_Accent;   // segmented control: amber fill on,
+            todSo.FindProperty("m_ChipOff").colorValue = Color.clear; // nothing off (the track shows through)
             todSo.FindProperty("m_TextOn").colorValue = k_OnAccent;
+            todSo.FindProperty("m_TextOff").colorValue = k_Muted;
             todSo.ApplyModifiedPropertiesWithoutUndo();
             log.Append($"time of day: {chips.Length} chips, TimeOfDay on '{estimator.name}'\n");
             log.Append("home screen + AppFlow built (app opens on Home)\n");
@@ -500,7 +531,7 @@ namespace Smarak.Editor
             Stretch(fill, Vector2.zero, new Vector2(0, 1));
             var fillImg = fill.gameObject.AddComponent<Image>();
             fillImg.sprite = s_Rounded; fillImg.type = Image.Type.Sliced; fillImg.pixelsPerUnitMultiplier = 4f;
-            fillImg.color = k_Accent; fillImg.raycastTarget = false;
+            fillImg.sprite = s_Gradient; fillImg.color = Color.white; fillImg.raycastTarget = false;
 
             var handleArea = NewRect("Handle Slide Area", root);
             Stretch(handleArea, Vector2.zero, Vector2.one);
@@ -509,7 +540,7 @@ namespace Smarak.Editor
             // The Slider stretches the handle to the slide area's height (anchors y 0..1), so the size is an offset.
             Anchor(handle, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(k_Knob, k_Knob - k_SliderHit));
             var handleImg = handle.gameObject.AddComponent<Image>();
-            handleImg.sprite = s_Circle; handleImg.color = Color.white; handleImg.raycastTarget = false;
+            handleImg.sprite = s_Knob; handleImg.color = Color.white; handleImg.raycastTarget = false;
 
             var slider = root.gameObject.AddComponent<Slider>();
             slider.fillRect = fill;
@@ -538,6 +569,93 @@ namespace Smarak.Editor
             s_Chevron = MakeSprite("Chevron", 64, 0, (x, y) => Chevron(x, y));
             s_House = MakeSprite("House", 64, 0, (x, y) => House(x, y));
             s_MapPin = MakeSprite("MapPin", 64, 0, (x, y) => MapPin(x, y));
+            // Redesign: tint decides the colour. Outlined = 2 px rim + 25% fill (chips, cards, secondary buttons);
+            // Ring = rim only (panel borders); Gradient = amber, baked colour (primary buttons, tint white).
+            s_Outlined = MakeSprite("Outlined", 96, 32, (x, y) => Outline(RoundedSdf(x, y, 96, 32), 2f, 0.25f));
+            s_Ring = MakeSprite("Ring", 96, 32, (x, y) => Outline(RoundedSdf(x, y, 96, 32), 2f, 0f));
+            s_Gradient = MakeSprite("AmberGradient", 96, 32, (x, y) => RoundedRect(x, y, 96, 32),
+                                    (x, y) => Color.Lerp(k_AccentLight, k_Accent, x / 96f));
+            // Soft halo around a rounded rect inset 40 px (the "heritage glow"); 9-sliced so it fits any button.
+            s_Glow = MakeSprite("Glow", 128, 60, (x, y) =>
+            {
+                var d = RoundedSdf(x - 40f, y - 40f, 48, 20);
+                return d <= 0f ? 1f : Mathf.Pow(Mathf.Clamp01(1f - d / 40f), 2f);
+            });
+            // Slider knob: white disc with an amber rim (colour baked, tint white).
+            s_Knob = MakeSprite("Knob", 128, 0, (x, y) => Circle(x, y, 64f, 64f, 62f) ? 1f : 0f,
+                                (x, y) => (x - 64f) * (x - 64f) + (y - 64f) * (y - 64f) > 50f * 50f ? k_Accent : Color.white);
+            s_CircleRing = MakeSprite("CircleRing", 128, 0, (x, y) =>
+            {
+                var d = Mathf.Sqrt((x - 64f) * (x - 64f) + (y - 64f) * (y - 64f)) - 62f;
+                return Outline(d, 5f, 0.14f);
+            });
+        }
+
+        /// <summary>Signed distance to a rounded square of side <paramref name="size"/> at the origin (negative inside).</summary>
+        static float RoundedSdf(float x, float y, float size, float r)
+        {
+            var h = size / 2f;
+            var qx = Mathf.Abs(x - h) - (h - r); var qy = Mathf.Abs(y - h) - (h - r);
+            var ox = Mathf.Max(qx, 0f); var oy = Mathf.Max(qy, 0f);
+            return Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
+        }
+
+        /// <summary>Coverage for an outlined shape: 1 within <paramref name="rim"/> of the edge, <paramref name="fill"/> inside.</summary>
+        static float Outline(float d, float rim, float fill) => d > 0f ? 0f : d > -rim ? 1f : fill;
+
+        /// <summary>
+        /// Inter (body, SemiBold and Bold through TMP's weight table, so FontStyles.Bold is the real bold) and the
+        /// Material Symbols icon font as Inter's fallback. Dynamic SDF assets, made once into Fonts/Generated.
+        /// </summary>
+        static void LoadFonts(System.Text.StringBuilder log)
+        {
+            const string ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~·•–—‘’“”…›‹×°";
+            s_Font = FontAsset("Inter-Regular.ttf", "Inter Regular SDF", ascii);
+            s_FontSemi = FontAsset("Inter-SemiBold.ttf", "Inter SemiBold SDF", ascii);
+            s_FontBold = FontAsset("Inter-Bold.ttf", "Inter Bold SDF", ascii);
+            var icons = typeof(Ic).GetFields();
+            var glyphs = new System.Text.StringBuilder();
+            foreach (var f in icons) glyphs.Append((string)f.GetValue(null));
+            s_Icons = FontAsset("MaterialSymbolsRounded.ttf", "Material Symbols SDF", glyphs.ToString());
+            foreach (var f in icons)
+                if (!s_Icons.HasCharacter(((string)f.GetValue(null))[0], false, true))
+                    log.Append($"WARN icon {f.Name} not in Material Symbols\n");
+
+            var fallbacks = new System.Collections.Generic.List<TMP_FontAsset> { s_Icons };
+            if (TMP_Settings.defaultFontAsset != null) fallbacks.Add(TMP_Settings.defaultFontAsset); // odd characters
+            foreach (var fa in new[] { s_Font, s_FontSemi, s_FontBold })
+            {
+                fa.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset>(fallbacks);
+                var table = fa.fontWeightTable;
+                table[6].regularTypeface = s_FontSemi;
+                table[7].regularTypeface = s_FontBold;
+                EditorUtility.SetDirty(fa);
+            }
+            AssetDatabase.SaveAssets();
+            log.Append("fonts: Inter Regular/SemiBold/Bold + Material Symbols fallback\n");
+        }
+
+        static TMP_FontAsset FontAsset(string ttf, string name, string preload)
+        {
+            var dir = $"{k_FontDir}/Generated";
+            var path = $"{dir}/{name}.asset";
+            var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+            if (fa == null)
+            {
+                System.IO.Directory.CreateDirectory(dir);
+                var font = AssetDatabase.LoadAssetAtPath<Font>($"{k_FontDir}/{ttf}");
+                if (font == null) throw new System.Exception($"font {k_FontDir}/{ttf} missing");
+                fa = TMP_FontAsset.CreateFontAsset(font, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+                fa.name = name;
+                AssetDatabase.CreateAsset(fa, path);
+                fa.atlasTextures[0].name = name + " Atlas";
+                AssetDatabase.AddObjectToAsset(fa.atlasTextures[0], fa);
+                fa.material.name = name + " Material";
+                AssetDatabase.AddObjectToAsset(fa.material, fa);
+            }
+            fa.TryAddCharacters(preload, out _);
+            EditorUtility.SetDirty(fa);
+            return fa;
         }
 
         /// <summary>Map pin: a filled teardrop (round head, point at the bottom) with a round hole. Texture y is up.</summary>
@@ -681,7 +799,8 @@ namespace Smarak.Editor
             return Mathf.Sqrt(dx * dx + dy * dy);
         }
 
-        static Sprite MakeSprite(string name, int size, int border, System.Func<float, float, float> coverage)
+        static Sprite MakeSprite(string name, int size, int border, System.Func<float, float, float> coverage,
+                                 System.Func<float, float, Color> colour = null)
         {
             var path = $"{k_SpriteDir}/{name}.png";
             System.IO.Directory.CreateDirectory(k_SpriteDir);
@@ -694,7 +813,8 @@ namespace Smarak.Editor
                     for (var sy = 0; sy < ss; sy++)
                         for (var sx = 0; sx < ss; sx++)
                             a += coverage(x + (sx + 0.5f) / ss, y + (sy + 0.5f) / ss);
-                    tex.SetPixel(x, y, new Color(1, 1, 1, a / (ss * ss)));
+                    var c = colour != null ? colour(x + 0.5f, y + 0.5f) : Color.white;
+                    tex.SetPixel(x, y, new Color(c.r, c.g, c.b, a / (ss * ss)));
                 }
             System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
@@ -738,19 +858,75 @@ namespace Smarak.Editor
             return (RectTransform)go.transform;
         }
 
-        static RectTransform Panel(string name, Transform parent)
+        /// <summary>Card / sheet: zinc fill with a 1 px border ("Border" child, outside any layout).</summary>
+        static RectTransform Panel(string name, Transform parent) => Panel(name, parent, k_Panel, 1f);
+
+        static RectTransform Panel(string name, Transform parent, Color fill, float corner)
         {
             var rt = NewRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = s_Rounded; img.type = Image.Type.Sliced; img.color = k_Panel;
-            img.pixelsPerUnitMultiplier = 1f; // 32-unit corners (~16 pt)
+            img.sprite = s_Rounded; img.type = Image.Type.Sliced; img.color = fill;
+            img.pixelsPerUnitMultiplier = corner; // 1 = 32-unit corners (~16 pt)
+            Border(rt, k_Border, corner);
             return rt;
+        }
+
+        static Image Border(RectTransform parent, Color colour, float corner)
+        {
+            var b = NewRect("Border", parent);
+            Stretch(b, Vector2.zero, Vector2.one);
+            b.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var img = b.gameObject.AddComponent<Image>();
+            img.sprite = s_Ring; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = corner;
+            img.color = colour; img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>
+        /// Soft amber halo behind an anchored (not laid-out) primary button: a sibling just before it with the same
+        /// rect, grown by 36 units, so it draws underneath. Call after the button is positioned.
+        /// </summary>
+        static void Glow(Transform button, float alpha = 0.3f)
+        {
+            var brt = (RectTransform)button;
+            var g = NewRect(button.name + " Glow", button.parent);
+            g.SetSiblingIndex(button.GetSiblingIndex());
+            g.anchorMin = brt.anchorMin; g.anchorMax = brt.anchorMax; g.pivot = brt.pivot;
+            g.anchoredPosition = brt.anchoredPosition; g.sizeDelta = brt.sizeDelta + new Vector2(72f, 72f);
+            g.anchoredPosition += (brt.pivot - new Vector2(0.5f, 0.5f)) * 72f; // grow evenly around the button
+            var img = g.gameObject.AddComponent<Image>();
+            img.sprite = s_Glow; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1f;
+            img.color = new Color(k_Accent.r, k_Accent.g, k_Accent.b, alpha); img.raycastTarget = false;
+        }
+
+        /// <summary>Small rounded label pill (eyebrows, tags): outlined in <paramref name="colour"/>, text in it too.</summary>
+        static RectTransform Pill(string name, Transform parent, string label, Color colour, float fontSize, out TMP_Text text)
+        {
+            var rt = NewRect(name, parent);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = s_Outlined; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.9f;
+            img.color = new Color(colour.r, colour.g, colour.b, 0.55f); img.raycastTarget = false;
+            text = Text(name + " Text", rt, label, fontSize, colour);
+            text.fontWeight = FontWeight.Bold; text.characterSpacing = 10;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(text.rectTransform, Vector2.zero, Vector2.one);
+            return rt;
+        }
+
+        /// <summary>One Material Symbols glyph (see <see cref="Ic"/>).</summary>
+        static TMP_Text Icon(string name, Transform parent, string glyph, float size, Color colour)
+        {
+            var t = Text(name, parent, glyph, size, colour);
+            t.font = s_Icons;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            return t;
         }
 
         static TMP_Text Text(string name, Transform parent, string value, float size, Color colour)
         {
             var rt = NewRect(name, parent);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            if (s_Font != null) t.font = s_Font;
             t.text = value; t.fontSize = size; t.color = colour;
             t.alignment = TextAlignmentOptions.Center;
             t.textWrappingMode = TextWrappingModes.Normal;
@@ -758,7 +934,10 @@ namespace Smarak.Editor
             return t;
         }
 
-        /// <summary>Rounded button: primary is gold with dark text, secondary is translucent white with white text.</summary>
+        /// <summary>
+        /// Pill button. Primary: amber gradient, dark text. Secondary: outlined zinc (rim + faint fill), white text.
+        /// Chip groups recolour <c>image.color</c> at runtime, which tints the outlined sprite.
+        /// </summary>
         static Button Button(string name, Transform parent, TMP_DefaultControls.Resources res, string label, bool primary, out TMP_Text text)
         {
             var go = TMP_DefaultControls.CreateButton(res);
@@ -766,8 +945,9 @@ namespace Smarak.Editor
             go.layer = parent.gameObject.layer;
             go.transform.SetParent(parent, false);
             var img = go.GetComponent<Image>();
-            img.sprite = s_Rounded; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.4f;
-            img.color = primary ? k_Accent : k_Secondary;
+            img.sprite = primary ? s_Gradient : s_Outlined; img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 0.67f; // 48-unit corners: a full pill at the 96-unit button height
+            img.color = primary ? Color.white : k_Secondary;
             var button = go.GetComponent<Button>();
             var colors = button.colors;
             colors.normalColor = Color.white;
@@ -776,8 +956,10 @@ namespace Smarak.Editor
             colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
             button.colors = colors;
             text = go.GetComponentInChildren<TMP_Text>();
-            text.text = label; text.fontSize = k_ButtonFont; text.fontStyle = FontStyles.Bold;
-            text.color = primary ? k_OnAccent : Color.white;
+            if (s_Font != null) text.font = s_Font;
+            text.text = label; text.fontSize = k_ButtonFont; text.fontStyle = FontStyles.Normal;
+            text.fontWeight = FontWeight.SemiBold;
+            text.color = primary ? k_OnAccent : k_Text;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.enableAutoSizing = true; text.fontSizeMin = 22; text.fontSizeMax = k_ButtonFont;
             return button;

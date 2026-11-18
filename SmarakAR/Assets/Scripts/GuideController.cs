@@ -447,7 +447,7 @@ namespace Smarak.AR
 
         /// <summary>Body text for an answer: the question in gold on its own line, then the answer. Public for the render check.</summary>
         public static string AnswerText(string question, string answer) =>
-            $"<color=#EDCC8C><b>{question}</b></color>\n{answer}";
+            $"<color=#FBBF24><b>{question}</b></color>\n{answer}";
 
         static string AnswerPrompt(GuidePart part, string question)
         {

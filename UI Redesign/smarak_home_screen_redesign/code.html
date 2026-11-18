@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Smarak - AR Heritage Guide</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Configuration -->
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            background: '#09090b',
+            foreground: '#fafafa',
+            card: {
+              DEFAULT: '#121215',
+              border: '#27272a'
+            },
+            accent: {
+              gold: '#eab308',
+              amber: '#f59e0b',
+              glow: 'rgba(245, 158, 11, 0.15)'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', '"Times New Roman"', 'Times', 'serif']
+          },
+          boxShadow: {
+            'glow-amber': '0 0 25px -5px rgba(245, 158, 11, 0.25)',
+            'subtle-card': '0 4px 20px -2px rgba(0, 0, 0, 0.5)'
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom Styles for iOS Native Feel & Glassmorphism -->
+<style data-purpose="app-shell-styles">
+    body {
+      background-color: #050507;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    /* Subtle background radial glow */
+    .hero-radial-glow {
+      background: radial-gradient(circle 260px at 50% 28%, rgba(245, 158, 11, 0.08), transparent 70%);
+    }
+
+    /* Architectural grid trace */
+    .bg-grid-subtle {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-0 sm:p-4 text-zinc-100">
+<!-- BEGIN: PhoneFrameWrapper -->
+<!-- Encapsulates the screen into a realistic iOS viewport for desktop & full-screen on mobile -->
+<main class="w-full max-w-[420px] h-[100dvh] sm:h-[880px] sm:max-h-[92vh] bg-[#09090b] border-0 sm:border sm:border-zinc-800/80 sm:rounded-[52px] shadow-2xl flex flex-col relative overflow-hidden hero-radial-glow">
+<!-- BEGIN: iOSStatusBarArea -->
+<header class="pt-3 px-6 flex justify-between items-center text-xs font-semibold text-zinc-400 z-30 select-none">
+<!-- Time -->
+<span class="tracking-tight text-sm font-medium text-zinc-200">9:41</span>
+<!-- Dynamic Island Mockup -->
+<div class="h-6 w-24 bg-black rounded-full border border-zinc-800/70 flex items-center justify-end px-2 gap-1.5 shadow-inner">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 animate-pulse"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-zinc-800"></span>
+</div>
+<!-- System Status Icons -->
+<div class="flex items-center gap-1.5 text-zinc-300">
+<!-- Cellular Signal -->
+<svg class="w-3.5 h-3.5 fill-current" viewbox="0 0 24 24">
+<path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 18.25c-.2.2-.2.51 0 .71.2.2.51.2.71 0l.64-.64C7.23 19.34 9.48 20 12 20s4.77-.66 6.3-1.68l.64.64c.2.2.51.2.71 0 .2-.2.2-.51 0-.71l-.62-.64C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z" opacity="0.3"></path>
+<path d="M2 18h3v3H2zm5-4h3v7H7zm5-4h3v11h-3zm5-5h3v16h-3z"></path>
+</svg>
+<!-- Wifi -->
+<svg class="w-3.5 h-3.5 fill-current" viewbox="0 0 24 24">
+<path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98A16.88 16.88 0 0012 4zm0 4c3.31 0 6.36 1.25 8.7 3.32L12 19.98 3.3 11.32C5.64 9.25 8.69 8 12 8z"></path>
+</svg>
+<!-- Battery -->
+<div class="w-5 h-2.5 border border-zinc-400 rounded-sm p-0.5 flex items-center">
+<div class="h-full w-full bg-zinc-200 rounded-[1px]"></div>
+</div>
+</div>
+</header>
+<!-- END: iOSStatusBarArea -->
+<!-- BEGIN: ScrollableContent -->
+<div class="flex-1 overflow-y-auto px-5 pt-3 pb-6 flex flex-col justify-between no-scrollbar">
+<!-- Top Section: Header & Heritage Pitch -->
+<section class="flex flex-col items-center text-center mt-2" data-purpose="hero-section">
+<!-- Tag / Category Pill -->
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 backdrop-blur-md mb-3 transition-all hover:bg-amber-500/15">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+<span class="text-[11px] font-semibold tracking-[0.2em] text-amber-300 uppercase">AR HERITAGE GUIDE</span>
+</div>
+<!-- Main Monument App Title -->
+<h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-2 font-sans flex items-center justify-center">
+          Smarak
+          <span class="inline-block ml-1 text-amber-400 transform translate-y-[-2px] text-3xl font-serif">.</span>
+</h1>
+<!-- Editorial Subtitle -->
+<p class="text-zinc-300 text-base sm:text-lg font-normal max-w-[280px] leading-snug tracking-tight">
+          See the <span class="text-amber-200 font-medium">Taj Mahal</span> rebuilt on your table
+        </p>
+<!-- Divider with Architectural Diamond Accents -->
+<div class="flex items-center gap-3 w-36 my-4 opacity-75">
+<div class="h-[1px] flex-1 bg-gradient-to-r from-transparent to-zinc-700"></div>
+<div class="w-1.5 h-1.5 rotate-45 border border-amber-400/80 bg-zinc-900"></div>
+<div class="h-[1px] flex-1 bg-gradient-to-l from-transparent to-zinc-700"></div>
+</div>
+<!-- Curated Discovery Card: 'Did You Know' -->
+<aside class="w-full bg-gradient-to-b from-zinc-900/90 to-zinc-900/40 border border-zinc-800/80 rounded-2xl p-4 text-left shadow-subtle-card backdrop-blur-sm relative overflow-hidden group" data-purpose="architectural-curiosity">
+<!-- Subtle corner ornament accent -->
+<div class="absolute -right-6 -bottom-6 w-16 h-16 bg-amber-500/5 rounded-full blur-xl group-hover:bg-amber-500/10 transition-colors"></div>
+<div class="flex items-center gap-2 mb-2">
+<svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-[11px] font-bold tracking-widest text-amber-400 uppercase">Did you know?</span>
+</div>
+<p class="text-zinc-300 text-xs sm:text-[13px] leading-relaxed font-normal">
+            The Quran verses around the great arches get slightly bigger higher up, so from the ground they appear identical in size.
+          </p>
+</aside>
+</section>
+<!-- Middle Section: Step-by-Step Experience Flow -->
+<section class="my-5" data-purpose="interaction-steps">
+<h2 class="sr-only">How to use Smarak AR</h2>
+<div class="flex flex-col space-y-3.5 relative">
+<!-- Vertical subtle connection line behind steps -->
+<div class="absolute left-[19px] top-4 bottom-5 w-[1px] bg-gradient-to-b from-amber-500/40 via-zinc-800 to-zinc-800/20 -z-0"></div>
+<!-- Step 1 -->
+<div class="relative z-10 flex items-center gap-3.5 bg-zinc-900/50 hover:bg-zinc-900/80 border border-zinc-800/60 rounded-xl p-3 transition duration-200 backdrop-blur-xs">
+<div class="w-8 h-8 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center text-xs font-bold shadow-sm flex-shrink-0">
+              1
+            </div>
+<div class="flex-1 text-left">
+<p class="text-zinc-200 text-xs sm:text-[13px] font-medium leading-snug">
+                Point at the printed Smarak marker
+              </p>
+<span class="text-[11px] text-zinc-500 font-normal">Or any textured flat surface</span>
+</div>
+<!-- Target Icon -->
+<svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M12 4v1m0 14v1m8-8h-1M5 12H4m14.071 7.071l-.707-.707M6.636 6.636l-.707-.707m12.728 0l-.707.707M6.636 17.364l-.707.707M12 16a4 4 0 100-8 4 4 0 000 8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+</div>
+<!-- Step 2 -->
+<div class="relative z-10 flex items-center gap-3.5 bg-zinc-900/50 hover:bg-zinc-900/80 border border-zinc-800/60 rounded-xl p-3 transition duration-200 backdrop-blur-xs">
+<div class="w-8 h-8 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center text-xs font-bold shadow-sm flex-shrink-0">
+              2
+            </div>
+<div class="flex-1 text-left">
+<p class="text-zinc-200 text-xs sm:text-[13px] font-medium leading-snug">
+                Rebuild it layer by layer
+              </p>
+<span class="text-[11px] text-zinc-500 font-normal">Foundations, marble dome &amp; minarets</span>
+</div>
+<!-- Layers Icon -->
+<svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+</div>
+<!-- Step 3 -->
+<div class="relative z-10 flex items-center gap-3.5 bg-zinc-900/50 hover:bg-zinc-900/80 border border-zinc-800/60 rounded-xl p-3 transition duration-200 backdrop-blur-xs">
+<div class="w-8 h-8 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center text-xs font-bold shadow-sm flex-shrink-0">
+              3
+            </div>
+<div class="flex-1 text-left">
+<p class="text-zinc-200 text-xs sm:text-[13px] font-medium leading-snug">
+                Lock it, then tap any part to learn its story
+              </p>
+<span class="text-[11px] text-zinc-500 font-normal">Audio guide &amp; archival insights</span>
+</div>
+<!-- Interactive Tap Icon -->
+<svg class="w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+</div>
+</div>
+</section>
+<!-- Bottom CTAs & Action Area -->
+<footer class="pt-2 flex flex-col space-y-3" data-purpose="actions-and-disclaimer">
+<!-- Helpful Prep Hint -->
+<div class="flex items-center justify-center gap-1.5 text-zinc-400 text-xs py-0.5">
+<svg class="w-3.5 h-3.5 text-amber-400/90" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="font-normal text-zinc-300">Keep the Smarak marker handy</span>
+<button class="text-amber-400 underline underline-offset-2 ml-1 text-xs hover:text-amber-300 font-medium" type="button">
+            Get marker PDF
+          </button>
+</div>
+<!-- Action Button Stack -->
+<div class="space-y-2.5">
+<!-- Secondary Action: Plan My Visit -->
+<button class="w-full h-12 bg-zinc-800/80 hover:bg-zinc-800 active:scale-[0.99] border border-zinc-700/60 text-zinc-100 font-medium text-sm rounded-xl transition duration-150 flex items-center justify-center gap-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-zinc-600" type="button">
+<svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+            Plan My Visit
+          </button>
+<!-- Primary Action: Explore in AR -->
+<button class="w-full h-12 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-400 active:scale-[0.99] text-zinc-950 font-semibold text-sm rounded-xl transition-all duration-150 shadow-glow-amber flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-zinc-950" type="button">
+<!-- 3D Cube / AR Camera Glyphs -->
+<svg class="w-4 h-4 text-zinc-950 stroke-[2.2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Explore in AR</span>
+</button>
+</div>
+<!-- Precision Disclaimer -->
+<p class="text-center text-[11px] text-zinc-500 tracking-wide font-normal pt-1">
+          Interpretation, not a survey-accurate model
+        </p>
+<!-- iOS Home Indicator -->
+<div class="pt-2 flex justify-center pb-1">
+<div class="w-32 h-1 bg-zinc-700/80 rounded-full"></div>
+</div>
+</footer>
+</div>
+<!-- END: ScrollableContent -->
+</main>
+<!-- END: PhoneFrameWrapper -->
+</body></html>

@@ -1,0 +1,553 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>Smarak - Route Itinerary</title>
+<!-- Tailwind CSS v3 CDN with forms and container queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              amber: '#f59e0b',
+              gold: '#fbbf24',
+              surface: '#09090b',
+              card: '#121215',
+              border: '#27272a'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          boxShadow: {
+            glow: '0 0 25px -5px rgba(245, 158, 11, 0.25)',
+            glowSm: '0 0 15px -3px rgba(245, 158, 11, 0.3)'
+          }
+        }
+      }
+    }
+  </script>
+<!-- Google Font Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style data-purpose="custom-scrollbars-and-reset">
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Hide scrollbar for clean app feel */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    html {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style data-purpose="glow-and-glass-effects">
+    .glass-card {
+      background: linear-gradient(135deg, rgba(24, 24, 27, 0.75) 0%, rgba(18, 18, 21, 0.85) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(39, 39, 42, 0.8);
+    }
+    .glass-card-hover:active {
+      transform: scale(0.985);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .amber-gradient-cta {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.4);
+    }
+    .amber-pill-badge {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+  </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 min-h-screen flex justify-center selection:bg-amber-500 selection:text-black">
+<!-- Mobile Screen Frame Container (390px - 430px ideal mobile width) -->
+<div class="w-full max-w-[430px] min-h-screen bg-[#09090b] relative pb-32 flex flex-col border-x border-zinc-900/60 shadow-2xl">
+<!-- BEGIN: iOSStatusBar -->
+<header class="sticky top-0 z-50 bg-[#09090b]/90 backdrop-blur-md pt-3 pb-2 px-7 flex items-center justify-between text-xs font-semibold text-zinc-200">
+<!-- Time -->
+<span class="tracking-tight text-sm font-semibold">9:41</span>
+<!-- iOS Dynamic Island Capsule -->
+<div class="h-6 w-28 bg-black rounded-full border border-zinc-800/80 flex items-center justify-end px-2.5 space-x-1.5 shadow-inner">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500/90 animate-pulse"></span>
+<span class="w-2 h-2 rounded-full bg-zinc-800"></span>
+</div>
+<!-- System Icons: Cellular, Wifi, Battery -->
+<div class="flex items-center space-x-2 text-zinc-300">
+<!-- Cellular -->
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+<path d="M2 17h3v4H2v-4zm6-5h3v9H8v-9zm6-4h3v13h-3V8zm6-5h3v18h-3V3z"></path>
+</svg>
+<!-- Wifi -->
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+<path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4zm0 3.5c3.78 0 7.22 1.45 9.8 3.86L12 18.82 2.2 11.36C4.78 8.95 8.22 7.5 12 7.5z"></path>
+</svg>
+<!-- Battery with charging body -->
+<div class="w-5 h-2.5 border border-zinc-300 rounded-[3px] p-0.5 flex items-center">
+<div class="bg-zinc-100 h-full w-full rounded-[1px]"></div>
+</div>
+</div>
+</header>
+<!-- END: iOSStatusBar -->
+<!-- BEGIN: TopNavigationHeader -->
+<nav aria-label="Top navigation" class="px-5 pt-3 pb-2 flex items-center justify-between z-40">
+<!-- Back tactile circular button -->
+<button aria-label="Go back" class="h-10 w-10 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 flex items-center justify-center hover:bg-zinc-800 active:scale-95 transition-all shadow-sm" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Center Pill Tag -->
+<div class="px-3.5 py-1 rounded-full amber-pill-badge flex items-center space-x-1.5 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+<span class="text-[11px] font-bold tracking-wider text-amber-400 uppercase">Smarak Timeline</span>
+</div>
+<!-- Right Header Actions (Directions & Guide's Tips) -->
+<div class="flex items-center space-x-2">
+<!-- Directions Button -->
+<button class="h-9 px-3.5 rounded-full bg-zinc-900 border border-zinc-700/80 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-zinc-800 active:scale-95 transition-all flex items-center space-x-1.5" type="button">
+<svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Map</span>
+</button>
+<!-- Guide's Tips Pill Button -->
+<button class="h-9 px-3.5 rounded-full bg-amber-500/10 border border-amber-500/40 text-xs font-bold text-amber-300 hover:bg-amber-500/20 active:scale-95 transition-all flex items-center space-x-1 shadow-glowSm" id="open-tips-drawer" type="button">
+<svg class="w-3.5 h-3.5 text-amber-400 fill-amber-400" viewBox="0 0 24 24">
+<path d="M12 2l2.4 6.9 6.6 1.1-4.8 5 1.1 6.9-6.3-3.6-6.3 3.6 1.1-6.9-4.8-5 6.6-1.1L12 2z"></path>
+</svg>
+<span>Tips</span>
+</button>
+</div>
+</nav>
+<!-- END: TopNavigationHeader -->
+<!-- BEGIN: TitleAndMetaSection -->
+<section class="px-5 pt-4 pb-4">
+<div class="flex items-center space-x-2 text-[12px] font-medium text-amber-400 mb-1">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<polyline points="12 6 12 12 16 14"></polyline>
+</svg>
+<span class="tracking-wide">AI OPTIMIZED CIRCUIT</span>
+</div>
+<!-- Main Headline with amber dot -->
+<h1 class="text-3xl font-extrabold tracking-tight text-white leading-tight">
+        Your 8-hour route<span class="text-amber-500 font-black">.</span>
+</h1>
+<!-- Meta Information Row -->
+<div class="mt-2 text-[13px] text-zinc-400 flex flex-wrap items-center gap-y-1.5 gap-x-2">
+<div class="flex items-center space-x-1">
+<svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-zinc-300 font-medium">Taj East Gate</span>
+</div>
+<span class="text-zinc-600">•</span>
+<span>Thu 19 Nov</span>
+<span class="text-zinc-600">•</span>
+<span class="text-zinc-300 font-medium">Starts 9:00 AM</span>
+</div>
+<!-- Quick Metrics Pills -->
+<div class="mt-3 flex items-center space-x-2 overflow-x-auto pb-1">
+<span class="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-zinc-300 flex items-center space-x-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>5 Monuments</span>
+</span>
+<span class="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-300 flex items-center space-x-1">
+<span>🧘 Relaxed Pace</span>
+</span>
+<span class="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-300">
+          📍 24 km total
+        </span>
+</div>
+</section>
+<!-- END: TitleAndMetaSection -->
+<!-- BEGIN: ConnectedTimelineSection -->
+<main class="px-5 pt-2 flex-grow relative" data-purpose="monument-itinerary-timeline">
+<!-- Continuous vertical timeline background bar -->
+<div aria-hidden="true" class="absolute left-[33px] top-6 bottom-10 w-[2px] -translate-x-1/2 bg-gradient-to-b from-amber-500/80 via-zinc-700/60 to-zinc-800 pointer-events-none"></div>
+<!-- Timeline Stops Container -->
+<div class="space-y-4 relative">
+<!-- STOP 1: Taj Mahal (Primary Feature Stop) -->
+<article class="relative flex items-start space-x-3.5 group">
+<!-- Timeline Node Point -->
+<div class="relative z-10 flex-shrink-0 mt-3.5 w-7 h-7 rounded-full bg-amber-500/20 border-2 border-amber-500 flex items-center justify-center shadow-glowSm">
+<span class="w-2 h-2 rounded-full bg-amber-400"></span>
+</div>
+<!-- Card Content -->
+<div class="flex-1 glass-card glass-card-hover rounded-2xl p-4 transition-all duration-200 relative overflow-hidden border-amber-500/30">
+<!-- Subtle gradient glow in card corner -->
+<div class="absolute -right-8 -top-8 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start justify-between gap-2">
+<div>
+<span class="text-xs font-bold text-amber-400 tracking-wider uppercase">9:05 AM</span>
+<h2 class="text-lg font-bold text-white mt-0.5 tracking-tight flex items-center gap-1.5">
+                  Taj Mahal
+                  <span class="inline-block w-2 h-2 rounded-full bg-emerald-400" title="Low crowds right now"></span>
+</h2>
+</div>
+<!-- AR View Action Button (Highlighted in Amber) -->
+<button class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-zinc-950 font-bold text-xs flex items-center space-x-1.5 shadow-md shadow-amber-500/20 active:scale-95 transition-transform" type="button">
+<svg class="w-4 h-4 text-zinc-950 fill-current" viewBox="0 0 24 24">
+<path d="M21 16.5l-9 5.25L3 16.5v-9l9-5.25 9 5.25v9zM12 3.82L5.27 7.74 12 11.66l6.73-3.92L12 3.82zm-7 5.5v7.24l6 3.5V12.9L5 9.32zm14 7.24V9.32l-6 3.58v7.16l6-3.5z"></path>
+</svg>
+<span>View in AR</span>
+</button>
+</div>
+<p class="text-xs text-zinc-300 mt-2 font-normal leading-relaxed">
+<span class="text-amber-200/90 font-medium">Spend 1 h 45 min</span> • White-marble mausoleum of Mumtaz Mahal
+            </p>
+<!-- Tags & Expansion Link -->
+<div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+<div class="flex items-center space-x-1.5">
+<span class="px-2 py-0.5 rounded-full bg-zinc-800/80 text-[10px] text-zinc-300 font-medium">Crowd: Low now</span>
+<span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-medium border border-amber-500/20">Must-see</span>
+</div>
+<button class="text-zinc-400 hover:text-amber-400 text-[11px] font-semibold flex items-center space-x-1 transition-colors">
+<span>More</span>
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+</article>
+<!-- Transit Badge 1 -->
+<div class="flex items-center space-x-3 py-0.5 relative z-10">
+<div class="w-7 flex-shrink-0 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+</div>
+<div class="px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-medium text-zinc-400 flex items-center space-x-1.5 shadow-sm">
+<svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="7" cy="17" r="2"></circle>
+<circle cx="17" cy="17" r="2"></circle>
+</svg>
+<span class="font-semibold text-zinc-300">5 min</span>
+<span class="text-zinc-500">by road (electric golf cart available)</span>
+</div>
+</div>
+<!-- STOP 2: Agra Fort -->
+<article class="relative flex items-start space-x-3.5 group">
+<!-- Timeline Node Point -->
+<div class="relative z-10 flex-shrink-0 mt-3.5 w-7 h-7 rounded-full bg-zinc-900 border-2 border-zinc-600 flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+</div>
+<!-- Card Content -->
+<div class="flex-1 glass-card glass-card-hover rounded-2xl p-4 transition-all duration-200">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-bold text-amber-400 tracking-wider uppercase">11:10 AM</span>
+<h2 class="text-lg font-bold text-white mt-0.5 tracking-tight">Agra Fort</h2>
+</div>
+<span class="px-2.5 py-1 rounded-lg bg-zinc-800/80 text-[10px] font-semibold text-zinc-300 border border-zinc-700/60 flex items-center space-x-1">
+<svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M21 16.5l-9 5.25L3 16.5v-9l9-5.25 9 5.25v9z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>AR Gates</span>
+</span>
+</div>
+<p class="text-xs text-zinc-300 mt-2 font-normal leading-relaxed">
+<span class="text-amber-200/90 font-medium">Spend 1 h 30 min</span> • Red-sandstone Mughal fort on the Yamuna
+            </p>
+<!-- Tags & Expansion Link -->
+<div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] text-zinc-400 font-medium">UNESCO World Heritage</span>
+<button class="text-zinc-400 hover:text-amber-400 text-[11px] font-semibold flex items-center space-x-1 transition-colors">
+<span>More</span>
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+</article>
+<!-- Transit Badge 2 -->
+<div class="flex items-center space-x-3 py-0.5 relative z-10">
+<div class="w-7 flex-shrink-0 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+</div>
+<div class="px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-medium text-zinc-400 flex items-center space-x-1.5 shadow-sm">
+<svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="7" cy="17" r="2"></circle>
+<circle cx="17" cy="17" r="2"></circle>
+</svg>
+<span class="font-semibold text-zinc-300">20 min</span>
+<span class="text-zinc-500">by road (cross Yamuna)</span>
+</div>
+</div>
+<!-- STOP 3: Itimad-ud-Daulah -->
+<article class="relative flex items-start space-x-3.5 group">
+<!-- Timeline Node Point -->
+<div class="relative z-10 flex-shrink-0 mt-3.5 w-7 h-7 rounded-full bg-zinc-900 border-2 border-zinc-600 flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+</div>
+<!-- Card Content -->
+<div class="flex-1 glass-card glass-card-hover rounded-2xl p-4 transition-all duration-200">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-bold text-amber-400 tracking-wider uppercase">1:00 PM</span>
+<h2 class="text-lg font-bold text-white mt-0.5 tracking-tight">Itimad-ud-Daulah</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] text-zinc-400 font-medium">Baby Taj</span>
+</div>
+<p class="text-xs text-zinc-300 mt-2 font-normal leading-relaxed">
+<span class="text-amber-200/90 font-medium">Spend 1 h</span> • Intricate marble tomb often called the Baby Taj
+            </p>
+<!-- Tags & Expansion Link -->
+<div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+<span class="text-[11px] text-zinc-400 flex items-center space-x-1">
+<span>🌿 Quiet shaded courtyard</span>
+</span>
+<button class="text-zinc-400 hover:text-amber-400 text-[11px] font-semibold flex items-center space-x-1 transition-colors">
+<span>More</span>
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+</article>
+<!-- Transit Badge 3 -->
+<div class="flex items-center space-x-3 py-0.5 relative z-10">
+<div class="w-7 flex-shrink-0 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+</div>
+<div class="px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-medium text-zinc-400 flex items-center space-x-1.5 shadow-sm">
+<svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="7" cy="17" r="2"></circle>
+<circle cx="17" cy="17" r="2"></circle>
+</svg>
+<span class="font-semibold text-zinc-300">15 min</span>
+<span class="text-zinc-500">by road</span>
+</div>
+</div>
+<!-- STOP 4: Mehtab Bagh -->
+<article class="relative flex items-start space-x-3.5 group">
+<!-- Timeline Node Point -->
+<div class="relative z-10 flex-shrink-0 mt-3.5 w-7 h-7 rounded-full bg-zinc-900 border-2 border-zinc-600 flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+</div>
+<!-- Card Content -->
+<div class="flex-1 glass-card glass-card-hover rounded-2xl p-4 transition-all duration-200">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-bold text-amber-400 tracking-wider uppercase">2:15 PM</span>
+<h2 class="text-lg font-bold text-white mt-0.5 tracking-tight">Mehtab Bagh</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 text-[10px] font-semibold border border-amber-500/20">
+                🌅 Sunset Vantage
+              </span>
+</div>
+<p class="text-xs text-zinc-300 mt-2 font-normal leading-relaxed">
+<span class="text-amber-200/90 font-medium">Spend 45 min</span> • Charbagh complex facing the Taj across the river
+            </p>
+<!-- Tags & Expansion Link -->
+<div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+<span class="text-[11px] text-zinc-400">Prime reflection photos</span>
+<button class="text-zinc-400 hover:text-amber-400 text-[11px] font-semibold flex items-center space-x-1 transition-colors">
+<span>More</span>
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+</article>
+<!-- Transit Badge 4 -->
+<div class="flex items-center space-x-3 py-0.5 relative z-10">
+<div class="w-7 flex-shrink-0 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+</div>
+<div class="px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-medium text-zinc-400 flex items-center space-x-1.5 shadow-sm">
+<svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="7" cy="17" r="2"></circle>
+<circle cx="17" cy="17" r="2"></circle>
+</svg>
+<span class="font-semibold text-zinc-300">35 min</span>
+<span class="text-zinc-500">by road to Sikandra</span>
+</div>
+</div>
+<!-- STOP 5: Akbar's Tomb -->
+<article class="relative flex items-start space-x-3.5 group">
+<!-- Timeline Node Point -->
+<div class="relative z-10 flex-shrink-0 mt-3.5 w-7 h-7 rounded-full bg-zinc-900 border-2 border-zinc-600 flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+</div>
+<!-- Card Content -->
+<div class="flex-1 glass-card glass-card-hover rounded-2xl p-4 transition-all duration-200">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-xs font-bold text-amber-400 tracking-wider uppercase">3:35 PM</span>
+<h2 class="text-lg font-bold text-white mt-0.5 tracking-tight">Akbar's Tomb</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] text-zinc-400 font-medium">Final Stop</span>
+</div>
+<p class="text-xs text-zinc-300 mt-2 font-normal leading-relaxed">
+<span class="text-amber-200/90 font-medium">Spend 1 h</span> • Tomb of Emperor Akbar at Sikandra
+            </p>
+<!-- Tags & Expansion Link -->
+<div class="mt-3 pt-2.5 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+<span class="text-[11px] text-amber-400/90 font-medium">Golden light at southern gate</span>
+<button class="text-zinc-400 hover:text-amber-400 text-[11px] font-semibold flex items-center space-x-1 transition-colors">
+<span>More</span>
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+</div>
+</article>
+</div>
+<!-- AI Insights Callout Card Preview -->
+<section class="mt-6 glass-card rounded-2xl p-4 border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-transparent relative" data-purpose="gemini-tips-callout">
+<div class="flex items-start justify-between mb-2">
+<div class="flex items-center space-x-2">
+<span class="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+<path d="M12 2l2.4 6.9 6.6 1.1-4.8 5 1.1 6.9-6.3-3.6-6.3 3.6 1.1-6.9-4.8-5 6.6-1.1L12 2z"></path>
+</svg>
+</span>
+<div>
+<h3 class="text-sm font-bold text-zinc-100">Guide's Tips Active</h3>
+<p class="text-[11px] text-zinc-400">Curated with Gemini AI for this route</p>
+</div>
+</div>
+<button class="text-xs font-semibold text-amber-400 hover:underline" id="view-tips-card-btn">View All</button>
+</div>
+<p class="text-xs text-zinc-300 line-clamp-2 leading-relaxed pl-1">
+          "At the Taj Mahal at 9:05, expect heavy morning crowds, hire an official guide early for the central pool shot..."
+        </p>
+</section>
+<!-- Footnote Disclaimer -->
+<footer class="mt-6 mb-2 px-1 text-center">
+<p class="text-[11px] text-zinc-500 leading-normal">
+          Times are estimates: travel by car or auto-rickshaw, visits calculated at a relaxed pace.
+        </p>
+</footer>
+</main>
+<!-- END: ConnectedTimelineSection -->
+<!-- BEGIN: FixedBottomActionBar -->
+<div class="fixed bottom-0 left-0 right-0 z-40 flex justify-center pointer-events-none">
+<div class="w-full max-w-[430px] px-5 pb-7 pt-4 bg-[#09090b]/95 backdrop-blur-xl border-t border-zinc-800/80 pointer-events-auto flex flex-col items-center">
+<!-- Action Row -->
+<div class="w-full flex items-center space-x-3">
+<!-- Secondary Share / Options button -->
+<button aria-label="Share route" class="h-12 w-12 rounded-2xl bg-zinc-900 border border-zinc-700/80 text-zinc-300 hover:text-white hover:bg-zinc-800 active:scale-95 transition-all flex items-center justify-center flex-shrink-0" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Primary Glowing Action Button -->
+<button class="flex-1 h-12 rounded-2xl amber-gradient-cta text-zinc-950 font-bold text-sm tracking-wide flex items-center justify-center space-x-2 active:scale-98 transition-transform shadow-glow" type="button">
+<svg class="w-4 h-4 fill-zinc-950" viewBox="0 0 24 24">
+<polygon points="5 3 19 12 5 21 5 3"></polygon>
+</svg>
+<span>Start Guided Tour</span>
+</button>
+</div>
+<!-- iOS Home Indicator Bar -->
+<div class="w-32 h-1 bg-zinc-600/70 rounded-full mt-3.5"></div>
+</div>
+</div>
+<!-- END: FixedBottomActionBar -->
+<!-- BEGIN: GuideTipsDrawerModal (Image 11 Overlay Experience) -->
+<div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden opacity-0 transition-opacity duration-300 flex items-end justify-center" id="guide-tips-modal">
+<div class="w-full max-w-[430px] bg-[#121215] border-t border-zinc-800 rounded-t-[32px] p-6 max-h-[85vh] overflow-y-auto transform translate-y-full transition-transform duration-300 shadow-2xl flex flex-col" id="guide-tips-content">
+<!-- Drag Handle Indicator -->
+<div class="w-12 h-1.5 bg-zinc-700/80 rounded-full mx-auto mb-5"></div>
+<!-- Header -->
+<div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+<div>
+<h2 class="text-2xl font-extrabold text-white tracking-tight">Guide's tips</h2>
+<p class="text-xs text-amber-400 font-medium italic mt-0.5">Written by Gemini AI for this route</p>
+</div>
+<button class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center" id="close-tips-drawer" type="button">
+            ✕
+          </button>
+</div>
+<!-- Tips Bullet Content -->
+<div class="py-5 space-y-4 text-sm text-zinc-200 leading-relaxed font-normal">
+<div class="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800/80">
+<p class="text-zinc-300">
+<strong class="text-amber-400 font-semibold">• Taj Mahal at 9:05 AM:</strong> Expect heavy morning crowds at the eastern security queue. Hire an official guide immediately inside and head directly for the central reflecting pool for the iconic morning reflection before water disturbance increases.
+            </p>
+</div>
+<div class="flex items-center space-x-3 py-0.5 relative z-10">
+<div class="w-7 flex-shrink-0 flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+</div>
+<div class="px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-medium text-zinc-400 flex items-center space-x-1.5 shadow-sm">
+<svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9L2 12v4c0 .6.4 1 1 1h2" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="7" cy="17" r="2"></circle>
+<circle cx="17" cy="17" r="2"></circle>
+</svg>
+<span class="font-semibold text-zinc-300">5 min</span>
+<span class="text-zinc-500">by road (electric golf cart available)</span>
+</div>
+</div>
+<div class="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800/80">
+<p class="text-zinc-300">
+<strong class="text-amber-400 font-semibold">• Akbar's Tomb by 3:35 PM:</strong> The late afternoon sun illuminates the red sandstone southern gateway brilliantly while cooling down the extensive deer gardens. Ideal time for architectural photography.
+            </p>
+</div>
+</div>
+<!-- Close Action Button -->
+<button class="w-full py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm transition-colors mt-2 mb-4" id="close-tips-btn" type="button">
+          Close
+        </button>
+</div>
+</div>
+<!-- END: GuideTipsDrawerModal -->
+</div>
+<!-- Interactive JavaScript for Tips Drawer -->
+<script data-purpose="itinerary-interactivity">
+    const modal = document.getElementById('guide-tips-modal');
+    const content = document.getElementById('guide-tips-content');
+    const openBtn = document.getElementById('open-tips-drawer');
+    const viewBtn = document.getElementById('view-tips-card-btn');
+    const closeBtn = document.getElementById('close-tips-btn');
+    const closeIconBtn = document.getElementById('close-tips-drawer');
+
+    function openModal() {
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        content.classList.remove('translate-y-full');
+      }, 10);
+    }
+
+    function closeModal() {
+      modal.classList.add('opacity-0');
+      content.classList.add('translate-y-full');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 300);
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (viewBtn) viewBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (closeIconBtn) closeIconBtn.addEventListener('click', closeModal);
+
+    // Close when tapping backdrop
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+  </script>
+
+
+</body></html>
