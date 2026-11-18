@@ -1,0 +1,24 @@
+/* Heritage Lens tokens (Stitch "UI Redesign"). 1 px = 1 iPhone point (PanelSettings 393 x 852, match width). */
+:root {
+    --bg: #09090B;
+    --surface: #121215;
+    --surface-glass: rgba(18, 18, 21, 0.92);
+    --raised: #18181B;
+    --border: #27272A;
+    --border-strong: #3F3F46;
+    --amber: #F59E0B;
+    --amber-light: #FBBF24;
+    --text: #FAFAFA;
+    --muted: #A1A1AA;
+    --live: #10B981;
+    --radius-s: 8px;
+    --radius-m: 12px;
+    --radius-l: 16px;
+    --radius-pill: 999px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+}

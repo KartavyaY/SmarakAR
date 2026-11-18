@@ -179,7 +179,8 @@ namespace Smarak.AR
             return dpi > 0f ? dpi / 160f : Application.isEditor ? 2f : 3f;
         }
 
-        static bool IsOverUI() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(-1);
+        // uGUI (EventSystem) or a UI Toolkit panel under the finger.
+        static bool IsOverUI(Vector2 pos) => UiPointer.IsOver(pos);
 
         void PollTap()
         {
@@ -211,7 +212,7 @@ namespace Smarak.AR
                 m_TapStart = pos;
                 m_TapStartTime = Time.unscaledTime;
                 m_TapDragged = false;
-                m_TapOverUI = IsOverUI();
+                m_TapOverUI = IsOverUI(pos);
             }
 
             if (!m_TapActive)
@@ -220,7 +221,7 @@ namespace Smarak.AR
             // The UI module may not have seen the pointer on the first frame: keep OR-ing while it is down.
             if (down)
             {
-                m_TapOverUI |= IsOverUI();
+                m_TapOverUI |= IsOverUI(pos);
                 if ((pos - m_TapStart).magnitude > k_DragPoints * PointScale())
                     m_TapDragged = true;
             }

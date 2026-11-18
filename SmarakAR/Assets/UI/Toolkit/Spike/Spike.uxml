@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Theme/Tokens.uss" />
+    <Style src="Spike.uss" />
+    <ui:VisualElement name="spike-screen" class="screen" picking-mode="Ignore">
+        <ui:VisualElement name="safe-area" class="safe-area" picking-mode="Ignore">
+            <ui:VisualElement name="spike-card" class="card">
+                <ui:VisualElement class="row" picking-mode="Ignore">
+                    <ui:Label name="icon-home" class="icon icon--amber" picking-mode="Ignore" />
+                    <ui:Label text="Smarak&lt;color=#F59E0B&gt;.&lt;/color&gt;" class="title gap" picking-mode="Ignore" />
+                    <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                    <ui:Label text="UI TOOLKIT SPIKE" class="pill pill--amber gap" picking-mode="Ignore" />
+                    <ui:Button name="btn-collapse" class="btn btn--round gap">
+                        <ui:Label name="icon-collapse" class="icon" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement name="spike-body" picking-mode="Ignore">
+                    <ui:Label name="inline-fallback" class="muted" picking-mode="Ignore" />
+                    <ui:VisualElement class="row row--buttons" picking-mode="Ignore">
+                        <ui:Button name="btn-gradient" text="Gradient + glow" class="btn btn--primary" />
+                        <ui:Button name="btn-outline" text="Outline" class="btn btn--outline gap" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row row--slider" picking-mode="Ignore">
+                        <ui:Label text="Reconstruction" class="label" picking-mode="Ignore" />
+                        <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                        <ui:Label name="slider-value" text="100%" class="value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Slider name="spike-slider" low-value="0" high-value="100" value="100" fill="true" class="slider" />
+                    <ui:Label name="diag" class="diag" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="row row--float" picking-mode="Ignore">
+                <ui:Button name="btn-float" class="btn btn--round btn--round-float">
+                    <ui:Label name="icon-float" class="icon" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Label text="● AR VIEWPORT" class="pill pill--live" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

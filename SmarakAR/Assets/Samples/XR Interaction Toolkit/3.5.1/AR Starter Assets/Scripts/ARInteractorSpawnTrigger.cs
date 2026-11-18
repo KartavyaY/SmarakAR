@@ -83,6 +83,12 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets
             set => XRInputReaderUtility.SetInputProperty(ref m_SpawnObjectInput, value, this);
         }
 
+        /// <summary>
+        /// Smarak: extra "is the pointer over UI?" check, run when the EventSystem says no. Set at startup by
+        /// Smarak.AR.UiPointer (this sample's assembly can't reference the game scripts).
+        /// </summary>
+        public static System.Func<bool> pointerOverUIOverride;
+
         [SerializeField]
         [Tooltip("When enabled, spawn will not be triggered if an object is currently selected.")]
         bool m_BlockSpawnWhenInteractorHasSelection = true;
@@ -169,6 +175,9 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets
 
                 // Don't spawn the object if the tap was over screen space UI.
                 var isPointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(-1);
+                // Smarak: UI Toolkit panels are also checked directly (Smarak.AR.UiPointer sets this hook).
+                if (!isPointerOverUI && pointerOverUIOverride != null)
+                    isPointerOverUI = pointerOverUIOverride();
                 if (!isPointerOverUI && m_ARInteractor.TryGetCurrentARRaycastHit(out var arRaycastHit))
                 {
                     if (!(arRaycastHit.trackable is ARPlane arPlane))
