@@ -58,6 +58,9 @@ namespace Smarak.AR
         // Diagnostics for untethered device tests (no console): shown small under the HUD banner.
         int m_AddedCount;
 
+        /// <summary>How often <see cref="EnsureLiveTracking"/> had to re-apply max moving images (PerfOverlay).</summary>
+        public static int liveTrackingReapplyCount { get; private set; }
+
         /// <summary>One-line image-tracking status, for the HUD's debug line.</summary>
         public string debugInfo
         {
@@ -191,7 +194,10 @@ namespace Smarak.AR
             if (m_ImageManager.descriptor == null || !m_ImageManager.descriptor.supportsMovingImages)
                 return;
             if (sub.requestedMaxNumberOfMovingImages < 1)
+            {
                 m_ImageManager.requestedMaxNumberOfMovingImages = 1;
+                liveTrackingReapplyCount++;
+            }
         }
 
         void Place(ARTrackedImage image)

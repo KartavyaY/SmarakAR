@@ -52,6 +52,12 @@ namespace Smarak.AR
         float? m_LastKelvin;
         int m_FrameCount;
 
+        /// <summary>How often Update had to re-assert the light-estimation request (PerfOverlay).</summary>
+        public static int reassertCount { get; private set; }
+
+        /// <summary>The request value read back just before the last re-assert (PerfOverlay).</summary>
+        public static LightEstimation lastSeenRequest { get; private set; }
+
         /// <summary>One-line status for the HUD's debug line.</summary>
         public string debugInfo
         {
@@ -167,7 +173,13 @@ namespace Smarak.AR
             // The setter only reaches the subsystem when enabled and running, and ARCameraManager
             // copies the subsystem value back into its field, so re-assert until it sticks.
             if (m_CameraManager != null && m_CameraManager.requestedLightEstimation != k_Requested)
+            {
+                lastSeenRequest = m_CameraManager.requestedLightEstimation;
+                if (reassertCount == 0)
+                    Debug.Log($"LightEstimator: request mismatch, want {k_Requested} got {lastSeenRequest}", this);
                 m_CameraManager.requestedLightEstimation = k_Requested;
+                reassertCount++;
+            }
 
             // Frame-rate independent exponential smoothing.
             var t = 1f - Mathf.Exp(-Time.unscaledDeltaTime / k_TimeConstant);
