@@ -46,6 +46,12 @@ namespace Smarak.AR
         Quaternion m_WindowRotation;
         bool m_Pending;
 
+        /// <summary>
+        /// While true no monument is placed from the marker (the HUD's Lock). A flag instead of disabling
+        /// the component, so <see cref="EnsureLiveTracking"/> keeps running.
+        /// </summary>
+        public bool placementLocked { get; set; }
+
         /// <summary>Current marker state, for the HUD.</summary>
         public State state { get; private set; }
 
@@ -126,6 +132,13 @@ namespace Smarak.AR
         {
             EnsureLiveTracking();
 
+            // Locked (HUD): no placement. The tracking workaround above has already run.
+            if (placementLocked)
+            {
+                ResetWindow();
+                return;
+            }
+
             // Same gate as SmarakHUD; also covers a tap-placed monument.
             if (m_Pending || FindAnyObjectByType<MonumentLayers>() != null)
             {
@@ -184,7 +197,7 @@ namespace Smarak.AR
         void Place(ARTrackedImage image)
         {
             ResetWindow();
-            if (m_MonumentPrefab == null || m_AnchorManager == null)
+            if (placementLocked || m_MonumentPrefab == null || m_AnchorManager == null)
                 return;
 
             // A tap-spawned monument may have appeared earlier this frame.
@@ -230,7 +243,7 @@ namespace Smarak.AR
                 if (monument == null)
                 {
                     // Reset or Delete destroyed it while the anchor was being created.
-                    Destroy(anchor.gameObject);
+                    AnchoredObject.RemoveAnchor(anchor, m_AnchorManager);
                     return;
                 }
 

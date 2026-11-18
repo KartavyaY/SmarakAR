@@ -1,0 +1,62 @@
+{
+  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026 - REVIEW BEFORE THE DEMO.",
+  "parts": [
+    {
+      "id": "dome",
+      "title": "Main dome & finial",
+      "facts": [
+        "The tomb rises about 73 m from its base to the tip of the finial, roughly the height of a 20-storey building.",
+        "Its shape is often called an onion dome, or 'amrud' (guava) dome. A tall drum lifts it high above the rest of the building.",
+        "It is a double dome: the ceiling inside sits much lower than the outer shell, so the room stays in proportion while the outside looks grand.",
+        "A lotus design crowns the dome. The metal finial on top ends in a crescent moon whose horns point to the sky."
+      ],
+      "sources": [
+        "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (height, onion/amrud dome, drum, lotus, crescent finial)",
+        "https://vectree.io/c/taj-mahal (double-shelled dome)",
+        "Finial material deliberately omitted: sources disagree (gold / gilded bronze / brass)."
+      ]
+    },
+    {
+      "id": "minarets",
+      "title": "The four minarets",
+      "facts": [
+        "Four minarets, each about 40 m tall, stand at the corners of the plinth and frame the tomb.",
+        "Two balconies ring each tower and divide it into three equal parts. A last balcony at the top carries a small chhatri.",
+        "They lean very slightly outward. The usual explanation: from below they look perfectly upright, and if one ever fell, say in an earthquake, it would fall away from the tomb."
+      ],
+      "sources": [
+        "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (height ~40 m, balconies, chattri on top, outward lean)",
+        "https://inshorts.com/en/news/why-are-the-minarets-of-the-taj-mahal-tilted-outwards-1492507837775 (lean purpose)"
+      ]
+    },
+    {
+      "id": "chhatris",
+      "title": "Chhatris",
+      "facts": [
+        "'Chhatri' means 'umbrella' in Hindi. These are the four small domed pavilions around the main dome.",
+        "Each chhatri copies the onion shape of the main dome, so the roofline repeats one idea at different sizes.",
+        "Chhatris come from Rajput architecture in Rajasthan. Mixing them with Persian forms is a hallmark of Mughal design.",
+        "Look at the very top of each minaret: there's a chhatri up there too."
+      ],
+      "sources": [
+        "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (four chattris echo the dome; minaret tops)",
+        "https://web.newworldencyclopedia.org/entry/Taj_Mahal (chattris at the dome's corners)"
+      ]
+    },
+    {
+      "id": "pishtaq",
+      "title": "The great arch (pishtaq)",
+      "facts": [
+        "A pishtaq is a tall arched gateway set in a rectangular frame, an idea from Persian architecture. The tomb has a huge one in the middle of each of its four sides.",
+        "Verses from the Quran run around the arch in flowing thuluth script, made of dark stone inlaid into the white marble.",
+        "The letters get slightly bigger the higher they go, so from the ground the writing looks the same size all the way up.",
+        "The calligrapher, Abd ul-Haq, was given the title 'Amanat Khan' by Shah Jahan. He signed his work inside the tomb in 1638."
+      ],
+      "sources": [
+        "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (pishtaq on each side, thuluth, inlay, Amanat Khan)",
+        "https://tajmahal.gov.in/calligraphy.aspx (larger script higher up)",
+        "https://oaklores.com/artwork/painting/calligraphy-on-taj-mahal-circa-1638-1648/ (signature dated 1048 AH / 1638)"
+      ]
+    }
+  ]
+}

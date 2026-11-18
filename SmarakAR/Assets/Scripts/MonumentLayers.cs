@@ -41,6 +41,18 @@ namespace Smarak.AR
             Apply();
         }
 
+        /// <summary>
+        /// True when the named group is currently revealed by the slider (its GameObject is active).
+        /// Used by the guide so hidden parts cannot be tapped. Unknown names count as not visible.
+        /// </summary>
+        public bool IsGroupVisible(string groupName)
+        {
+            if (m_Layers == null)
+                ResolveLayers();
+            var i = System.Array.IndexOf(m_LayerOrder, groupName);
+            return i >= 0 && m_Layers[i] != null && m_Layers[i].activeInHierarchy;
+        }
+
         /// <summary>Number of groups shown for a given progress value.</summary>
         public static int VisibleCount(float progress, int layerCount)
         {

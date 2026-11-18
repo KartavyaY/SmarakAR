@@ -1,0 +1,374 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Smarak.AR
+{
+    /// <summary>
+    /// Tappable guide for the locked monument: activates the prefab's "Hotspots", turns a tap on a part
+    /// into a guide card (one fact per page) and tints the part while its card is open.
+    /// </summary>
+    /// <remarks>
+    /// Built and wired by Smarak > Build Demo HUD (HudBuilder). <see cref="SmarakHUD"/> owns the Lock state and
+    /// calls <see cref="SetLocked"/>; this component only ever acts while locked. A tap is a press that did not
+    /// start over UI, moved less than 20 points, lasted less than 0.6 s and is acted on at RELEASE. The press
+    /// is remembered from its start, so the release of the tap that pressed Lock or Close can never open a card.
+    /// Picking: nearest hotspot volume hit along the camera ray, else the nearest hotspot within 25 points of
+    /// the tap (projected collider centre). Hotspots of a group hidden by the Reconstruction slider are skipped.
+    /// </remarks>
+    public class GuideController : MonoBehaviour
+    {
+        [SerializeField] TextAsset m_Content;
+        [SerializeField] GameObject m_CardPanel;
+        [SerializeField] TMP_Text m_Title;
+        [SerializeField] TMP_Text m_Body;
+        [SerializeField] TMP_Text m_Page;
+        [SerializeField] Button m_NextButton;
+        [SerializeField] Button m_BackButton;
+        [SerializeField] Button m_CloseButton;
+
+        const string k_HotspotsName = "Hotspots";
+        const float k_MaxTapSeconds = 0.6f;
+        const float k_DragPoints = 20f;
+        const float k_ToleranceScreenPoints = 25f;
+        const float k_PulseSeconds = 2.5f;
+        const float k_SteadyTint = 0.40f;
+        const float k_PeakTint = 0.90f;
+
+        GuideContent m_Parsed;
+        MonumentLayers m_Monument;
+        Transform m_HotspotsRoot;
+        GuideHotspot[] m_Hotspots = System.Array.Empty<GuideHotspot>();
+        bool m_Locked;
+
+        GuidePart m_Part;
+        Renderer[] m_Highlighted;
+        int m_Page0;
+        float m_HighlightStart;
+
+        bool m_TapActive;
+        bool m_TapOverUI;
+        bool m_TapDragged;
+        float m_TapStartTime;
+        Vector2 m_TapStart;
+
+        /// <summary>True while a guide card is on screen (the HUD hides its controls panel meanwhile).</summary>
+        public bool cardOpen => m_CardPanel != null && m_CardPanel.activeSelf;
+
+        void Awake()
+        {
+            m_Parsed = m_Content != null ? GuideContent.Parse(m_Content.text) : null;
+            if (m_Parsed == null)
+                Debug.LogWarning("GuideController: GuideContent.json missing or invalid; the guide is disabled.", this);
+            if (m_CardPanel != null)
+                m_CardPanel.SetActive(false);
+        }
+
+        void OnEnable()
+        {
+            m_NextButton.onClick.AddListener(OnNext);
+            m_BackButton.onClick.AddListener(OnBack);
+            m_CloseButton.onClick.AddListener(CloseCard);
+        }
+
+        void OnDisable()
+        {
+            m_NextButton.onClick.RemoveListener(OnNext);
+            m_BackButton.onClick.RemoveListener(OnBack);
+            m_CloseButton.onClick.RemoveListener(CloseCard);
+            m_TapActive = false;
+            // The highlight lives on the monument's renderers: never leave it behind.
+            ClearHighlight();
+        }
+
+        /// <summary>
+        /// Locks (hotspots on, taps open cards) or unlocks (hotspots off, card closed, highlight cleared).
+        /// Safe to call with a null or already destroyed monument; idempotent.
+        /// </summary>
+        public void SetLocked(MonumentLayers monument, bool locked)
+        {
+            if (locked && monument != null)
+            {
+                m_Monument = monument;
+                m_HotspotsRoot = monument.transform.Find(k_HotspotsName);
+                if (m_HotspotsRoot != null)
+                {
+                    m_HotspotsRoot.gameObject.SetActive(true);
+                    m_Hotspots = m_HotspotsRoot.GetComponentsInChildren<GuideHotspot>(true);
+                }
+                else
+                {
+                    Debug.LogWarning("GuideController: monument has no 'Hotspots' child; rebuild the prefab.", this);
+                    m_Hotspots = System.Array.Empty<GuideHotspot>();
+                }
+                m_Locked = true;
+                m_TapActive = false; // a press that began before the lock never counts
+                return;
+            }
+
+            m_Locked = false;
+            m_TapActive = false;
+            CloseCard();
+            // Unity's null check: the root is gone when the monument was deleted.
+            if (m_HotspotsRoot != null)
+                m_HotspotsRoot.gameObject.SetActive(false);
+            m_HotspotsRoot = null;
+            m_Monument = null;
+            m_Hotspots = System.Array.Empty<GuideHotspot>();
+        }
+
+        void Update()
+        {
+            UpdateHighlightPulse();
+
+            if (!m_Locked)
+                return;
+
+            // The monument was destroyed while locked (Delete, Reset): drop everything.
+            if (m_Monument == null)
+            {
+                SetLocked(null, false);
+                return;
+            }
+
+            PollTap();
+        }
+
+        // ---- tap handling -------------------------------------------------------------------------------
+
+        static float PointScale()
+        {
+            // Points -> pixels. 160 dpi is the 1x iOS point density. Unknown dpi: assume a 3x phone (2x in the editor).
+            var dpi = Screen.dpi;
+            return dpi > 0f ? dpi / 160f : Application.isEditor ? 2f : 3f;
+        }
+
+        static bool IsOverUI() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(-1);
+
+        void PollTap()
+        {
+            var touch = Touchscreen.current?.primaryTouch;
+            var mouse = Mouse.current;
+
+            bool down, pressed, released;
+            Vector2 pos;
+            if (touch != null && (touch.press.isPressed || touch.press.wasPressedThisFrame || touch.press.wasReleasedThisFrame))
+            {
+                down = touch.press.isPressed;
+                pressed = touch.press.wasPressedThisFrame;
+                released = touch.press.wasReleasedThisFrame;
+                pos = touch.position.ReadValue();
+            }
+            else if (mouse != null)
+            {
+                down = mouse.leftButton.isPressed;
+                pressed = mouse.leftButton.wasPressedThisFrame;
+                released = mouse.leftButton.wasReleasedThisFrame;
+                pos = mouse.position.ReadValue();
+            }
+            else
+                return;
+
+            if (pressed)
+            {
+                m_TapActive = true;
+                m_TapStart = pos;
+                m_TapStartTime = Time.unscaledTime;
+                m_TapDragged = false;
+                m_TapOverUI = IsOverUI();
+            }
+
+            if (!m_TapActive)
+                return;
+
+            // The UI module may not have seen the pointer on the first frame: keep OR-ing while it is down.
+            if (down)
+            {
+                m_TapOverUI |= IsOverUI();
+                if ((pos - m_TapStart).magnitude > k_DragPoints * PointScale())
+                    m_TapDragged = true;
+            }
+
+            if (!released)
+                return;
+
+            m_TapActive = false;
+            if (m_TapOverUI || m_TapDragged || Time.unscaledTime - m_TapStartTime > k_MaxTapSeconds)
+                return;
+            if ((pos - m_TapStart).magnitude > k_DragPoints * PointScale())
+                return;
+
+            var hotspot = Pick(pos);
+            if (hotspot != null)
+                OpenCard(hotspot);
+        }
+
+        /// <summary>Chooses the hotspot for a screen position, or null. See <see cref="PickAt"/>.</summary>
+        GuideHotspot Pick(Vector2 screenPos)
+        {
+            var cam = Camera.main;
+            if (cam == null || m_Monument == null)
+                return null;
+            return PickAt(cam, screenPos, m_Monument, m_Hotspots, k_ToleranceScreenPoints * PointScale());
+        }
+
+        /// <summary>
+        /// The whole pick: nearest tappable volume along the camera ray; if the ray hits nothing, or its nearest
+        /// hit is an occluder (plain tomb or plinth), the nearest hotspot whose projected collider centre is within
+        /// <paramref name="tolerancePx"/> of the tap. Behind an occluder hit a candidate only counts when its nearest
+        /// point to the camera is closer than that hit, so a front minaret beside a plinth hit passes and a rear
+        /// minaret seen through the tomb is rejected.
+        /// </summary>
+        public static GuideHotspot PickAt(Camera cam, Vector2 screenPos, MonumentLayers monument, GuideHotspot[] hotspots, float tolerancePx)
+        {
+            var best = PickAlongRay(cam.ScreenPointToRay(screenPos), monument, out var blocked, out var occluderDistance);
+            if (!blocked && best != null)
+                return best;
+
+            var limit = blocked ? occluderDistance : float.MaxValue;
+            var camPos = cam.transform.position;
+            var bestDistance = float.MaxValue;
+            foreach (var h in hotspots)
+            {
+                if (h == null || h.isOccluder || !IsTappable(h, monument) || !h.TryGetComponent<Collider>(out var col))
+                    continue;
+                var sp = cam.WorldToScreenPoint(col.bounds.center);
+                if (sp.z <= 0f)
+                    continue;
+                var d = Vector2.Distance(screenPos, sp);
+                // Half a pixel of slack for float rounding at exactly the tolerance.
+                if (d > tolerancePx + 0.5f || d >= bestDistance)
+                    continue;
+                if (blocked && Vector3.Distance(camPos, col.ClosestPoint(camPos)) >= limit)
+                    continue;
+                best = h;
+                bestDistance = d;
+            }
+            return best;
+        }
+
+        static bool IsTappable(GuideHotspot h, MonumentLayers monument) =>
+            h.transform.IsChildOf(monument.transform) && monument.IsGroupVisible(h.group);
+
+        /// <summary>
+        /// Nearest hotspot volume hit by <paramref name="ray"/> among the monument's volumes whose group is visible.
+        /// Occluder volumes (no part id) take part: when the nearest hit is one, <paramref name="blocked"/> is true
+        /// and null is returned. Volumes in front of an occluder (pishtaq boxes, chhatris, dome) win when nearer.
+        /// </summary>
+        public static GuideHotspot PickAlongRay(Ray ray, MonumentLayers monument, out bool blocked) =>
+            PickAlongRay(ray, monument, out blocked, out _);
+
+        /// <summary>As above; <paramref name="occluderDistance"/> is the distance along the ray to the occluder hit when blocked.</summary>
+        public static GuideHotspot PickAlongRay(Ray ray, MonumentLayers monument, out bool blocked, out float occluderDistance)
+        {
+            blocked = false;
+            occluderDistance = float.MaxValue;
+            GuideHotspot nearest = null;
+            var nearestDistance = float.MaxValue;
+            foreach (var hit in Physics.RaycastAll(ray, 100f, ~0, QueryTriggerInteraction.Collide))
+            {
+                if (hit.distance < nearestDistance && hit.collider.TryGetComponent<GuideHotspot>(out var h) && IsTappable(h, monument))
+                {
+                    nearest = h;
+                    nearestDistance = hit.distance;
+                }
+            }
+            if (nearest != null && nearest.isOccluder)
+            {
+                blocked = true;
+                occluderDistance = nearestDistance;
+                return null;
+            }
+            return nearest;
+        }
+
+        // ---- card ---------------------------------------------------------------------------------------
+
+        void OpenCard(GuideHotspot hotspot)
+        {
+            var part = m_Parsed != null ? m_Parsed.Find(hotspot.partId) : null;
+            if (part == null || part.facts == null || part.facts.Length == 0)
+            {
+                Debug.LogWarning($"GuideController: no content for part '{hotspot.partId}'.", this);
+                return;
+            }
+
+            if (part != m_Part)
+            {
+                ClearHighlight(); // switching parts: restore the old one first
+                m_Part = part;
+                m_Page0 = 0;
+                m_Highlighted = hotspot.renderers;
+                m_HighlightStart = Time.unscaledTime;
+                GuideHighlight.Apply(m_Highlighted, k_PeakTint);
+                m_Title.text = part.title;
+                ShowPage();
+            }
+            m_CardPanel.SetActive(true);
+        }
+
+        void ShowPage()
+        {
+            var facts = m_Part.facts;
+            m_Page0 = Mathf.Clamp(m_Page0, 0, facts.Length - 1);
+            m_Body.text = facts[m_Page0];
+            m_Page.text = $"{m_Page0 + 1} / {facts.Length}";
+            m_BackButton.interactable = m_Page0 > 0;
+            m_NextButton.interactable = m_Page0 < facts.Length - 1;
+        }
+
+        void OnNext()
+        {
+            if (m_Part == null)
+                return;
+            m_Page0++;
+            ShowPage();
+        }
+
+        void OnBack()
+        {
+            if (m_Part == null)
+                return;
+            m_Page0--;
+            ShowPage();
+        }
+
+        /// <summary>Hides the card and restores the part's colours. The controls panel returns (still locked).</summary>
+        public void CloseCard()
+        {
+            ClearHighlight();
+            m_Part = null;
+            if (m_CardPanel != null)
+                m_CardPanel.SetActive(false);
+        }
+
+        // ---- highlight ----------------------------------------------------------------------------------
+
+        void UpdateHighlightPulse()
+        {
+            if (m_Highlighted == null)
+                return;
+            var e = Time.unscaledTime - m_HighlightStart;
+            if (e > k_PulseSeconds)
+            {
+                // Settled: one write at the steady tint, then nothing until the highlight is cleared.
+                GuideHighlight.Apply(m_Highlighted, k_SteadyTint);
+                m_HighlightStart = float.PositiveInfinity;
+                return;
+            }
+            if (float.IsInfinity(m_HighlightStart))
+                return;
+            var pulse = Mathf.Exp(-2.5f * e) * (0.5f + 0.5f * Mathf.Cos(e * 9f));
+            GuideHighlight.Apply(m_Highlighted, k_SteadyTint + (k_PeakTint - k_SteadyTint) * pulse);
+        }
+
+        void ClearHighlight()
+        {
+            if (m_Highlighted != null)
+                GuideHighlight.Clear(m_Highlighted);
+            m_Highlighted = null;
+        }
+    }
+}

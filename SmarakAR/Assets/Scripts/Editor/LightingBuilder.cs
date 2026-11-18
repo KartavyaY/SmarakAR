@@ -22,6 +22,16 @@ namespace Smarak.Editor
         const string k_PlanePrefabPath = "Assets/MobileARTemplateAssets/Prefabs/ARFeatheredOcclusionPlane.prefab";
         const string k_OcclusionMaterialName = "OcclusionMaterial";
         static readonly string[] k_ShadowAlphaNames = { "_ShadowAlpha", "_Shadow_Alpha" };
+        const float k_SunElevation = 62f;
+        const float k_SunYaw = 30f;
+        // Neutral-warm Trilight ambient (gamma-space colours), tuned with ShadowRenderCheck.RunDarkWalls on a marble cube:
+        // a wall turned from the sun reads ~0.60 of a sunlit wall in sRGB luminance (sky/equator/ground 0.62/0.50/0.36 grey).
+        // Raise all three for a lighter shadow side (0.75/0.65/0.45 gives 0.71): faces turned away from the near-overhead sun must still
+        // read as light marble, not charcoal. LightEstimator computes its base probe from these (a player has no baked
+        // probe for this scene: there is no lighting data asset).
+        static readonly Color k_AmbientSky = new Color(0.62f, 0.608f, 0.577f);
+        static readonly Color k_AmbientEquator = new Color(0.50f, 0.49f, 0.465f);
+        static readonly Color k_AmbientGround = new Color(0.36f, 0.353f, 0.335f);
         const LightEstimation k_Requested = LightEstimation.AmbientIntensity | LightEstimation.AmbientColor;
 
         [MenuItem("Smarak/Build Day 5 Lighting")]
@@ -57,6 +67,20 @@ namespace Smarak.Editor
                 report = log.Append($"FAIL: expected exactly 1 directional light, found {count}").ToString();
                 return false;
             }
+            // Near-overhead sun (no direction control): short soft shadows mostly under the Taj, like ceiling lights.
+            // Elevation 75 degrees (15 from vertical); the modest yaw offsets the shadow a little. Re-runnable.
+            var oldRotation = directional.transform.eulerAngles;
+            directional.transform.rotation = Quaternion.Euler(k_SunElevation, k_SunYaw, 0f);
+            EditorUtility.SetDirty(directional.transform);
+            log.Append($"sun rotation {oldRotation} -> {directional.transform.eulerAngles}; ");
+
+            // Ambient: Trilight, brighter and neutral-warm (was Skybox with sky 0.21 / equator 0.11 / ground 0.05).
+            log.Append($"ambient {RenderSettings.ambientMode} sky {RenderSettings.ambientSkyColor} -> Trilight sky {k_AmbientSky} eq {k_AmbientEquator} ground {k_AmbientGround}; ");
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = k_AmbientSky;
+            RenderSettings.ambientEquatorColor = k_AmbientEquator;
+            RenderSettings.ambientGroundColor = k_AmbientGround;
+            RenderSettings.ambientIntensity = 1f;
             if (!directional.TryGetComponent<LightEstimator>(out _))
             {
                 directional.gameObject.AddComponent<LightEstimator>();
@@ -121,6 +145,8 @@ namespace Smarak.Editor
             // 4. Validate before saving.
             var ok = true;
             if (directional.GetComponents<LightEstimator>().Length != 1) { log.Append("FAIL: LightEstimator count != 1\n"); ok = false; }
+            if (Mathf.Abs(Vector3.Angle(directional.transform.forward, Vector3.down) - (90f - k_SunElevation)) > 0.5f) { log.Append("FAIL: sun not ~15 degrees from vertical\n"); ok = false; }
+            if (RenderSettings.ambientMode != UnityEngine.Rendering.AmbientMode.Trilight) { log.Append("FAIL: ambient mode not Trilight\n"); ok = false; }
             if (!UnityEngine.Rendering.GraphicsSettings.lightsUseColorTemperature) { log.Append("FAIL: GraphicsSettings.lightsUseColorTemperature is off\n"); ok = false; }
             if (new SerializedObject(cam).FindProperty("m_LightEstimation").intValue != (int)k_Requested) { log.Append("FAIL: m_LightEstimation not applied\n"); ok = false; }
             if (planeMat.HasProperty("_ShadowAlpha") && planeMat.GetFloat("_ShadowAlpha") != 0f) { log.Append("FAIL: _ShadowAlpha not 0\n"); ok = false; }

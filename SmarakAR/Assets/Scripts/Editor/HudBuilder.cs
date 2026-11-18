@@ -21,6 +21,13 @@ namespace Smarak.Editor
     {
         const string k_ScenePath = "Assets/Scenes/SampleScene.unity";
         const string k_HudName = "Smarak HUD";
+        const string k_ContentPath = "Assets/Guide/GuideContent.json";
+        const string k_PrefabPath = "Assets/Prefabs/Monument.prefab";
+        // The canvas is ~581.7 units wide in portrait; panels are inset 16 each side, card text 16 more.
+        // The fit check uses a narrower width (540) as a safety margin.
+        const float k_DesignWidth = 540f;
+        const float k_CardBodyFont = 18f;
+        const float k_CardBodyHeight = 106f;
         const string k_Disclaimer = "Interpretation, not a survey-accurate model";
 
         static readonly Color k_Panel = new Color(0f, 0f, 0f, 0.55f);
@@ -56,6 +63,51 @@ namespace Smarak.Editor
                 report = log.Append($"FAIL: menu={menu != null} planes={planes != null} trigger={trigger != null}").ToString();
                 return false;
             }
+            var placer = Object.FindAnyObjectByType<MarkerPlacer>(FindObjectsInactive.Include);
+            if (placer == null)
+            {
+                report = log.Append("FAIL: no MarkerPlacer in scene (run Smarak > Build Marker Placement first). Scene NOT saved.").ToString();
+                return false;
+            }
+
+            // Guide content: must parse, have the four parts, and every prefab hotspot part id must exist.
+            var contentAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(k_ContentPath);
+            var content = contentAsset != null ? GuideContent.Parse(contentAsset.text) : null;
+            if (content == null || content.parts == null || content.parts.Length == 0)
+            {
+                report = log.Append($"FAIL: {k_ContentPath} missing or invalid. Scene NOT saved.").ToString();
+                return false;
+            }
+            var longest = "";
+            foreach (var id in new[] { "dome", "minarets", "chhatris", "pishtaq" })
+            {
+                var part = content.Find(id);
+                if (part == null || part.facts == null || part.facts.Length == 0 || string.IsNullOrEmpty(part.title))
+                {
+                    report = log.Append($"FAIL: guide part '{id}' missing, untitled or without facts. Scene NOT saved.").ToString();
+                    return false;
+                }
+                foreach (var f in part.facts)
+                    if (f.Length > longest.Length) longest = f;
+            }
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_PrefabPath);
+            if (prefab == null)
+            {
+                report = log.Append($"FAIL: {k_PrefabPath} missing (run Build Monument Prefab). Scene NOT saved.").ToString();
+                return false;
+            }
+            var hotspotIds = new System.Collections.Generic.HashSet<string>();
+            foreach (var h in prefab.GetComponentsInChildren<GuideHotspot>(true))
+                if (!h.isOccluder)
+                    hotspotIds.Add(h.partId);
+            foreach (var id in hotspotIds)
+                if (content.Find(id) == null)
+                {
+                    report = log.Append($"FAIL: prefab hotspot part '{id}' has no entry in {k_ContentPath}. Scene NOT saved.").ToString();
+                    return false;
+                }
+            log.Append($"guide content: {content.parts.Length} parts, longest fact {longest.Length} chars; prefab hotspot parts: {string.Join(", ", hotspotIds)}\n");
+
             var canvas = menu.transform; // "UI" canvas carries the menu manager
 
             // Template onboarding off: our HUD replaces it.
@@ -103,28 +155,82 @@ namespace Smarak.Editor
 
             // Bottom: controls, shown once the monument is placed.
             var controls = Panel("Controls Panel", hud, tmpRes.standard);
-            Anchor(controls, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(-32, 132));
+            Anchor(controls, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(-32, 186));
 
-            var sliderLabel = Text("Slider Label", controls, "Reconstruction", 16, k_Accent);
-            sliderLabel.alignment = TextAlignmentOptions.Left;
-            Anchor(sliderLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(-32, 22));
+            var slider = LabelledSlider(controls, uiRes, "Reconstruction", -6, 1f, 1f);
+            var shadowSlider = LabelledSlider(controls, uiRes, "Shadows", -64, 0.6f, 1f);
 
-            var sliderGo = DefaultControls.CreateSlider(uiRes);
-            sliderGo.name = "Reconstruction Slider";
-            var slider = sliderGo.GetComponent<Slider>();
-            sliderGo.transform.SetParent(controls, false);
-            Anchor((RectTransform)sliderGo.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(-48, 30));
-            slider.minValue = 0; slider.maxValue = 1; slider.value = 1;
-            slider.fillRect.GetComponent<Image>().color = k_Accent;
-            var handle = (RectTransform)slider.handleRect;
-            handle.sizeDelta = new Vector2(30, 0); // bigger touch target
-
-            var reset = Button("Reset Button", controls, tmpRes, "Reset", out _);
-            Anchor((RectTransform)reset.transform, new Vector2(0, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(-24, 44));
-            var planesBtn = Button("Planes Button", controls, tmpRes, "Hide planes", out var planesLabel);
-            Anchor((RectTransform)planesBtn.transform, new Vector2(0.5f, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(-24, 44));
+            // Three buttons in one row: 551 wide panel, 12 padding, 8 spacing -> ~170 each, 48 tall.
+            var row = NewRect("Button Row", controls);
+            Anchor(row, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-24, 48));
+            var rowLayout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rowLayout.spacing = 8;
+            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = true;
+            var reset = Button("Reset Button", row, tmpRes, "Reset", out _);
+            var planesBtn = Button("Planes Button", row, tmpRes, "Hide planes", out var planesLabel);
+            var lockBtn = Button("Lock Button", row, tmpRes, "Lock", out var lockLabel);
+            foreach (var b in new[] { reset, planesBtn, lockBtn })
+            {
+                var le = b.gameObject.AddComponent<LayoutElement>();
+                le.minHeight = 48; le.preferredHeight = 48; le.minWidth = 100;
+            }
 
             controls.gameObject.SetActive(false);
+
+            // Bottom: guide card, replaces the controls panel while a part is open.
+            var card = Panel("Guide Card", hud, tmpRes.standard);
+            Anchor(card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(-32, 274));
+            var cardTitle = Text("Card Title", card, "Title", 24, k_Accent);
+            cardTitle.fontStyle = FontStyles.Bold;
+            Anchor(cardTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(-32, 32));
+            var cardBody = Text("Card Body", card, "Fact", k_CardBodyFont, Color.white);
+            cardBody.alignment = TextAlignmentOptions.TopLeft;
+            cardBody.overflowMode = TextOverflowModes.Overflow;
+            Anchor(cardBody.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(-32, k_CardBodyHeight));
+
+            var nav = NewRect("Card Nav Row", card);
+            Anchor(nav, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(-24, 48));
+            var navLayout = nav.gameObject.AddComponent<HorizontalLayoutGroup>();
+            navLayout.spacing = 8;
+            navLayout.childControlWidth = navLayout.childControlHeight = true;
+            navLayout.childForceExpandWidth = navLayout.childForceExpandHeight = true;
+            var backBtn = Button("Card Back Button", nav, tmpRes, "Back", out _);
+            var pageText = Text("Card Page", nav, "1 / 1", 18, Color.white);
+            var nextBtn = Button("Card Next Button", nav, tmpRes, "Next", out _);
+            // Order: Back | page | Next.
+            pageText.transform.SetSiblingIndex(1);
+            var pageLe = pageText.gameObject.AddComponent<LayoutElement>();
+            pageLe.minWidth = 90; pageLe.preferredWidth = 90; pageLe.flexibleWidth = 0;
+            foreach (var b in new[] { backBtn, nextBtn })
+            {
+                var le = b.gameObject.AddComponent<LayoutElement>();
+                le.minHeight = 48; le.preferredHeight = 48;
+            }
+            var closeBtn = Button("Card Close Button", card, tmpRes, "Close", out _);
+            Anchor((RectTransform)closeBtn.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-24, 48));
+            card.gameObject.SetActive(false);
+
+            // Card text fit: the longest fact must fit the body box at the design width.
+            var bodyWidth = k_DesignWidth - 32f - 32f;
+            var preferred = cardBody.GetPreferredValues(longest, bodyWidth, 0f);
+            log.Append($"card body: {k_CardBodyFont}pt, width {bodyWidth}, longest fact {longest.Length} chars -> preferred height {preferred.y:0.0} of {k_CardBodyHeight}\n");
+            var ok = true;
+            if (preferred.y <= 0f || preferred.y > k_CardBodyHeight)
+            { log.Append($"FAIL: longest fact needs {preferred.y:0.0} units, body box is {k_CardBodyHeight}\n"); ok = false; }
+
+            // Guide controller on the HUD root.
+            var guide = hud.gameObject.AddComponent<GuideController>();
+            var guideSo = new SerializedObject(guide);
+            guideSo.FindProperty("m_Content").objectReferenceValue = contentAsset;
+            guideSo.FindProperty("m_CardPanel").objectReferenceValue = card.gameObject;
+            guideSo.FindProperty("m_Title").objectReferenceValue = cardTitle;
+            guideSo.FindProperty("m_Body").objectReferenceValue = cardBody;
+            guideSo.FindProperty("m_Page").objectReferenceValue = pageText;
+            guideSo.FindProperty("m_NextButton").objectReferenceValue = nextBtn;
+            guideSo.FindProperty("m_BackButton").objectReferenceValue = backBtn;
+            guideSo.FindProperty("m_CloseButton").objectReferenceValue = closeBtn;
+            guideSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire the HUD script.
             var hudScript = hud.gameObject.AddComponent<SmarakHUD>();
@@ -135,23 +241,67 @@ namespace Smarak.Editor
             so.FindProperty("m_PlanesButton").objectReferenceValue = planesBtn;
             so.FindProperty("m_PlanesLabel").objectReferenceValue = planesLabel;
             so.FindProperty("m_ControlsPanel").objectReferenceValue = controls.gameObject;
+            so.FindProperty("m_ShadowSlider").objectReferenceValue = shadowSlider;
+            so.FindProperty("m_LockButton").objectReferenceValue = lockBtn;
+            so.FindProperty("m_LockLabel").objectReferenceValue = lockLabel;
+            so.FindProperty("m_Guide").objectReferenceValue = guide;
+            var estimator = Object.FindAnyObjectByType<LightEstimator>(FindObjectsInactive.Include);
+            so.FindProperty("m_Sun").objectReferenceValue = estimator != null ? estimator.GetComponent<Light>() : null;
+            so.FindProperty("m_MarkerPlacer").objectReferenceValue = placer;
             so.FindProperty("m_PlaneManager").objectReferenceValue = planes;
             so.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             so.FindProperty("m_MenuManager").objectReferenceValue = menu;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // Every reference must be set.
-            var it = so.GetIterator();
-            var ok = true;
-            for (var enter = true; it.NextVisible(enter); enter = false)
-                if (it.propertyType == SerializedPropertyType.ObjectReference && it.name != "m_Script" && it.objectReferenceValue == null)
-                { log.Append($"FAIL: {it.name} unset\n"); ok = false; }
+            // Every reference must be set, on both components.
+            foreach (var target in new[] { so, guideSo })
+            {
+                var it = target.GetIterator();
+                for (var enter = true; it.NextVisible(enter); enter = false)
+                    if (it.propertyType == SerializedPropertyType.ObjectReference && it.name != "m_Script" && it.objectReferenceValue == null)
+                    { log.Append($"FAIL: {target.targetObject.GetType().Name}.{it.name} unset\n"); ok = false; }
+            }
             if (!ok) { report = log.Append("Scene NOT saved.").ToString(); return false; }
 
+            LockPortrait(log);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             report = log.Append("built Smarak HUD under '").Append(canvas.name).Append("', scene saved. OK").ToString();
             return true;
+        }
+
+        /// <summary>A label plus slider stacked inside the controls panel; <paramref name="top"/> is the label's offset from the panel top.</summary>
+        static Slider LabelledSlider(Transform parent, DefaultControls.Resources uiRes, string label, float top, float value, float max)
+        {
+            var text = Text(label + " Label", parent, label, 16, k_Accent);
+            text.alignment = TextAlignmentOptions.Left;
+            Anchor(text.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top), new Vector2(-32, 20));
+
+            var go = DefaultControls.CreateSlider(uiRes);
+            go.name = label + " Slider";
+            go.layer = parent.gameObject.layer;
+            var slider = go.GetComponent<Slider>();
+            go.transform.SetParent(parent, false);
+            Anchor((RectTransform)go.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top - 22), new Vector2(-48, 30));
+            slider.minValue = 0; slider.maxValue = max; slider.value = value;
+            slider.fillRect.GetComponent<Image>().color = k_Accent;
+            ((RectTransform)slider.handleRect).sizeDelta = new Vector2(30, 0); // bigger touch target
+            return slider;
+        }
+
+        /// <summary>The HUD is tuned for portrait only: fixed portrait, autorotation off.</summary>
+        static void LockPortrait(System.Text.StringBuilder log)
+        {
+            log.Append($"orientation: default {PlayerSettings.defaultInterfaceOrientation}, autorotate P/PUD/LR/LL " +
+                       $"{PlayerSettings.allowedAutorotateToPortrait}/{PlayerSettings.allowedAutorotateToPortraitUpsideDown}/" +
+                       $"{PlayerSettings.allowedAutorotateToLandscapeRight}/{PlayerSettings.allowedAutorotateToLandscapeLeft} -> ");
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
+            AssetDatabase.SaveAssets();
+            log.Append("Portrait, all autorotate off\n");
         }
 
         static RectTransform NewRect(string name, Transform parent)

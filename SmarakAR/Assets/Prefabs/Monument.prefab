@@ -1,5 +1,560 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &549192928743290228
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5999458924833081049}
+  - component: {fileID: 8455720410840844003}
+  - component: {fileID: 1284504984513128791}
+  m_Layer: 0
+  m_Name: Hotspot_chhatri_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5999458924833081049
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 549192928743290228}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 20.615421, y: 42.27964, z: 20.161644}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8455720410840844003
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 549192928743290228}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 14.408913, y: 21.24498, z: 14.408909}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1284504984513128791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 549192928743290228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: chhatris
+  m_Renderers:
+  - {fileID: 1610528033150186128}
+  - {fileID: 8889625877270453015}
+  m_Group: Domes
+--- !u!1 &1222977937438094333
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6658175379486366930}
+  - component: {fileID: 9023521729229985205}
+  - component: {fileID: 6193015159355456473}
+  m_Layer: 0
+  m_Name: Hotspot_minaret_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6658175379486366930
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222977937438094333}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -54.14154, y: 33.10725, z: 53.98255}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &9023521729229985205
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222977937438094333}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 5.5
+  m_Height: 47.057457
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6193015159355456473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222977937438094333}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: minarets
+  m_Renderers:
+  - {fileID: 3738283151204014499}
+  - {fileID: 8354097889004118638}
+  - {fileID: 1382603845310139326}
+  - {fileID: 3508870851926126045}
+  - {fileID: 8347147146827099781}
+  - {fileID: 6305543675547213075}
+  m_Group: Minarets
+--- !u!1 &1398209125799696087
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7895010809066612120}
+  m_Layer: 0
+  m_Name: Hotspots
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &7895010809066612120
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1398209125799696087}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3295039030110785664}
+  - {fileID: 7184966290960502918}
+  - {fileID: 633713515491529992}
+  - {fileID: 8938650042418822607}
+  - {fileID: 3255059697660482736}
+  - {fileID: 8335891884672756898}
+  - {fileID: 6658175379486366930}
+  - {fileID: 5999458924833081049}
+  - {fileID: 4119823144994655793}
+  - {fileID: 2204409850378621611}
+  - {fileID: 2338784905599695596}
+  - {fileID: 4648626717157715344}
+  - {fileID: 5162591811545116429}
+  - {fileID: 1874007980169840044}
+  - {fileID: 8900984109520692639}
+  m_Father: {fileID: 2418074048852739953}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1480317135822790558
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7184966290960502918}
+  - component: {fileID: 7690291596311055696}
+  - component: {fileID: 1380465089937295404}
+  m_Layer: 0
+  m_Name: Hotspot_chhatri_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7184966290960502918
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1480317135822790558}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -20.61541, y: 42.27964, z: -20.161636}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7690291596311055696
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1480317135822790558}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 14.408905, y: 21.24498, z: 14.408909}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1380465089937295404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1480317135822790558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: chhatris
+  m_Renderers:
+  - {fileID: 1610528033150186128}
+  - {fileID: 8889625877270453015}
+  m_Group: Domes
+--- !u!1 &1855457045962076402
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2204409850378621611}
+  - component: {fileID: 3579056789556128968}
+  - component: {fileID: 6871929332146346971}
+  m_Layer: 0
+  m_Name: Hotspot_pishtaq_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2204409850378621611
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1855457045962076402}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0000019073486, y: 23.884096, z: 30.717161}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &3579056789556128968
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1855457045962076402}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 24.61853, y: 28.841274, z: 6.8352013}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6871929332146346971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1855457045962076402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: pishtaq
+  m_Renderers:
+  - {fileID: 5307107344089147085}
+  - {fileID: 2390895448135260799}
+  m_Group: Walls
+--- !u!1 &1883856832268541778
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3255059697660482736}
+  - component: {fileID: 3839515445556858496}
+  - component: {fileID: 5599528385758184372}
+  m_Layer: 0
+  m_Name: Hotspot_minaret_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3255059697660482736
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1883856832268541778}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 54.14154, y: 33.10725, z: -53.982544}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3839515445556858496
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1883856832268541778}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 5.5
+  m_Height: 47.057457
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &5599528385758184372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1883856832268541778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: minarets
+  m_Renderers:
+  - {fileID: 3738283151204014499}
+  - {fileID: 8354097889004118638}
+  - {fileID: 1382603845310139326}
+  - {fileID: 3508870851926126045}
+  - {fileID: 8347147146827099781}
+  - {fileID: 6305543675547213075}
+  m_Group: Minarets
+--- !u!1 &1959074050915199028
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5162591811545116429}
+  - component: {fileID: 8965663406137775404}
+  - component: {fileID: 5542680576981292233}
+  m_Layer: 0
+  m_Name: Hotspot_pishtaq_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5162591811545116429
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959074050915199028}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -30.717161, y: 23.884096, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8965663406137775404
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959074050915199028}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 6.8352013, y: 28.841274, z: 24.61853}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &5542680576981292233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959074050915199028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: pishtaq
+  m_Renderers:
+  - {fileID: 5307107344089147085}
+  - {fileID: 2390895448135260799}
+  m_Group: Walls
+--- !u!1 &3314865163816170757
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8938650042418822607}
+  - component: {fileID: 7885217536927958887}
+  - component: {fileID: 7413087935967761445}
+  m_Layer: 0
+  m_Name: Hotspot_chhatri_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8938650042418822607
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3314865163816170757}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 20.615417, y: 42.27964, z: -20.161636}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7885217536927958887
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3314865163816170757}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 14.408913, y: 21.24498, z: 14.408909}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7413087935967761445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3314865163816170757}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: chhatris
+  m_Renderers:
+  - {fileID: 1610528033150186128}
+  - {fileID: 8889625877270453015}
+  m_Group: Domes
 --- !u!1 &3714145181942440201
 GameObject:
   m_ObjectHideFlags: 0
@@ -37,6 +592,7 @@ Transform:
   - {fileID: 381581766870674797}
   - {fileID: 6041466882487775642}
   - {fileID: 3707541289929705662}
+  - {fileID: 7895010809066612120}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &6578971538131509640
@@ -238,6 +794,363 @@ MonoBehaviour:
   - Details
   - Minarets
   m_Progress: 1
+--- !u!1 &3798355470529304721
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1874007980169840044}
+  - component: {fileID: 4266357012381923838}
+  - component: {fileID: 6094077119722997185}
+  m_Layer: 0
+  m_Name: Occluder_tomb
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1874007980169840044
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3798355470529304721}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0000019073486, y: 21.324753, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &4266357012381923838
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3798355470529304721}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 54.096638, y: 23.722588, z: 53.999123}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6094077119722997185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3798355470529304721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: 
+  m_Renderers: []
+  m_Group: Walls
+--- !u!1 &4589705266179691918
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4648626717157715344}
+  - component: {fileID: 1861848314129905340}
+  - component: {fileID: 319713260442143604}
+  m_Layer: 0
+  m_Name: Hotspot_pishtaq_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4648626717157715344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4589705266179691918}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0000019073486, y: 23.884096, z: -30.717163}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1861848314129905340
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4589705266179691918}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 24.61853, y: 28.841274, z: 6.835203}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &319713260442143604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4589705266179691918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: pishtaq
+  m_Renderers:
+  - {fileID: 5307107344089147085}
+  - {fileID: 2390895448135260799}
+  m_Group: Walls
+--- !u!1 &5078521649973702665
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8335891884672756898}
+  - component: {fileID: 9031906506929660102}
+  - component: {fileID: 7348756995531647404}
+  m_Layer: 0
+  m_Name: Hotspot_chhatri_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8335891884672756898
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5078521649973702665}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -20.61541, y: 42.27964, z: 20.161644}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &9031906506929660102
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5078521649973702665}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 14.408913, y: 21.24498, z: 14.408905}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7348756995531647404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5078521649973702665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: chhatris
+  m_Renderers:
+  - {fileID: 1610528033150186128}
+  - {fileID: 8889625877270453015}
+  m_Group: Domes
+--- !u!1 &5704108391842870436
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 633713515491529992}
+  - component: {fileID: 3715707337827164577}
+  - component: {fileID: 5449388996635674306}
+  m_Layer: 0
+  m_Name: Hotspot_minaret_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &633713515491529992
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5704108391842870436}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -54.14153, y: 33.10726, z: -53.982544}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3715707337827164577
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5704108391842870436}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 5.5
+  m_Height: 47.05748
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &5449388996635674306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5704108391842870436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: minarets
+  m_Renderers:
+  - {fileID: 3738283151204014499}
+  - {fileID: 8354097889004118638}
+  - {fileID: 1382603845310139326}
+  - {fileID: 3508870851926126045}
+  - {fileID: 8347147146827099781}
+  - {fileID: 6305543675547213075}
+  m_Group: Minarets
+--- !u!1 &5792541065764561939
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8900984109520692639}
+  - component: {fileID: 1594656237757880141}
+  - component: {fileID: 8109932749975608077}
+  m_Layer: 0
+  m_Name: Occluder_plinth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8900984109520692639
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5792541065764561939}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0000076293945, y: 10.869329, z: -0.0000038146973}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1594656237757880141
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5792541065764561939}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 118.637054, y: 3.6, z: 118.319046}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8109932749975608077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5792541065764561939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: 
+  m_Renderers: []
+  m_Group: Base
 --- !u!1 &6383279509267850832
 GameObject:
   m_ObjectHideFlags: 0
@@ -291,6 +1204,154 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 119.65763, y: 72.99999, z: 119.33964}
   m_Center: {x: 0, y: 36.499996, z: 0}
+--- !u!1 &7022084290718867942
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4119823144994655793}
+  - component: {fileID: 7853380833973364010}
+  - component: {fileID: 3732555824427127985}
+  m_Layer: 0
+  m_Name: Hotspot_minaret_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4119823144994655793
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7022084290718867942}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 54.14154, y: 33.107254, z: 53.98256}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &7853380833973364010
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7022084290718867942}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 5.5
+  m_Height: 47.057465
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &3732555824427127985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7022084290718867942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: minarets
+  m_Renderers:
+  - {fileID: 3738283151204014499}
+  - {fileID: 8354097889004118638}
+  - {fileID: 1382603845310139326}
+  - {fileID: 3508870851926126045}
+  - {fileID: 8347147146827099781}
+  - {fileID: 6305543675547213075}
+  m_Group: Minarets
+--- !u!1 &7422756083315427920
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2338784905599695596}
+  - component: {fileID: 56437929815243772}
+  - component: {fileID: 1062855634454731135}
+  m_Layer: 0
+  m_Name: Hotspot_pishtaq_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2338784905599695596
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7422756083315427920}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 30.717165, y: 23.884096, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &56437929815243772
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7422756083315427920}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 6.835209, y: 28.841274, z: 24.61853}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1062855634454731135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7422756083315427920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: pishtaq
+  m_Renderers:
+  - {fileID: 5307107344089147085}
+  - {fileID: 2390895448135260799}
+  m_Group: Walls
 --- !u!1 &8007784658232953894
 GameObject:
   m_ObjectHideFlags: 0
@@ -412,6 +1473,84 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8969422117287681554
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3295039030110785664}
+  - component: {fileID: 885459069148336513}
+  - component: {fileID: 26200229665721699}
+  m_Layer: 0
+  m_Name: Hotspot_dome
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3295039030110785664
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8969422117287681554}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.000002861023, y: 52.104164, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7895010809066612120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &885459069148336513
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8969422117287681554}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 13.642231
+  m_Height: 41.79167
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &26200229665721699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8969422117287681554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0abba6a2a878b4db09e4ede79981cb5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.GuideHotspot
+  m_PartId: dome
+  m_Renderers:
+  - {fileID: 7851527933679828258}
+  - {fileID: 4044973946294183817}
+  - {fileID: 2032641427967830084}
+  - {fileID: 5054537395165233446}
+  - {fileID: 8252731762391370714}
+  - {fileID: 2871461048879016021}
+  - {fileID: 2857117436720329917}
+  m_Group: Domes
 --- !u!1001 &198474927486716550
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -472,5 +1611,90 @@ PrefabInstance:
 --- !u!4 &381581766870674797 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &1382603845310139326 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7931154253901070024, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &1610528033150186128 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7739258579482085354, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2032641427967830084 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2230543500316320450, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2390895448135260799 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2589346975796793593, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2857117436720329917 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -6528078921724789189, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2871461048879016021 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -6550374087084530989, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &3508870851926126045 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -5588091273770850469, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &3738283151204014499 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -5683521438028590299, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4044973946294183817 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -4979928154648220401, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &5054537395165233446 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -4259194556149773408, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &5307107344089147085 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5433520278517197899, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &6305543675547213075 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -3080227444266297451, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7851527933679828258 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7941857061415958436, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8252731762391370714 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -1133068493978009252, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8347147146827099781 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -1074642874800167933, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8354097889004118638 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -1067731198844557080, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
+  m_PrefabInstance: {fileID: 198474927486716550}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8889625877270453015 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8763816067118764433, guid: 303772d55655e4770b78cd1f9872c5aa, type: 3}
   m_PrefabInstance: {fileID: 198474927486716550}
   m_PrefabAsset: {fileID: 0}

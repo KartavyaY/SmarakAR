@@ -10,6 +10,7 @@ namespace Smarak.AR
     /// never blacks out the monument and the light does not flicker.
     /// </summary>
     /// <remarks>
+    /// Never writes the light's rotation, shadowStrength or shadow type: the HUD's Shadows slider owns the last two.
     /// Lives on the Directional Light. Added by Smarak > Build Day 5 Lighting (LightingBuilder).
     /// Estimation is requested from code in OnEnable, re-asserted in Update only if the requested flags
     /// differ, and also serialized on the ARCameraManager, because AR Foundation 6.7 has dropped
@@ -30,6 +31,7 @@ namespace Smarak.AR
         const float k_MaxKelvin = 7500f;
         const float k_NeutralKelvin = 6500f;
         const float k_TimeConstant = 0.5f;
+        const float k_TrilightLobe = 0.32f;
 
         const LightEstimation k_Requested = LightEstimation.AmbientIntensity | LightEstimation.AmbientColor;
 
@@ -67,11 +69,41 @@ namespace Smarak.AR
         {
             m_Light = GetComponent<Light>();
             m_BaseIntensity = m_Light.intensity;
-            // Ambient mode is Skybox, where RenderSettings.ambientIntensity does not reach URP at runtime,
-            // so scale the ambient probe instead.
-            m_BaseProbe = RenderSettings.ambientProbe;
+            // Ambient mode is Trilight (set by LightingBuilder). The scene has no baked lighting data, so the
+            // base probe is built from the ambient colours and the probe is scaled at runtime.
+            m_BaseProbe = ComputeBaseProbe();
             m_BaseKelvin = m_Light.colorTemperature;
             m_BaseUseKelvin = m_Light.useColorTemperature;
+        }
+
+        /// <summary>
+        /// The authored ambient as spherical harmonics. For Flat and Trilight ambient it is computed from the colours
+        /// instead of trusting <c>RenderSettings.ambientProbe</c>, because a player may not have a probe baked for
+        /// those modes (only Skybox ambient is baked into the scene's lighting data). Skybox/Custom use the stored probe.
+        /// </summary>
+        public static UnityEngine.Rendering.SphericalHarmonicsL2 ComputeBaseProbe()
+        {
+            var linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            Color C(Color c) => (linear ? c.linear : c) * RenderSettings.ambientIntensity;
+
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            switch (RenderSettings.ambientMode)
+            {
+                case UnityEngine.Rendering.AmbientMode.Flat:
+                    probe.AddAmbientLight(C(RenderSettings.ambientLight));
+                    return probe;
+                case UnityEngine.Rendering.AmbientMode.Trilight:
+                    // Equator everywhere, plus a lobe from above (sky - equator) and one from below (ground - equator).
+                    var equator = C(RenderSettings.ambientEquatorColor);
+                    probe.AddAmbientLight(equator);
+                    // A directional lobe peaks harder than Unity's own smooth trilight gradient; 0.32 matches Unity's
+                    // probe at up/side/down within ~0.02 (checked by ShadowRenderCheck.RunDarkWalls).
+                    probe.AddDirectionalLight(Vector3.up, C(RenderSettings.ambientSkyColor) - equator, k_TrilightLobe);
+                    probe.AddDirectionalLight(Vector3.down, C(RenderSettings.ambientGroundColor) - equator, k_TrilightLobe);
+                    return probe;
+                default:
+                    return RenderSettings.ambientProbe;
+            }
         }
 
         void OnEnable()
