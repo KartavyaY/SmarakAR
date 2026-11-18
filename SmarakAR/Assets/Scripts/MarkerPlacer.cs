@@ -52,6 +52,14 @@ namespace Smarak.AR
         /// </summary>
         public bool placementLocked { get; set; }
 
+        /// <summary>
+        /// While true no monument is placed from the marker because the Home screen is up (AppFlow). Separate
+        /// from <see cref="placementLocked"/>, which belongs to the HUD's Lock, so neither owner clears the other.
+        /// </summary>
+        public bool placementPaused { get; set; }
+
+        bool placementBlocked => placementLocked || placementPaused;
+
         /// <summary>Current marker state, for the HUD.</summary>
         public State state { get; private set; }
 
@@ -135,8 +143,8 @@ namespace Smarak.AR
         {
             EnsureLiveTracking();
 
-            // Locked (HUD): no placement. The tracking workaround above has already run.
-            if (placementLocked)
+            // Locked (HUD) or paused (Home screen): no placement. The tracking workaround above has already run.
+            if (placementBlocked)
             {
                 ResetWindow();
                 return;
@@ -203,7 +211,7 @@ namespace Smarak.AR
         void Place(ARTrackedImage image)
         {
             ResetWindow();
-            if (placementLocked || m_MonumentPrefab == null || m_AnchorManager == null)
+            if (placementBlocked || m_MonumentPrefab == null || m_AnchorManager == null)
                 return;
 
             // A tap-spawned monument may have appeared earlier this frame.

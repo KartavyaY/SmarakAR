@@ -156,6 +156,31 @@ namespace Smarak.Editor
                 log.AppendLine($"card body: tallest fact needs {needed:0} of {have:0} units");
             }
 
+            // 5. Home screen (the app's first screen), if this scene has one.
+            Transform home = null;
+            foreach (Transform child in canvas.transform)
+                if (child.name == "Smarak Home") home = child;
+            if (home != null)
+            {
+                hud.gameObject.SetActive(false);
+                home.gameObject.SetActive(true);
+                var homeSafe = home.Find("Home Safe Area");
+                if (homeSafe != null)
+                {
+                    var homeFitter = homeSafe.GetComponent<Smarak.AR.SafeAreaFitter>();
+                    if (homeFitter != null) homeFitter.enabled = false;
+                    var safeRt = (RectTransform)homeSafe;
+                    safeRt.anchorMin = hudRt.anchorMin; safeRt.anchorMax = hudRt.anchorMax;
+                    safeRt.offsetMin = safeRt.offsetMax = Vector2.zero;
+                }
+                var group = home.GetComponent<CanvasGroup>();
+                if (group != null) group.alpha = 1f;
+                Shot(cam, rt, dir, "hud_0_home", log);
+                LogTargets(home, scale, log);
+            }
+            else
+                log.AppendLine("no Smarak Home in scene (old HUD build?)");
+
             Object.DestroyImmediate(camGo);
             rt.Release();
             log.AppendLine("OK (scene not saved)");
