@@ -21,6 +21,21 @@ namespace Smarak.AR
     public class VisitPlanner : MonoBehaviour
     {
         static readonly int[] k_Hours = { 2, 4, 6, 8 };
+
+        /// <summary>"Visiting as" chip labels, in chip order. Index 0 (Anyone) adds nothing to the tips prompt.</summary>
+        public static readonly string[] k_Visitors = { "Anyone", "Family", "History fan", "Photos" };
+        // Per visitor type: the sentence added to the Gemini prompt, and how the AI tag names the visit.
+        static readonly string[] k_VisitorPrompt =
+        {
+            null,
+            "The visitor is travelling with family, including children and older relatives; tailor the tips to them (pace, rest, keeping children interested).",
+            "The visitor loves history; tailor the tips to the history, builders and architecture they will see.",
+            "The visitor wants to take photographs; tailor the tips to the best light, angles and viewpoints at these times.",
+        };
+        static readonly string[] k_VisitorTag = { "this route", "a family visit", "a history fan", "a photo trip" };
+        /// <summary>True when the visitor arrays line up and Anyone adds nothing. The builder fails the build otherwise.</summary>
+        public static bool VisitorTablesValid =>
+            k_VisitorPrompt.Length == k_Visitors.Length && k_VisitorTag.Length == k_Visitors.Length && k_VisitorPrompt[0] == null;
         /// <summary>Hint under a stop's time, closed / open. Public so the builder checks the font has the glyphs.</summary>
         public const string k_More = "More \u203A", k_Less = "Less \u2039";
         const float k_TextRightPad = 20f; // matches HudBuilder's panel padding
@@ -44,6 +59,7 @@ namespace Smarak.AR
         [SerializeField] Button[] m_StartChips;
         [SerializeField] Button[] m_HourChips;
         [SerializeField] Button[] m_DayChips;
+        [SerializeField] Button[] m_VisitorChips;
         [SerializeField] Button m_MakeRoute;
 
         [Header("Route")]
@@ -73,6 +89,8 @@ namespace Smarak.AR
         int m_Start;
         int m_Hour = 1; // 4 h
         int m_Day;      // 0 = today, 1 = tomorrow
+        int m_Visitor;  // index into k_Visitors, chosen on the form
+        int m_RouteVisitor; // the visitor type the route on show (and its tips) was made for
         readonly List<GameObject> m_Rows = new List<GameObject>();
         readonly List<GameObject> m_StopRows = new List<GameObject>();
         GameObject m_OpenStop;  // the stop row showing its details, if any
@@ -108,6 +126,8 @@ namespace Smarak.AR
             for (var i = 0; i < m_StartChips.Length; i++) { var k = i; Listen(m_StartChips[i], () => { m_Start = k; UpdateChips(); }); }
             for (var i = 0; i < m_HourChips.Length; i++) { var k = i; Listen(m_HourChips[i], () => { m_Hour = k; UpdateChips(); }); }
             for (var i = 0; i < m_DayChips.Length; i++) { var k = i; Listen(m_DayChips[i], () => { m_Day = k; UpdateChips(); }); }
+            if (m_VisitorChips != null)
+                for (var i = 0; i < m_VisitorChips.Length; i++) { var k = i; Listen(m_VisitorChips[i], () => SetVisitor(k)); }
             UpdateChips();
         }
 
@@ -135,6 +155,13 @@ namespace Smarak.AR
         }
 
         public void OpenTips(bool open) => m_TipsPanel.SetActive(open);
+
+        /// <summary>Selects a "Visiting as" chip. Public so the editor render check can show a choice without tapping.</summary>
+        public void SetVisitor(int index)
+        {
+            m_Visitor = Mathf.Clamp(index, 0, k_Visitors.Length - 1);
+            UpdateChips();
+        }
 
         void MakeRoute()
         {
@@ -199,6 +226,7 @@ namespace Smarak.AR
 
             // Guide's tips: ask Gemini for this route (in play mode, with a key); the offline tips are always ready.
             m_TipsRequest++;
+            m_RouteVisitor = Mathf.Clamp(m_Visitor, 0, k_Visitors.Length - 1);
             OpenTips(false);
             m_TipsButton.gameObject.SetActive(route.stops.Count > 0);
             m_OfflineTips = OfflineTips(route);
@@ -239,7 +267,7 @@ namespace Smarak.AR
                     m_TipsBody.text = "Your guide is writing tips for this route.";
                     break;
                 case TipsState.AI:
-                    m_TipsTag.text = "Written by Gemini AI for this route";
+                    m_TipsTag.text = $"Written by Gemini AI for {k_VisitorTag[m_RouteVisitor]}";
                     m_TipsBody.text = aiText;
                     break;
                 default:
@@ -273,6 +301,9 @@ namespace Smarak.AR
             }
             foreach (var c in route.closed)
                 sb.Append($"{c.name} is left out because it is closed that day.\n");
+            var visitor = k_VisitorPrompt[m_RouteVisitor];
+            if (visitor != null)
+                sb.Append(visitor).Append('\n');
             sb.Append("Write exactly 3 practical tips for this route, one per line, each starting with \"- \". ")
               .Append("Make them specific to these places, this order and these times of day (crowds, light, getting between stops, what to look for). ")
               .Append("At most 70 words in total. Plain English text only: no markdown, no emoji, no headings. ")
@@ -419,6 +450,7 @@ namespace Smarak.AR
             Paint(m_StartChips, m_Start);
             Paint(m_HourChips, m_Hour);
             Paint(m_DayChips, m_Day);
+            if (m_VisitorChips != null) Paint(m_VisitorChips, m_Visitor);
         }
 
         void Paint(Button[] chips, int selected)

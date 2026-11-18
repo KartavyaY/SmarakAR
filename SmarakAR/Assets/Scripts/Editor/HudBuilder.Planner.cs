@@ -55,6 +55,7 @@ namespace Smarak.Editor
                 if (RoutePlanner.StartMinute(data, true, new System.DateTime(2026, 11, 21, 14, 1, 0)) != 14 * 60 + 15) return "today at 2:01 PM must start 2:15 PM";
                 if (RoutePlanner.StartMinute(data, true, new System.DateTime(2026, 11, 21, 7, 0, 0)) != data.dayStartMinutes) return "today at 7 AM must start at the day start";
                 if (RoutePlanner.Clock(540) != "9:00 AM" || RoutePlanner.Clock(0) != "12:00 AM" || RoutePlanner.Clock(780) != "1:00 PM") return "Clock formatting";
+                if (!VisitPlanner.VisitorTablesValid) return "visitor type arrays (labels, prompts, tags) must line up, Anyone with no prompt";
                 if (RoutePlanner.Duration(90) != "1 h 30 min" || RoutePlanner.Duration(45) != "45 min" || RoutePlanner.Duration(120) != "2 h") return "Duration formatting";
                 return null;
             }
@@ -99,6 +100,8 @@ namespace Smarak.Editor
             var startChips = ChipSection(form, res, "Start from", -330, System.Array.ConvertAll(data.starts, s => s.name));
             var hourChips = ChipSection(form, res, "Time you have", -520, new[] { "2 h", "4 h", "6 h", "Full day" }, 1); // VisitPlanner default: 4 h
             var dayChips = ChipSection(form, res, "Day", -710, new[] { "Today", "Tomorrow" });
+            // Only changes the Gemini tips prompt (VisitPlanner.TipsPrompt); Anyone = no change.
+            var visitorChips = ChipSection(form, res, "Visiting as", -900, VisitPlanner.k_Visitors);
             var make = Button("Make Route Button", form, res, "Make my route", true, out var makeLabel);
             makeLabel.fontSizeMax = 36; makeLabel.fontSize = 36;
             Anchor((RectTransform)make.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(-2 * k_Margin, 112));
@@ -236,6 +239,7 @@ namespace Smarak.Editor
             SetArray(plannerSo, "m_StartChips", startChips);
             SetArray(plannerSo, "m_HourChips", hourChips);
             SetArray(plannerSo, "m_DayChips", dayChips);
+            SetArray(plannerSo, "m_VisitorChips", visitorChips);
             plannerSo.FindProperty("m_MakeRoute").objectReferenceValue = make;
             plannerSo.FindProperty("m_RouteBack").objectReferenceValue = routeBack;
             plannerSo.FindProperty("m_RouteTitle").objectReferenceValue = routeTitle;
