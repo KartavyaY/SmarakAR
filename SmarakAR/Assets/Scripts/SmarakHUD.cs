@@ -160,7 +160,7 @@ namespace Smarak.AR
             if (m_ReconstructionValue != null)
                 m_ReconstructionValue.text = $"{Mathf.RoundToInt(m_Slider.value * 100f)}%";
             if (m_ShadowValue != null)
-                m_ShadowValue.text = m_ShadowStrength > 0f ? $"{Mathf.RoundToInt(m_ShadowStrength * 100f)}%" : "Off";
+                m_ShadowValue.text = m_ShadowStrength > 0f ? $"{Mathf.Max(1, Mathf.RoundToInt(m_ShadowStrength * 100f))}%" : "Off";
         }
 
         void OnToggleCollapse()

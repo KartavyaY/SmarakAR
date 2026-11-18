@@ -315,8 +315,17 @@ namespace Smarak.AR
             m_Page0 = Mathf.Clamp(m_Page0, 0, facts.Length - 1);
             m_Body.text = facts[m_Page0];
             m_Page.text = $"{m_Page0 + 1} / {facts.Length}";
-            m_BackButton.interactable = m_Page0 > 0;
-            m_NextButton.interactable = m_Page0 < facts.Length - 1;
+            SetEnabled(m_BackButton, m_Page0 > 0);
+            SetEnabled(m_NextButton, m_Page0 < facts.Length - 1);
+        }
+
+        /// <summary>Interactable plus a dimmed label: the button tint alone is nearly invisible on a translucent button.</summary>
+        static void SetEnabled(Button button, bool on)
+        {
+            button.interactable = on;
+            var label = button.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (label != null)
+                label.alpha = on ? 1f : 0.3f;
         }
 
         void OnNext()

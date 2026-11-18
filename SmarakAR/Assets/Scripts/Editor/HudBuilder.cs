@@ -216,7 +216,12 @@ namespace Smarak.Editor
             var cardBody = Text("Card Body", card, "Fact", k_CardBodyFont, Color.white);
             cardBody.alignment = TextAlignmentOptions.TopLeft;
             cardBody.overflowMode = TextOverflowModes.Overflow;
-            var bodyHeight = Mathf.Ceil(cardBody.GetPreferredValues(longest, inner, 0f).y) + 8f;
+            // Tallest rendered fact, not the most characters: long words can wrap to more lines.
+            var tallest = 0f;
+            foreach (var part in content.parts)
+                foreach (var f in part.facts)
+                    tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(f, inner, 0f).y);
+            var bodyHeight = Mathf.Ceil(tallest) + 8f;
             var bodyTop = 12 + k_Touch + 4;
             Anchor(cardBody.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -bodyTop), new Vector2(-2 * k_Pad, bodyHeight));
 
@@ -225,13 +230,16 @@ namespace Smarak.Editor
             var navLayout = nav.gameObject.AddComponent<HorizontalLayoutGroup>();
             navLayout.spacing = 12;
             navLayout.childControlWidth = navLayout.childControlHeight = true;
-            navLayout.childForceExpandWidth = navLayout.childForceExpandHeight = true;
+            navLayout.childForceExpandWidth = false; // Back/Next flex, the page label keeps its 120
+            navLayout.childForceExpandHeight = true;
             var backBtn = Button("Card Back Button", nav, tmpRes, "Back", false, out _);
             var pageText = Text("Card Page", nav, "1 / 1", k_LabelFont, new Color(1, 1, 1, 0.8f));
             var nextBtn = Button("Card Next Button", nav, tmpRes, "Next", true, out _);
             pageText.transform.SetSiblingIndex(1);
             var pageLe = pageText.gameObject.AddComponent<LayoutElement>();
             pageLe.minWidth = 120; pageLe.preferredWidth = 120; pageLe.flexibleWidth = 0;
+            foreach (var b in new[] { backBtn, nextBtn })
+                b.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
             var cardHeight = bodyTop + bodyHeight + 16 + k_Touch + k_Pad;
             Anchor(card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-2 * k_Margin, cardHeight));
@@ -415,6 +423,10 @@ namespace Smarak.Editor
             importer.mipmapEnabled = false;
             importer.spritePixelsPerUnit = 100;
             importer.spriteBorder = new Vector4(border, border, border, border);
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect; // required for clean 9-slicing
+            importer.SetTextureSettings(settings);
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);

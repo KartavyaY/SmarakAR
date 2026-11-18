@@ -30,6 +30,12 @@ namespace Smarak.Editor
             Directory.CreateDirectory(dir);
             var log = new System.Text.StringBuilder("[HudRender]\n");
             var ok = true;
+            if (!Application.isBatchMode)
+            {
+                // It rewires the open scene's canvas and never restores it; a later save would keep that.
+                Debug.LogError("HudRenderCheck: batchmode only (it modifies the open scene).");
+                return;
+            }
             try
             {
                 ok = Render(dir, log);
@@ -135,11 +141,19 @@ namespace Smarak.Editor
 
             if (cardBody != null)
             {
+                // Every fact, not just the longest string: wrapping depends on the words.
                 cardBody.ForceMeshUpdate();
-                var needed = cardBody.GetPreferredValues(longest, cardBody.rectTransform.rect.width, 0f).y;
+                var width = cardBody.rectTransform.rect.width;
                 var have = cardBody.rectTransform.rect.height;
-                log.AppendLine($"card body: longest fact needs {needed:0} of {have:0} units");
-                if (needed > have + 0.5f) { log.AppendLine("FAIL: longest fact overflows the card body"); return false; }
+                var needed = 0f;
+                foreach (var p in content.parts)
+                    foreach (var f in p.facts)
+                    {
+                        var h = cardBody.GetPreferredValues(f, width, 0f).y;
+                        needed = Mathf.Max(needed, h);
+                        if (h > have + 0.5f) { log.AppendLine($"FAIL: fact overflows the card body ({h:0} of {have:0}): {f}"); return false; }
+                    }
+                log.AppendLine($"card body: tallest fact needs {needed:0} of {have:0} units");
             }
 
             Object.DestroyImmediate(camGo);
