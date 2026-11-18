@@ -23,17 +23,29 @@ namespace Smarak.Editor
         const string k_HudName = "Smarak HUD";
         const string k_ContentPath = "Assets/Guide/GuideContent.json";
         const string k_PrefabPath = "Assets/Prefabs/Monument.prefab";
-        // The canvas is ~581.7 units wide in portrait; panels are inset 16 each side, card text 16 more.
-        // The fit check uses a narrower width (540) as a safety margin.
-        const float k_DesignWidth = 540f;
-        const float k_CardBodyFont = 18f;
-        const float k_CardBodyHeight = 106f;
+        // Canvas: CanvasScaler 800x600 reference, Expand -> 800 units wide on a portrait iPhone 16
+        // (1 unit = 0.491 pt, so Apple's 44 pt minimum touch target is 90 units). Checked by HudRenderCheck.
+        const float k_CanvasWidth = 800f;
+        const float k_Margin = 24f;       // screen edge -> panel
+        const float k_Pad = 20f;          // panel edge -> content
+        const float k_Touch = 96f;        // button height, ~47 pt
+        const float k_SliderHit = 90f;    // slider touch height, 44 pt; the visible track is thinner
+        const float k_Track = 14f;
+        const float k_Knob = 60f;
+        const float k_ButtonFont = 30f;   // ~15 pt
+        const float k_BodyFont = 32f;     // ~16 pt
+        const float k_LabelFont = 28f;
+        const float k_CardBodyFont = 32f;
         const string k_Disclaimer = "Interpretation, not a survey-accurate model";
+        const string k_SpriteDir = "Assets/UI/Generated";
 
-        static readonly Color k_Panel = new Color(0f, 0f, 0f, 0.55f);
-        static readonly Color k_Button = new Color(1f, 1f, 1f, 0.92f);
-        static readonly Color k_ButtonText = new Color(0.12f, 0.12f, 0.12f);
+        static readonly Color k_Panel = new Color(0.07f, 0.06f, 0.05f, 0.72f);
+        static readonly Color k_Secondary = new Color(1f, 1f, 1f, 0.16f);
         static readonly Color k_Accent = new Color(0.93f, 0.80f, 0.55f); // sandstone gold
+        static readonly Color k_OnAccent = new Color(0.16f, 0.12f, 0.06f);
+        static readonly Color k_Track_ = new Color(1f, 1f, 1f, 0.28f);
+
+        static Sprite s_Rounded, s_Circle, s_Chevron;
 
         [MenuItem("Smarak/Build Demo HUD")]
         public static void BuildMenu()
@@ -124,100 +136,110 @@ namespace Smarak.Editor
             var old = canvas.Find(k_HudName);
             if (old != null) Object.DestroyImmediate(old.gameObject);
 
-            var tmpRes = new TMP_DefaultControls.Resources
-            {
-                standard = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"),
-                background = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd"),
-            };
-            var uiRes = new DefaultControls.Resources
-            {
-                standard = tmpRes.standard,
-                background = tmpRes.background,
-                knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"),
-            };
+            LoadSprites();
+            var tmpRes = new TMP_DefaultControls.Resources { standard = s_Rounded, background = s_Rounded };
 
             // Root: full screen, fitted to the safe area, drawn above the template UI.
             var hud = NewRect(k_HudName, canvas);
             Stretch(hud, Vector2.zero, Vector2.one);
             hud.gameObject.AddComponent<SafeAreaFitter>();
             hud.SetAsLastSibling();
+            var inner = k_CanvasWidth - 2 * k_Margin - 2 * k_Pad; // content width inside a panel
 
             // Top: instruction banner.
-            var banner = Panel("Instruction Panel", hud, tmpRes.standard);
-            Anchor(banner, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(-32, 64));
-            var instruction = Text("Instruction", banner, "Move your phone slowly over a table", 20, Color.white);
-            Stretch(instruction.rectTransform, Vector2.zero, Vector2.one, 12);
+            var banner = Panel("Instruction Panel", hud);
+            Anchor(banner, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(-2 * k_Margin, 124));
+            var instruction = Text("Instruction", banner, "Move your phone slowly over a table", k_BodyFont, Color.white);
+            Stretch(instruction.rectTransform, Vector2.zero, Vector2.one, k_Pad);
 
             // Bottom: disclaimer, always visible.
-            var disclaimer = Text("Disclaimer", hud, k_Disclaimer, 12, new Color(1, 1, 1, 0.75f));
-            Anchor(disclaimer.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-32, 22));
+            var disclaimer = Text("Disclaimer", hud, k_Disclaimer, 22, new Color(1, 1, 1, 0.8f));
+            Anchor(disclaimer.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(-2 * k_Margin, 32));
             disclaimer.fontStyle = FontStyles.Italic;
 
-            // Bottom: controls, shown once the monument is placed.
-            var controls = Panel("Controls Panel", hud, tmpRes.standard);
-            Anchor(controls, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(-32, 186));
+            // Bottom: controls, shown once the monument is placed. Sizes itself to its content, so collapsing
+            // the slider group shrinks it to the button row.
+            var controls = Panel("Controls Panel", hud);
+            Anchor(controls, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-2 * k_Margin, 0));
+            var vl = controls.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.padding = new RectOffset((int)k_Pad, (int)k_Pad, 16, (int)k_Pad);
+            vl.spacing = 8;
+            vl.childControlWidth = vl.childControlHeight = true;
+            vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
+            var fit = controls.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var slider = LabelledSlider(controls, uiRes, "Reconstruction", -6, 1f, 1f);
-            var shadowSlider = LabelledSlider(controls, uiRes, "Shadows", -64, 0.6f, 1f);
+            var sliderGroup = NewRect("Slider Group", controls);
+            var sgl = sliderGroup.gameObject.AddComponent<VerticalLayoutGroup>();
+            sgl.spacing = 0;
+            sgl.childControlWidth = sgl.childControlHeight = true;
+            sgl.childForceExpandWidth = true; sgl.childForceExpandHeight = false;
+            var slider = LabelledSlider(sliderGroup, "Reconstruction", 1f, out var reconValue);
+            var shadowSlider = LabelledSlider(sliderGroup, "Shadows", 0.6f, out var shadowValue);
 
-            // Three buttons in one row: 551 wide panel, 12 padding, 8 spacing -> ~170 each, 48 tall.
+            // Button row: Reset | Hide planes | Lock (primary) | collapse chevron.
             var row = NewRect("Button Row", controls);
-            Anchor(row, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-24, 48));
+            Fixed(row.gameObject, k_Touch);
             var rowLayout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = 8;
+            rowLayout.spacing = 12;
             rowLayout.childControlWidth = rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = true;
-            var reset = Button("Reset Button", row, tmpRes, "Reset", out _);
-            var planesBtn = Button("Planes Button", row, tmpRes, "Hide planes", out var planesLabel);
-            var lockBtn = Button("Lock Button", row, tmpRes, "Lock", out var lockLabel);
+            rowLayout.childForceExpandWidth = false; // flexibleWidth shares the row; the chevron stays square
+            rowLayout.childForceExpandHeight = true;
+            var reset = Button("Reset Button", row, tmpRes, "Reset", false, out _);
+            var planesBtn = Button("Planes Button", row, tmpRes, "Hide planes", false, out var planesLabel);
+            var lockBtn = Button("Lock Button", row, tmpRes, "Lock", true, out var lockLabel);
+            var collapseBtn = Button("Collapse Button", row, tmpRes, "", false, out var collapseText);
+            Object.DestroyImmediate(collapseText.gameObject);
+            var chevron = NewRect("Chevron", collapseBtn.transform);
+            Anchor(chevron, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40));
+            var chevronImg = chevron.gameObject.AddComponent<Image>();
+            chevronImg.sprite = s_Chevron; chevronImg.color = Color.white; chevronImg.raycastTarget = false;
             foreach (var b in new[] { reset, planesBtn, lockBtn })
-            {
-                var le = b.gameObject.AddComponent<LayoutElement>();
-                le.minHeight = 48; le.preferredHeight = 48; le.minWidth = 100;
-            }
+                b.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            var cle = collapseBtn.gameObject.AddComponent<LayoutElement>();
+            cle.minWidth = cle.preferredWidth = k_Touch; cle.flexibleWidth = 0;
 
             controls.gameObject.SetActive(false);
 
             // Bottom: guide card, replaces the controls panel while a part is open.
-            var card = Panel("Guide Card", hud, tmpRes.standard);
-            Anchor(card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(-32, 274));
-            var cardTitle = Text("Card Title", card, "Title", 24, k_Accent);
+            // Body height comes from the longest fact at the real width, so nothing is hard-coded.
+            var card = Panel("Guide Card", hud);
+            var cardTitle = Text("Card Title", card, "Title", 40, k_Accent);
             cardTitle.fontStyle = FontStyles.Bold;
-            Anchor(cardTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(-32, 32));
+            cardTitle.alignment = TextAlignmentOptions.MidlineLeft;
+            Anchor(cardTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(k_Pad, -12), new Vector2(-2 * k_Pad - k_Touch - 8, k_Touch));
+            var closeBtn = Button("Card Close Button", card, tmpRes, "\u00d7", false, out var closeLabel);
+            closeLabel.enableAutoSizing = false;
+            closeLabel.fontSize = 64; closeLabel.fontStyle = FontStyles.Normal;
+            Anchor((RectTransform)closeBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-k_Pad + 8, -12), new Vector2(k_Touch, k_Touch));
+
             var cardBody = Text("Card Body", card, "Fact", k_CardBodyFont, Color.white);
             cardBody.alignment = TextAlignmentOptions.TopLeft;
             cardBody.overflowMode = TextOverflowModes.Overflow;
-            Anchor(cardBody.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(-32, k_CardBodyHeight));
+            var bodyHeight = Mathf.Ceil(cardBody.GetPreferredValues(longest, inner, 0f).y) + 8f;
+            var bodyTop = 12 + k_Touch + 4;
+            Anchor(cardBody.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -bodyTop), new Vector2(-2 * k_Pad, bodyHeight));
 
             var nav = NewRect("Card Nav Row", card);
-            Anchor(nav, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(-24, 48));
+            Anchor(nav, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, k_Pad), new Vector2(-2 * k_Pad, k_Touch));
             var navLayout = nav.gameObject.AddComponent<HorizontalLayoutGroup>();
-            navLayout.spacing = 8;
+            navLayout.spacing = 12;
             navLayout.childControlWidth = navLayout.childControlHeight = true;
             navLayout.childForceExpandWidth = navLayout.childForceExpandHeight = true;
-            var backBtn = Button("Card Back Button", nav, tmpRes, "Back", out _);
-            var pageText = Text("Card Page", nav, "1 / 1", 18, Color.white);
-            var nextBtn = Button("Card Next Button", nav, tmpRes, "Next", out _);
-            // Order: Back | page | Next.
+            var backBtn = Button("Card Back Button", nav, tmpRes, "Back", false, out _);
+            var pageText = Text("Card Page", nav, "1 / 1", k_LabelFont, new Color(1, 1, 1, 0.8f));
+            var nextBtn = Button("Card Next Button", nav, tmpRes, "Next", true, out _);
             pageText.transform.SetSiblingIndex(1);
             var pageLe = pageText.gameObject.AddComponent<LayoutElement>();
-            pageLe.minWidth = 90; pageLe.preferredWidth = 90; pageLe.flexibleWidth = 0;
-            foreach (var b in new[] { backBtn, nextBtn })
-            {
-                var le = b.gameObject.AddComponent<LayoutElement>();
-                le.minHeight = 48; le.preferredHeight = 48;
-            }
-            var closeBtn = Button("Card Close Button", card, tmpRes, "Close", out _);
-            Anchor((RectTransform)closeBtn.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(-24, 48));
-            card.gameObject.SetActive(false);
+            pageLe.minWidth = 120; pageLe.preferredWidth = 120; pageLe.flexibleWidth = 0;
 
-            // Card text fit: the longest fact must fit the body box at the design width.
-            var bodyWidth = k_DesignWidth - 32f - 32f;
-            var preferred = cardBody.GetPreferredValues(longest, bodyWidth, 0f);
-            log.Append($"card body: {k_CardBodyFont}pt, width {bodyWidth}, longest fact {longest.Length} chars -> preferred height {preferred.y:0.0} of {k_CardBodyHeight}\n");
+            var cardHeight = bodyTop + bodyHeight + 16 + k_Touch + k_Pad;
+            Anchor(card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-2 * k_Margin, cardHeight));
+            card.gameObject.SetActive(false);
+            log.Append($"card: body {k_CardBodyFont} units at width {inner}, longest fact {longest.Length} chars -> body {bodyHeight}, card {cardHeight} units\n");
             var ok = true;
-            if (preferred.y <= 0f || preferred.y > k_CardBodyHeight)
-            { log.Append($"FAIL: longest fact needs {preferred.y:0.0} units, body box is {k_CardBodyHeight}\n"); ok = false; }
+            if (bodyHeight <= 8f)
+            { log.Append("FAIL: could not measure the card body\n"); ok = false; }
 
             // Guide controller on the HUD root.
             var guide = hud.gameObject.AddComponent<GuideController>();
@@ -251,6 +273,11 @@ namespace Smarak.Editor
             so.FindProperty("m_PlaneManager").objectReferenceValue = planes;
             so.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             so.FindProperty("m_MenuManager").objectReferenceValue = menu;
+            so.FindProperty("m_SliderGroup").objectReferenceValue = sliderGroup.gameObject;
+            so.FindProperty("m_CollapseButton").objectReferenceValue = collapseBtn;
+            so.FindProperty("m_CollapseIcon").objectReferenceValue = chevron;
+            so.FindProperty("m_ReconstructionValue").objectReferenceValue = reconValue;
+            so.FindProperty("m_ShadowValue").objectReferenceValue = shadowValue;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // Every reference must be set, on both components.
@@ -270,23 +297,127 @@ namespace Smarak.Editor
             return true;
         }
 
-        /// <summary>A label plus slider stacked inside the controls panel; <paramref name="top"/> is the label's offset from the panel top.</summary>
-        static Slider LabelledSlider(Transform parent, DefaultControls.Resources uiRes, string label, float top, float value, float max)
+        /// <summary>
+        /// One slider block: a label row (name left, value right) above a slider whose touch area is the full
+        /// 44 pt row while the visible track stays thin. A transparent image on the slider root catches touches.
+        /// </summary>
+        static Slider LabelledSlider(Transform parent, string label, float value, out TMP_Text valueText)
         {
-            var text = Text(label + " Label", parent, label, 16, k_Accent);
-            text.alignment = TextAlignmentOptions.Left;
-            Anchor(text.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top), new Vector2(-32, 20));
+            var labelRow = NewRect(label + " Label Row", parent);
+            Fixed(labelRow.gameObject, 36);
+            var name = Text(label + " Label", labelRow, label, k_LabelFont, k_Accent);
+            name.alignment = TextAlignmentOptions.MidlineLeft;
+            Stretch(name.rectTransform, Vector2.zero, Vector2.one);
+            valueText = Text(label + " Value", labelRow, "", k_LabelFont, Color.white);
+            valueText.alignment = TextAlignmentOptions.MidlineRight;
+            Stretch(valueText.rectTransform, Vector2.zero, Vector2.one);
 
-            var go = DefaultControls.CreateSlider(uiRes);
-            go.name = label + " Slider";
-            go.layer = parent.gameObject.layer;
-            var slider = go.GetComponent<Slider>();
-            go.transform.SetParent(parent, false);
-            Anchor((RectTransform)go.transform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top - 22), new Vector2(-48, 30));
-            slider.minValue = 0; slider.maxValue = max; slider.value = value;
-            slider.fillRect.GetComponent<Image>().color = k_Accent;
-            ((RectTransform)slider.handleRect).sizeDelta = new Vector2(30, 0); // bigger touch target
+            var root = NewRect(label + " Slider", parent);
+            Fixed(root.gameObject, k_SliderHit);
+            var hit = root.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0); // invisible touch area
+
+            var bg = NewRect("Background", root);
+            Anchor(bg, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-k_Knob, k_Track));
+            var bgImg = bg.gameObject.AddComponent<Image>();
+            bgImg.sprite = s_Rounded; bgImg.type = Image.Type.Sliced; bgImg.pixelsPerUnitMultiplier = 4f;
+            bgImg.color = k_Track_; bgImg.raycastTarget = false;
+
+            var fillArea = NewRect("Fill Area", root);
+            Anchor(fillArea, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-k_Knob, k_Track));
+            var fill = NewRect("Fill", fillArea);
+            Stretch(fill, Vector2.zero, new Vector2(0, 1));
+            var fillImg = fill.gameObject.AddComponent<Image>();
+            fillImg.sprite = s_Rounded; fillImg.type = Image.Type.Sliced; fillImg.pixelsPerUnitMultiplier = 4f;
+            fillImg.color = k_Accent; fillImg.raycastTarget = false;
+
+            var handleArea = NewRect("Handle Slide Area", root);
+            Stretch(handleArea, Vector2.zero, Vector2.one);
+            handleArea.offsetMin = new Vector2(k_Knob / 2, 0); handleArea.offsetMax = new Vector2(-k_Knob / 2, 0);
+            var handle = NewRect("Handle", handleArea);
+            // The Slider stretches the handle to the slide area's height (anchors y 0..1), so the size is an offset.
+            Anchor(handle, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(k_Knob, k_Knob - k_SliderHit));
+            var handleImg = handle.gameObject.AddComponent<Image>();
+            handleImg.sprite = s_Circle; handleImg.color = Color.white; handleImg.raycastTarget = false;
+
+            var slider = root.gameObject.AddComponent<Slider>();
+            slider.fillRect = fill;
+            slider.handleRect = handle;
+            slider.targetGraphic = handleImg;
+            slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+            slider.minValue = 0; slider.maxValue = 1; slider.value = value;
+            var colors = slider.colors; colors.pressedColor = new Color(0.9f, 0.9f, 0.9f); slider.colors = colors;
             return slider;
+        }
+
+        static void Fixed(GameObject go, float height)
+        {
+            var le = go.AddComponent<LayoutElement>();
+            le.minHeight = le.preferredHeight = height; le.flexibleHeight = 0;
+        }
+
+        /// <summary>
+        /// Generated UI sprites (rounded rect, circle, chevron), written once into <see cref="k_SpriteDir"/>.
+        /// Anti-aliased by 4x4 supersampling. The rounded rect is 9-sliced with a 32 px border.
+        /// </summary>
+        static void LoadSprites()
+        {
+            s_Rounded = MakeSprite("RoundedRect", 96, 32, (x, y) => RoundedRect(x, y, 96, 32));
+            s_Circle = MakeSprite("Circle", 128, 0, (x, y) => Circle(x, y, 64f, 64f, 62f) ? 1f : 0f);
+            s_Chevron = MakeSprite("Chevron", 64, 0, (x, y) => Chevron(x, y));
+        }
+
+        static float RoundedRect(float x, float y, float size, float r)
+        {
+            var cx = Mathf.Clamp(x, r, size - r); var cy = Mathf.Clamp(y, r, size - r);
+            return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r ? 1f : 0f;
+        }
+
+        static bool Circle(float x, float y, float cx, float cy, float r) => (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
+
+        /// <summary>Downward chevron (expanded = "tap to hide"); the HUD flips it when collapsed.</summary>
+        static float Chevron(float x, float y)
+        {
+            // Two strokes from (10,42) to (32,20) and (32,20) to (54,42), 7 px thick. Texture y is up.
+            return SegDist(x, y, 10, 42, 32, 20) <= 3.5f || SegDist(x, y, 32, 20, 54, 42) <= 3.5f ? 1f : 0f;
+        }
+
+        static float SegDist(float px, float py, float ax, float ay, float bx, float by)
+        {
+            var abx = bx - ax; var aby = by - ay;
+            var t = Mathf.Clamp01(((px - ax) * abx + (py - ay) * aby) / (abx * abx + aby * aby));
+            var dx = px - (ax + t * abx); var dy = py - (ay + t * aby);
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        static Sprite MakeSprite(string name, int size, int border, System.Func<float, float, float> coverage)
+        {
+            var path = $"{k_SpriteDir}/{name}.png";
+            System.IO.Directory.CreateDirectory(k_SpriteDir);
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            const int ss = 4;
+            for (var y = 0; y < size; y++)
+                for (var x = 0; x < size; x++)
+                {
+                    var a = 0f;
+                    for (var sy = 0; sy < ss; sy++)
+                        for (var sx = 0; sx < ss; sx++)
+                            a += coverage(x + (sx + 0.5f) / ss, y + (sy + 0.5f) / ss);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, a / (ss * ss)));
+                }
+            System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.spritePixelsPerUnit = 100;
+            importer.spriteBorder = new Vector4(border, border, border, border);
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         /// <summary>The HUD is tuned for portrait only: fixed portrait, autorotation off.</summary>
@@ -312,11 +443,12 @@ namespace Smarak.Editor
             return (RectTransform)go.transform;
         }
 
-        static RectTransform Panel(string name, Transform parent, Sprite sprite)
+        static RectTransform Panel(string name, Transform parent)
         {
             var rt = NewRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = sprite; img.type = Image.Type.Sliced; img.color = k_Panel;
+            img.sprite = s_Rounded; img.type = Image.Type.Sliced; img.color = k_Panel;
+            img.pixelsPerUnitMultiplier = 1f; // 32-unit corners (~16 pt)
             return rt;
         }
 
@@ -331,16 +463,29 @@ namespace Smarak.Editor
             return t;
         }
 
-        static Button Button(string name, Transform parent, TMP_DefaultControls.Resources res, string label, out TMP_Text text)
+        /// <summary>Rounded button: primary is gold with dark text, secondary is translucent white with white text.</summary>
+        static Button Button(string name, Transform parent, TMP_DefaultControls.Resources res, string label, bool primary, out TMP_Text text)
         {
             var go = TMP_DefaultControls.CreateButton(res);
             go.name = name;
             go.layer = parent.gameObject.layer;
             go.transform.SetParent(parent, false);
-            go.GetComponent<Image>().color = k_Button;
+            var img = go.GetComponent<Image>();
+            img.sprite = s_Rounded; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.4f;
+            img.color = primary ? k_Accent : k_Secondary;
+            var button = go.GetComponent<Button>();
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.white; // touch screens: no hover state
+            colors.selectedColor = Color.white;    // or the last tapped button stays tinted
+            colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
+            button.colors = colors;
             text = go.GetComponentInChildren<TMP_Text>();
-            text.text = label; text.fontSize = 18; text.color = k_ButtonText;
-            return go.GetComponent<Button>();
+            text.text = label; text.fontSize = k_ButtonFont; text.fontStyle = FontStyles.Bold;
+            text.color = primary ? k_OnAccent : Color.white;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.enableAutoSizing = true; text.fontSizeMin = 22; text.fontSizeMax = k_ButtonFont;
+            return button;
         }
 
         static void Stretch(RectTransform rt, Vector2 min, Vector2 max, float inset = 0)

@@ -43,6 +43,15 @@ namespace Smarak.AR
         [Tooltip("Drives the \"marker found\" instruction and is gated while locked.")]
         [SerializeField] MarkerPlacer m_MarkerPlacer;
 
+        [Header("Controls panel")]
+        [Tooltip("Holds both sliders; the chevron button hides it so the panel shrinks to the button row.")]
+        [SerializeField] GameObject m_SliderGroup;
+        [SerializeField] Button m_CollapseButton;
+        [Tooltip("Chevron image: points down while the sliders show (tap to hide), up while hidden.")]
+        [SerializeField] RectTransform m_CollapseIcon;
+        [SerializeField] TMP_Text m_ReconstructionValue;
+        [SerializeField] TMP_Text m_ShadowValue;
+
         const string k_CatcherName = "ShadowCatcher";
         const float k_DefaultShadow = 0.6f;
         static readonly int k_PlaneAlphaId = Shader.PropertyToID("_PlaneAlpha");
@@ -54,6 +63,7 @@ namespace Smarak.AR
 
         float m_ShadowStrength = k_DefaultShadow;
         bool m_Locked;
+        bool m_SlidersCollapsed;
         LightShadows m_SunShadowType = LightShadows.Soft;
 
         /// <summary>True while the monument is locked (no placement, no move, hotspots tappable).</summary>
@@ -66,6 +76,8 @@ namespace Smarak.AR
             m_PlanesButton.onClick.AddListener(OnTogglePlanes);
             m_ShadowSlider.onValueChanged.AddListener(OnShadowSlider);
             m_LockButton.onClick.AddListener(OnToggleLock);
+            if (m_CollapseButton != null)
+                m_CollapseButton.onClick.AddListener(OnToggleCollapse);
         }
 
         void OnDisable()
@@ -75,6 +87,8 @@ namespace Smarak.AR
             m_PlanesButton.onClick.RemoveListener(OnTogglePlanes);
             m_ShadowSlider.onValueChanged.RemoveListener(OnShadowSlider);
             m_LockButton.onClick.RemoveListener(OnToggleLock);
+            if (m_CollapseButton != null)
+                m_CollapseButton.onClick.RemoveListener(OnToggleCollapse);
         }
 
         void Start()
@@ -86,6 +100,8 @@ namespace Smarak.AR
             ApplyShadow();
             UpdatePlanesLabel();
             UpdateLockLabel();
+            UpdateValueLabels();
+            ApplyCollapse();
         }
 
         void Update()
@@ -129,12 +145,40 @@ namespace Smarak.AR
         {
             if (m_Monument != null)
                 m_Monument.SetProgress(value);
+            UpdateValueLabels();
         }
 
         void OnShadowSlider(float value)
         {
             m_ShadowStrength = value;
             ApplyShadow();
+            UpdateValueLabels();
+        }
+
+        void UpdateValueLabels()
+        {
+            if (m_ReconstructionValue != null)
+                m_ReconstructionValue.text = $"{Mathf.RoundToInt(m_Slider.value * 100f)}%";
+            if (m_ShadowValue != null)
+                m_ShadowValue.text = m_ShadowStrength > 0f ? $"{Mathf.RoundToInt(m_ShadowStrength * 100f)}%" : "Off";
+        }
+
+        void OnToggleCollapse()
+        {
+            m_SlidersCollapsed = !m_SlidersCollapsed;
+            ApplyCollapse();
+        }
+
+        /// <summary>Hides or shows the slider group; the panel's ContentSizeFitter shrinks it to the button row.</summary>
+        void ApplyCollapse()
+        {
+            if (m_SliderGroup == null)
+                return;
+            m_SliderGroup.SetActive(!m_SlidersCollapsed);
+            if (m_CollapseIcon != null)
+                m_CollapseIcon.localEulerAngles = new Vector3(0f, 0f, m_SlidersCollapsed ? 180f : 0f);
+            if (m_ControlsPanel != null && m_ControlsPanel.activeInHierarchy)
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)m_ControlsPanel.transform);
         }
 
         /// <summary>
@@ -231,6 +275,7 @@ namespace Smarak.AR
             m_MenuManager.ClearAllObjects();
             m_Monument = null;
             m_Slider.SetValueWithoutNotify(1f);
+            UpdateValueLabels();
         }
 
         void OnTogglePlanes()
