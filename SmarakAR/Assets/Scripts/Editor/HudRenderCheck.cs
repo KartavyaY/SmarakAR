@@ -239,6 +239,25 @@ namespace Smarak.Editor
                         planner.ShowPage(planner.routePage);
                         Shot(cam, rt, dir, $"hud_6_planner_route_{tag}", log);
                     }
+                    // 8-hour route (the longest list) with the AR (Taj) row open: fact + map pin + View in AR, and the
+                    // list must still fit. The route on show is the last one of the loop above.
+                    var openRoute = Smarak.AR.RoutePlanner.Plan(planner.data, "agra_cantt", 480, demoDay.DayOfWeek);
+                    var openIndex = openRoute.stops.FindIndex(st => st.place.ar);
+                    if (openRoute.stops.Count < 2 || openIndex < 0) { log.AppendLine("FAIL: 8h sample route too short or has no AR stop to open"); return false; }
+                    planner.ToggleStop(openIndex);
+                    var routeList = FindGo(home, "Route List");
+                    if (routeList != null)
+                    {
+                        var listRt = (RectTransform)routeList.transform;
+                        UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
+                        var needH = UnityEngine.UI.LayoutUtility.GetPreferredHeight(listRt);
+                        log.AppendLine($"route list with a stop open: needs {needH:0} of {listRt.rect.height:0} units");
+                        if (needH > listRt.rect.height + 0.5f) { log.AppendLine("FAIL: route list overflows with a stop open"); return false; }
+                    }
+                    Shot(cam, rt, dir, "hud_6_planner_route_8h_open", log);
+                    LogTargets(home, scale, log);
+                    planner.ToggleStop(openIndex);
+
                     // Guide's tips panel over the 8-hour route: offline, loading and a sample AI reply (longest case).
                     planner.OpenTips(true);
                     Shot(cam, rt, dir, "hud_8_tips_offline", log);

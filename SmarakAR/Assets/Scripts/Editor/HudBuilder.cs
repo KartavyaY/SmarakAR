@@ -53,7 +53,7 @@ namespace Smarak.Editor
 
         static readonly Color k_HomeBg = new Color(0.075f, 0.062f, 0.05f, 1f); // opaque: hides the camera feed
 
-        static Sprite s_Rounded, s_Circle, s_Chevron, s_House;
+        static Sprite s_Rounded, s_Circle, s_Chevron, s_House, s_MapPin;
 
         [MenuItem("Smarak/Build Demo HUD")]
         public static void BuildMenu()
@@ -537,6 +537,19 @@ namespace Smarak.Editor
             s_Circle = MakeSprite("Circle", 128, 0, (x, y) => Circle(x, y, 64f, 64f, 62f) ? 1f : 0f);
             s_Chevron = MakeSprite("Chevron", 64, 0, (x, y) => Chevron(x, y));
             s_House = MakeSprite("House", 64, 0, (x, y) => House(x, y));
+            s_MapPin = MakeSprite("MapPin", 64, 0, (x, y) => MapPin(x, y));
+        }
+
+        /// <summary>Map pin: a filled teardrop (round head, point at the bottom) with a round hole. Texture y is up.</summary>
+        static float MapPin(float x, float y)
+        {
+            const float cx = 32f, cy = 40f, r = 19f, tipY = 4f;
+            if (Circle(x, y, cx, cy, 7.5f)) return 0f; // the hole
+            if (Circle(x, y, cx, cy, r)) return 1f;   // the head
+            // Body: narrows linearly from nearly the head's width at its centre to a point at the tip.
+            if (y < tipY || y > cy) return 0f;
+            var half = r * 0.92f * (y - tipY) / (cy - tipY);
+            return Mathf.Abs(x - cx) <= half ? 1f : 0f;
         }
 
         /// <summary>House outline for the Home button: roof strokes plus walls, door gap at the bottom. Texture y is up.</summary>

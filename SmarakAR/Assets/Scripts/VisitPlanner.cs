@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace Smarak.AR
@@ -12,12 +13,16 @@ namespace Smarak.AR
     /// component switches between. The form picks a start point, the time available and the day (Today / Tomorrow);
     /// the route page lists the stops <see cref="RoutePlanner"/> picks, with arrival times, time to spend and travel
     /// between them. A stop with an AR reconstruction (the Taj) gets "View in AR", which goes to AR via AppFlow.
+    /// "Directions" opens Google Maps with the whole route. Tapping a stop row opens it (one at a time) to show a short
+    /// fact and a map-pin button that opens that place in Google Maps; tapping it again closes it.
     /// The page shown is kept across Home -> AR -> Home, so the route is still there when you come back.
     /// </summary>
     /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder); references are serialized.</remarks>
     public class VisitPlanner : MonoBehaviour
     {
         static readonly int[] k_Hours = { 2, 4, 6, 8 };
+        /// <summary>Hint under a stop's time, closed / open. Public so the builder checks the font has the glyphs.</summary>
+        public const string k_More = "More \u203A", k_Less = "Less \u2039";
         const float k_TextRightPad = 20f; // matches HudBuilder's panel padding
 
         [SerializeField] TextAsset m_Data;
@@ -49,6 +54,7 @@ namespace Smarak.AR
         [SerializeField] GameObject m_StopTemplate;
         [SerializeField] GameObject m_TravelTemplate;
         [SerializeField] TMP_Text m_Footnote;
+        [SerializeField] Button m_DirectionsButton;
 
         [Header("Guide's tips (AI, with offline fallback)")]
         [SerializeField] Button m_TipsButton;
@@ -68,8 +74,11 @@ namespace Smarak.AR
         int m_Hour = 1; // 4 h
         int m_Day;      // 0 = today, 1 = tomorrow
         readonly List<GameObject> m_Rows = new List<GameObject>();
+        readonly List<GameObject> m_StopRows = new List<GameObject>();
+        GameObject m_OpenStop;  // the stop row showing its details, if any
         int m_TipsRequest;      // bumped per route: a late reply for an older route is dropped
         string m_OfflineTips;
+        string m_RouteUrl;      // Google Maps directions for the route on show; null when it has no stops
 
         public enum TipsState { Loading, AI, Offline }
         readonly List<(Button, UnityEngine.Events.UnityAction)> m_Listeners = new List<(Button, UnityEngine.Events.UnityAction)>();
@@ -95,6 +104,7 @@ namespace Smarak.AR
             Listen(m_MakeRoute, MakeRoute);
             Listen(m_TipsButton, () => OpenTips(true));
             Listen(m_TipsClose, () => OpenTips(false));
+            Listen(m_DirectionsButton, () => OpenUrl(m_RouteUrl));
             for (var i = 0; i < m_StartChips.Length; i++) { var k = i; Listen(m_StartChips[i], () => { m_Start = k; UpdateChips(); }); }
             for (var i = 0; i < m_HourChips.Length; i++) { var k = i; Listen(m_HourChips[i], () => { m_Hour = k; UpdateChips(); }); }
             for (var i = 0; i < m_DayChips.Length; i++) { var k = i; Listen(m_DayChips[i], () => { m_Day = k; UpdateChips(); }); }
@@ -110,6 +120,8 @@ namespace Smarak.AR
 
         void Listen(Button b, UnityEngine.Events.UnityAction a)
         {
+            if (b == null)
+                return; // e.g. a scene built before that button existed
             b.onClick.AddListener(a);
             m_Listeners.Add((b, a));
         }
@@ -150,6 +162,8 @@ namespace Smarak.AR
                 else DestroyImmediate(r);
             }
             m_Rows.Clear();
+            m_StopRows.Clear();
+            m_OpenStop = null;
 
             m_RouteTitle.text = $"Your {hours}-hour route";
             var inv = CultureInfo.InvariantCulture; // English day names whatever the phone's language
@@ -174,6 +188,14 @@ namespace Smarak.AR
                 notes.Add($"{c.name} is closed on {date.ToString("dddd", inv)}s.");
             notes.Add(m_Parsed.travelNote);
             m_Footnote.text = string.Join(" ", notes);
+
+            // Google Maps: directions through every stop in order, from the chosen start.
+            var start = Array.Find(m_Parsed.starts, x => x.id == route.startId);
+            var stopQueries = new List<string>();
+            foreach (var s in route.stops) stopQueries.Add(s.place.maps);
+            m_RouteUrl = route.stops.Count > 0 ? RouteUrl(start != null ? start.maps : null, stopQueries) : null;
+            if (m_DirectionsButton != null)
+                m_DirectionsButton.gameObject.SetActive(m_RouteUrl != null);
 
             // Guide's tips: ask Gemini for this route (in play mode, with a key); the offline tips are always ready.
             m_TipsRequest++;
@@ -261,21 +283,82 @@ namespace Smarak.AR
         /// <summary>Plain "- " lines, at most 3, with only characters the tips font can draw; null if nothing is left.</summary>
         string CleanTips(string text) => GeminiClient.CleanText(text, m_TipsBody.font, 3, true);
 
+        // ---- Google Maps ----------------------------------------------------------------------------------
+
+        const string k_MapsSearch = "https://www.google.com/maps/search/?api=1&query=";
+        const string k_MapsDir = "https://www.google.com/maps/dir/?api=1";
+
+        /// <summary>Google Maps search for one place (official Maps URL, no API key).</summary>
+        public static string PlaceUrl(string query) => k_MapsSearch + UnityWebRequest.EscapeURL(query);
+
+        /// <summary>
+        /// Driving directions from <paramref name="origin"/> (null = the phone's location) through every stop in order:
+        /// the last stop is the destination, the ones before it are waypoints ("|"-separated, escaped as %7C).
+        /// Stops with the same search text as the origin (start at Agra Fort, first stop Agra Fort) are skipped; when
+        /// nothing else is left, it is that one place's search URL instead.
+        /// </summary>
+        public static string RouteUrl(string origin, IList<string> stops)
+        {
+            if (stops == null || stops.Count == 0)
+                return null;
+            var rest = new List<string>();
+            foreach (var s in stops)
+                if (!string.IsNullOrWhiteSpace(s) && !string.Equals(s.Trim(), origin?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    rest.Add(s);
+            if (rest.Count == 0)
+                return PlaceUrl(stops[stops.Count - 1]);
+            stops = rest;
+            var sb = new System.Text.StringBuilder(k_MapsDir);
+            if (!string.IsNullOrWhiteSpace(origin))
+                sb.Append("&origin=").Append(UnityWebRequest.EscapeURL(origin));
+            sb.Append("&destination=").Append(UnityWebRequest.EscapeURL(stops[stops.Count - 1]));
+            if (stops.Count > 1)
+            {
+                sb.Append("&waypoints=");
+                for (var i = 0; i < stops.Count - 1; i++)
+                {
+                    if (i > 0) sb.Append("%7C");
+                    sb.Append(UnityWebRequest.EscapeURL(stops[i]));
+                }
+            }
+            sb.Append("&travelmode=driving");
+            return sb.ToString();
+        }
+
+        /// <summary>Leaves the app for Google Maps (the app if installed, else Safari). Offline, Maps shows its own message.</summary>
+        static void OpenUrl(string url)
+        {
+            if (!string.IsNullOrEmpty(url))
+                Application.OpenURL(url);
+        }
+
         void AddStop(RoutePlanner.Stop s)
         {
             var row = Instantiate(m_StopTemplate, m_List);
             row.SetActive(true);
-            Set(row, "Time", RoutePlanner.Clock(s.arrive));
-            Set(row, "Name", s.place.name);
-            Set(row, "Detail", $"Spend {RoutePlanner.Duration(s.place.minutes)} · {s.place.blurb}");
-            var ar = row.transform.Find("AR Button");
+            // Tapping the row opens / closes its details. "View in AR" and the map pin are child buttons, so they
+            // take their own taps. Listeners die with the row (rows are destroyed on every Show).
+            if (row.TryGetComponent<Button>(out var rowButton))
+                rowButton.onClick.AddListener(() => ToggleStop(row));
+            var mapButton = row.transform.Find("Details/Map Button");
+            if (mapButton != null && !string.IsNullOrWhiteSpace(s.place.maps))
+            {
+                var url = PlaceUrl(s.place.maps);
+                mapButton.GetComponent<Button>().onClick.AddListener(() => OpenUrl(url));
+            }
+            Set(row, "Details/Fact", s.place.fact);
+            SetStopOpen(row, false);
+            Set(row, "Summary/Time", RoutePlanner.Clock(s.arrive));
+            Set(row, "Summary/Name", s.place.name);
+            Set(row, "Summary/Detail", $"Spend {RoutePlanner.Duration(s.place.minutes)} · {s.place.blurb}");
+            var ar = row.transform.Find("Summary/AR Button");
             if (ar != null)
             {
                 ar.gameObject.SetActive(s.place.ar);
                 if (!s.place.ar)
                 {
                     // No button: name and detail use the row's full width.
-                    foreach (var child in new[] { "Name", "Detail" })
+                    foreach (var child in new[] { "Summary/Name", "Summary/Detail" })
                         if (row.transform.Find(child) is RectTransform rt)
                             rt.offsetMax = new Vector2(-k_TextRightPad, rt.offsetMax.y);
                 }
@@ -283,6 +366,37 @@ namespace Smarak.AR
                     ar.GetComponent<Button>().onClick.AddListener(m_Flow.ShowAR); // row is destroyed with its listener
             }
             m_Rows.Add(row);
+            m_StopRows.Add(row);
+        }
+
+        /// <summary>Opens stop <paramref name="index"/> (closing any other), or closes it if open. Public for the render check.</summary>
+        public void ToggleStop(int index)
+        {
+            if (index >= 0 && index < m_StopRows.Count)
+                ToggleStop(m_StopRows[index]);
+        }
+
+        void ToggleStop(GameObject row)
+        {
+            if (row == null)
+                return;
+            var open = m_OpenStop != row;
+            if (m_OpenStop != null)
+                SetStopOpen(m_OpenStop, false);
+            SetStopOpen(row, open);
+            m_OpenStop = open ? row : null;
+        }
+
+        /// <summary>Shows or hides a stop row's details and grows the row by their height (the list re-lays itself out).</summary>
+        void SetStopOpen(GameObject row, bool open)
+        {
+            var details = row.transform.Find("Details") as RectTransform;
+            var collapsed = m_StopTemplate.TryGetComponent<LayoutElement>(out var tle) ? tle.preferredHeight : 0f;
+            if (details != null)
+                details.gameObject.SetActive(open);
+            if (row.TryGetComponent<LayoutElement>(out var le) && details != null)
+                le.minHeight = le.preferredHeight = collapsed + (open ? details.sizeDelta.y : 0f);
+            Set(row, "Summary/More Hint", open ? k_Less : k_More);
         }
 
         void AddTravel(string text)

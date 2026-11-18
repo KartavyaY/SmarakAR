@@ -8,12 +8,14 @@ namespace Smarak.AR
     [Serializable]
     public class PlannerData
     {
-        [Serializable] public class Start { public string id; public string name; }
+        [Serializable] public class Start { public string id; public string name; public string maps; } // maps: Google Maps search text
 
         [Serializable]
         public class Place
         {
             public string id, name, blurb;
+            public string maps;      // Google Maps search text, e.g. "Taj Mahal, Agra"
+            public string fact;      // one or two short sentences, shown when the stop row is tapped open
             public string tip;       // offline "Guide's tips" line (shown when the AI call can't be used)
             public int minutes;      // time to spend there
             public int priority;     // higher = more worth seeing
@@ -103,11 +105,18 @@ namespace Smarak.AR
                     problems.Add($"place {p.id} needs minutes and priority > 0");
                 if (string.IsNullOrWhiteSpace(p.tip))
                     problems.Add($"place {p.id} needs an offline tip");
+                if (string.IsNullOrWhiteSpace(p.fact))
+                    problems.Add($"place {p.id} needs a short fact");
+                if (string.IsNullOrWhiteSpace(p.maps) || p.maps.Contains("|"))
+                    problems.Add($"place {p.id} needs a maps search text without '|'");
                 if (p.closedOn != null)
                     foreach (var d in p.closedOn)
                         if (!Enum.TryParse<DayOfWeek>(d, true, out _))
                             problems.Add($"place {p.id}: closedOn '{d}' is not a day name");
             }
+            foreach (var s in starts)
+                if (string.IsNullOrWhiteSpace(s.maps) || s.maps.Contains("|"))
+                    problems.Add($"start {s.id} needs a maps search text without '|'");
             if (dayStartMinutes <= 0 || dayEndMinutes <= dayStartMinutes || dayEndMinutes >= 24 * 60)
                 problems.Add($"dayStartMinutes/dayEndMinutes ({dayStartMinutes}/{dayEndMinutes}) must satisfy 0 < start < end < 1440");
             return problems;
@@ -135,6 +144,7 @@ namespace Smarak.AR
             public List<Stop> stops = new List<Stop>();
             public List<PlannerData.Place> closed = new List<PlannerData.Place>();
             public int totalMinutes;
+            public string startId;   // where the route starts (a PlannerData.Start id)
             public int startMinute;  // minutes after midnight the route starts
             public int budgetMinutes; // what the search was allowed: the hours asked for, cut to the end of the day
         }
@@ -159,7 +169,7 @@ namespace Smarak.AR
         public static Route Plan(PlannerData data, string startId, int hoursMinutes, DayOfWeek day, int startMinute)
         {
             var budgetMinutes = Math.Max(0, Math.Min(hoursMinutes, data.dayEndMinutes - startMinute));
-            var route = new Route { startMinute = startMinute, budgetMinutes = budgetMinutes };
+            var route = new Route { startId = startId, startMinute = startMinute, budgetMinutes = budgetMinutes };
             var open = new List<PlannerData.Place>();
             foreach (var p in data.places)
             {

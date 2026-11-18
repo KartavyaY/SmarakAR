@@ -14,6 +14,7 @@ namespace Smarak.Editor
     {
         const string k_PlannerDataPath = "Assets/Planner/AgraPlaces.json";
         const float k_StopRow = 128f;   // stop row height (its AR button is 96 = 47 pt)
+        const float k_StopDetail = k_Touch + 16f; // extra height when a stop row is open (fact + "Get directions")
         const float k_TravelRow = 44f;
 
         /// <summary>Builds the pages and wires VisitPlanner on the Home root. False (with a log line) on any problem.</summary>
@@ -60,6 +61,35 @@ namespace Smarak.Editor
             var failed = Check();
             if (failed != null) { log.Append($"FAIL: planner check: {failed}\n"); return false; }
             log.Append("planner checks passed\n");
+            {
+                // Google Maps links: the 4 h Saturday sample, to paste into a browser and check the stop order.
+                var sample = RoutePlanner.Plan(data, "taj_east_gate", 240, System.DayOfWeek.Saturday);
+                var queries = new System.Collections.Generic.List<string>();
+                foreach (var st in sample.stops) queries.Add(st.place.maps);
+                var startMaps = System.Array.Find(data.starts, x => x.id == "taj_east_gate").maps;
+                log.Append($"  maps route (Sat 4h): {VisitPlanner.RouteUrl(startMaps, queries)}\n");
+                if (sample.stops.Count > 0)
+                    log.Append($"  maps place: {VisitPlanner.PlaceUrl(sample.stops[0].place.maps)}\n");
+
+                // URL shapes: one stop (no waypoints), no origin, waypoint order, a stop equal to the origin.
+                string urlFail = null;
+                var one = VisitPlanner.RouteUrl("O", new[] { "A" });
+                if (one.Contains("waypoints=") || !one.Contains("&origin=O&destination=A")) urlFail = "one stop: " + one;
+                var noOrigin = VisitPlanner.RouteUrl(null, new[] { "A" });
+                if (noOrigin.Contains("origin=")) urlFail = "null origin: " + noOrigin;
+                var three = VisitPlanner.RouteUrl("O", new[] { "A", "B", "C" });
+                if (!three.Contains("&destination=C&waypoints=A%7CB&")) urlFail = "three stops: " + three;
+                var same = VisitPlanner.RouteUrl("Agra Fort, Agra", new[] { "Agra Fort, Agra", "Kinari Bazaar, Agra" });
+                if (same.Contains("waypoints=") || !same.Contains("destination=Kinari")) urlFail = "stop = origin: " + same;
+                var only = VisitPlanner.RouteUrl("Agra Fort, Agra", new[] { "Agra Fort, Agra" });
+                if (!only.StartsWith("https://www.google.com/maps/search/")) urlFail = "only stop = origin: " + only;
+                var fortFri = RoutePlanner.Plan(data, "agra_fort", 120, System.DayOfWeek.Friday);
+                var fortQueries = new System.Collections.Generic.List<string>();
+                foreach (var st in fortFri.stops) fortQueries.Add(st.place.maps);
+                log.Append($"  maps route (Fri 2h from Agra Fort): {VisitPlanner.RouteUrl("Agra Fort, Agra", fortQueries)}\n");
+                if (urlFail != null) { log.Append($"FAIL: maps url check: {urlFail}\n"); return false; }
+                log.Append("  maps url checks passed\n");
+            }
 
             // ---- Form page --------------------------------------------------------------------------------------
             var form = NewRect("Planner Form", safe);
@@ -89,29 +119,68 @@ namespace Smarak.Editor
             vl.childControlWidth = vl.childControlHeight = true;
             vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
 
-            // Stop row template: time | name + detail | optional "View in AR".
+            // Stop row template: a fixed Summary (time | name + detail | optional "View in AR") and, under it, Details
+            // (a short fact and "Get directions"), hidden until the row is tapped. VisitPlanner grows the row to show it.
             var stop = Panel("Stop Row Template", list);
             stop.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.07f);
             Fixed(stop.gameObject, k_StopRow);
-            var time = Text("Time", stop, "9:00 AM", 28, k_Accent);
+            var stopButton = stop.gameObject.AddComponent<Button>(); // tap: open / close the details
+            stopButton.transition = Selectable.Transition.None;
+            stopButton.targetGraphic = stop.GetComponent<Image>();
+            var summary = NewRect("Summary", stop);
+            Anchor(summary, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, k_StopRow));
+
+            var time = Text("Time", summary, "9:00 AM", 28, k_Accent);
             time.fontStyle = FontStyles.Bold; time.alignment = TextAlignmentOptions.MidlineLeft;
             Anchor(time.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(k_Pad, 0), new Vector2(150, 0));
-            var name = Text("Name", stop, "Place", 34, Color.white);
+            // Under the time: "More ›" / "Less ‹", so people know the row opens.
+            var moreHint = Text("More Hint", summary, VisitPlanner.k_More, 22, new Color(1, 1, 1, 0.55f));
+            moreHint.alignment = TextAlignmentOptions.BottomLeft;
+            Anchor(moreHint.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(k_Pad, 10), new Vector2(150, 30));
+            foreach (var hint in new[] { VisitPlanner.k_More, VisitPlanner.k_Less })
+                foreach (var ch in hint)
+                    if (ch != ' ' && !moreHint.font.HasCharacter(ch, true))
+                    { log.Append($"FAIL: the font has no '{ch}' for the stop row hint\n"); return false; }
+            var name = Text("Name", summary, "Place", 34, Color.white);
             name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.BottomLeft;
             name.textWrappingMode = TextWrappingModes.NoWrap; name.overflowMode = TextOverflowModes.Ellipsis;
             Anchor(name.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
             name.rectTransform.offsetMin = new Vector2(180, 0); name.rectTransform.offsetMax = new Vector2(-k_Pad, -14);
-            var detail = Text("Detail", stop, "Spend 1 h", 22, new Color(1, 1, 1, 0.7f));
+            var detail = Text("Detail", summary, "Spend 1 h", 22, new Color(1, 1, 1, 0.7f));
             detail.alignment = TextAlignmentOptions.TopLeft;
             detail.overflowMode = TextOverflowModes.Ellipsis; // never spill out of the row
             Anchor(detail.rectTransform, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
             detail.rectTransform.offsetMin = new Vector2(180, 8); detail.rectTransform.offsetMax = new Vector2(-k_Pad, -4);
-            var arBtn = Button("AR Button", stop, res, "View in AR", true, out var arLabel);
+            var arBtn = Button("AR Button", summary, res, "View in AR", true, out var arLabel);
             arLabel.fontSizeMax = 24; arLabel.fontSize = 24;
             Anchor((RectTransform)arBtn.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(200, k_Touch));
             // With the AR button showing, name and detail stop short of it (VisitPlanner toggles the button per stop).
             name.rectTransform.offsetMax = new Vector2(-k_Pad - 210, -14);
             detail.rectTransform.offsetMax = new Vector2(-k_Pad - 210, -4);
+
+            // Details: fact on the left, a map-pin button on the right that opens this place in Google Maps.
+            var details = NewRect("Details", stop);
+            Anchor(details, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -k_StopRow), new Vector2(0, k_StopDetail));
+            var mapBtn = Button("Map Button", details, res, "", false, out var mapText);
+            Object.DestroyImmediate(mapText.gameObject);
+            Anchor((RectTransform)mapBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, 0), new Vector2(k_Touch, k_Touch));
+            var pin = NewRect("Pin", mapBtn.transform);
+            Anchor(pin, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52, 52));
+            var pinImg = pin.gameObject.AddComponent<Image>();
+            pinImg.sprite = s_MapPin; pinImg.color = k_Accent; pinImg.raycastTarget = false;
+            var fact = Text("Fact", details, "Fact", 22, new Color(1, 1, 1, 0.85f));
+            fact.alignment = TextAlignmentOptions.TopLeft;
+            fact.overflowMode = TextOverflowModes.Ellipsis;
+            Anchor(fact.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            fact.rectTransform.offsetMin = new Vector2(k_Pad, 12); fact.rectTransform.offsetMax = new Vector2(-16 - k_Touch - 16, 0);
+            // Every fact must fit beside the button (width: list 752 minus the button column).
+            var factWidth = (k_CanvasWidth - 2 * k_Margin) - k_Pad - (16 + k_Touch + 16);
+            foreach (var pl in data.places)
+            {
+                var h = fact.GetPreferredValues(pl.fact, factWidth, 0f).y;
+                if (h > k_StopDetail - 12 + 0.5f) { log.Append($"FAIL: fact for {pl.id} needs {h:0} of {k_StopDetail - 12} units: shorten it\n"); return false; }
+            }
+            details.gameObject.SetActive(false);
 
             var travel = NewRect("Travel Row Template", list);
             Fixed(travel.gameObject, k_TravelRow);
@@ -128,6 +197,9 @@ namespace Smarak.Editor
 
             // Guide's tips: gold button opposite Back; it opens a panel over the route list (the list has no room
             // for a card on long routes). VisitPlanner fills it with Gemini's tips, or the offline ones.
+            // Directions (Google Maps) between Back (24..194) and Guide's tips (516..776).
+            var dirBtn = Button("Directions Button", route, res, "Directions", false, out _);
+            Anchor((RectTransform)dirBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(k_Margin + 170 + 16, -24), new Vector2(230, k_Touch));
             var tipsBtn = Button("Tips Button", route, res, "Guide's tips", true, out _);
             Anchor((RectTransform)tipsBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-k_Margin, -24), new Vector2(260, k_Touch));
             var tips = Panel("Tips Panel", route);
@@ -172,6 +244,7 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_StopTemplate").objectReferenceValue = stop.gameObject;
             plannerSo.FindProperty("m_TravelTemplate").objectReferenceValue = travel.gameObject;
             plannerSo.FindProperty("m_Footnote").objectReferenceValue = foot;
+            plannerSo.FindProperty("m_DirectionsButton").objectReferenceValue = dirBtn;
             plannerSo.FindProperty("m_TipsButton").objectReferenceValue = tipsBtn;
             plannerSo.FindProperty("m_TipsPanel").objectReferenceValue = tips.gameObject;
             plannerSo.FindProperty("m_TipsClose").objectReferenceValue = tipsClose;

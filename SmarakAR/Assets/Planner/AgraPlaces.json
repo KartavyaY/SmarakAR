@@ -4,17 +4,17 @@
   "dayEndMinutes": 1110,
   "travelNote": "Times are estimates: travel by car or auto-rickshaw, visits at a relaxed pace.",
   "starts": [
-    { "id": "taj_east_gate", "name": "Taj East Gate" },
-    { "id": "agra_fort", "name": "Agra Fort" },
-    { "id": "agra_cantt", "name": "Agra Cantt Station" }
+    { "id": "taj_east_gate", "name": "Taj East Gate", "maps": "Taj Mahal East Gate, Agra" },
+    { "id": "agra_fort", "name": "Agra Fort", "maps": "Agra Fort, Agra" },
+    { "id": "agra_cantt", "name": "Agra Cantt Station", "maps": "Agra Cantt railway station" }
   ],
   "places": [
-    { "id": "taj", "name": "Taj Mahal", "blurb": "White-marble mausoleum of Mumtaz Mahal", "tip": "At the Taj, carry little: large bags and food are not allowed inside, so use the cloakroom near the gate.", "minutes": 105, "priority": 20, "closedOn": ["Friday"], "ar": true },
-    { "id": "agra_fort", "name": "Agra Fort", "blurb": "Red-sandstone Mughal fort on the Yamuna", "tip": "In Agra Fort, find the Musamman Burj: Shah Jahan spent his last years there looking out at the Taj.", "minutes": 90, "priority": 10, "closedOn": [], "ar": false },
-    { "id": "itimad", "name": "Itimad-ud-Daulah", "blurb": "Marble tomb often called the Baby Taj", "tip": "At Itimad-ud-Daulah, look closely at the inlaid stone patterns on the walls, which came before the Taj's.", "minutes": 60, "priority": 6, "closedOn": [], "ar": false },
-    { "id": "mehtab_bagh", "name": "Mehtab Bagh", "blurb": "Garden facing the Taj across the river", "tip": "Mehtab Bagh gives a quiet view of the Taj from across the Yamuna, best late in the afternoon.", "minutes": 45, "priority": 5, "closedOn": [], "ar": false },
-    { "id": "sikandra", "name": "Akbar's Tomb", "blurb": "Tomb of Emperor Akbar at Sikandra", "tip": "Akbar's Tomb is north of the city, so keep your cab waiting there; watch for deer in the gardens.", "minutes": 60, "priority": 5, "closedOn": [], "ar": false },
-    { "id": "kinari", "name": "Kinari Bazaar", "blurb": "Busy market lanes of the old city", "tip": "In Kinari Bazaar, agree on a price before you buy, and keep your bag in front of you in the crowded lanes.", "minutes": 60, "priority": 4, "closedOn": [], "ar": false }
+    { "id": "taj", "name": "Taj Mahal", "maps": "Taj Mahal, Agra", "blurb": "White-marble mausoleum of Mumtaz Mahal", "fact": "Built by Shah Jahan in memory of his wife Mumtaz Mahal. A UNESCO World Heritage Site since 1983.", "tip": "At the Taj, carry little: large bags and food are not allowed inside, so use the cloakroom near the gate.", "minutes": 105, "priority": 20, "closedOn": ["Friday"], "ar": true },
+    { "id": "agra_fort", "name": "Agra Fort", "maps": "Agra Fort, Agra", "blurb": "Red-sandstone Mughal fort on the Yamuna", "fact": "Akbar rebuilt the fort in red sandstone from 1565. Shah Jahan later added white-marble palaces inside.", "tip": "In Agra Fort, find the Musamman Burj: Shah Jahan spent his last years there looking out at the Taj.", "minutes": 90, "priority": 10, "closedOn": [], "ar": false },
+    { "id": "itimad", "name": "Itimad-ud-Daulah", "maps": "Itimad-ud-Daulah, Agra", "blurb": "Marble tomb often called the Baby Taj", "fact": "Built by Empress Nur Jahan for her father in the 1620s, a few years before the Taj Mahal was begun.", "tip": "At Itimad-ud-Daulah, look closely at the inlaid stone patterns on the walls, which came before the Taj's.", "minutes": 60, "priority": 6, "closedOn": [], "ar": false },
+    { "id": "mehtab_bagh", "name": "Mehtab Bagh", "maps": "Mehtab Bagh, Agra", "blurb": "Garden facing the Taj across the river", "fact": "A square Mughal garden on the far bank of the Yamuna, lined up with the Taj Mahal opposite.", "tip": "Mehtab Bagh gives a quiet view of the Taj from across the Yamuna, best late in the afternoon.", "minutes": 45, "priority": 5, "closedOn": [], "ar": false },
+    { "id": "sikandra", "name": "Akbar's Tomb", "maps": "Akbar's Tomb Sikandra", "blurb": "Tomb of Emperor Akbar at Sikandra", "fact": "Akbar planned his own tomb here. His son Jahangir finished it around 1613.", "tip": "Akbar's Tomb is north of the city, so keep your cab waiting there; watch for deer in the gardens.", "minutes": 60, "priority": 5, "closedOn": [], "ar": false },
+    { "id": "kinari", "name": "Kinari Bazaar", "maps": "Kinari Bazaar, Agra", "blurb": "Busy market lanes of the old city", "fact": "Known for kinari, the gold and silver trim sewn onto saris and wedding clothes.", "tip": "In Kinari Bazaar, agree on a price before you buy, and keep your bag in front of you in the crowded lanes.", "minutes": 60, "priority": 4, "closedOn": [], "ar": false }
   ],
   "travel": [
     { "a": "taj_east_gate", "b": "taj", "minutes": 5 },
