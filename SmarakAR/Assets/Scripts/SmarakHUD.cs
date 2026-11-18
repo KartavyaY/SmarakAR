@@ -83,9 +83,12 @@ namespace Smarak.AR
             m_ControlsPanel.SetActive(placed);
             var markerSeen = m_MarkerPlacer != null && m_MarkerPlacer.state == MarkerPlacer.State.MarkerSeen;
             m_Instruction.text = placed ? k_Interact : markerSeen ? k_MarkerSeen : hasPlanes ? k_TapToPlace : k_FindTable;
-            // Marker diagnostics: uncomment for untethered device tests (shows image-tracking status).
+            // Diagnostics: uncomment for untethered device tests (image-tracking + light-estimation status).
             // if (m_MarkerPlacer != null)
             //     m_Instruction.text += "\n<size=55%>" + m_MarkerPlacer.debugInfo + "</size>";
+            // var lightEstimator = FindAnyObjectByType<LightEstimator>();
+            // if (lightEstimator != null)
+            //     m_Instruction.text += "\n<size=55%>" + lightEstimator.debugInfo + "</size>";
         }
 
         void OnSlider(float value)
@@ -112,7 +115,9 @@ namespace Smarak.AR
             // The template's ARPlaneMeshVisualizerFader (deprecated XRI tween) never got its alpha
             // onto the plane material on device, and it writes _PlaneAlpha every Update. So the HUD
             // owns plane visibility: fade our own value and write it after the fader, every frame,
-            // on every plane (new planes included). _PlaneAlpha = 0 hides plane, dots and shadows.
+            // on every plane (new planes included). _PlaneAlpha = 0 hides plane and dots. Planes draw
+            // no shadow of their own (ShadowReceiver _ShadowAlpha = 0); the monument's ShadowCatcher
+            // owns the shadow, so it stays visible when planes are hidden.
             var target = m_PlanesVisible ? 1f : 0f;
             m_PlaneAlpha = Mathf.MoveTowards(m_PlaneAlpha, target, Time.unscaledDeltaTime / k_PlaneFadeSeconds);
 

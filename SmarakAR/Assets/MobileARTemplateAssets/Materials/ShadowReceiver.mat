@@ -70,8 +70,8 @@ Material:
     - _PlaneOpacity: 0.5
     - _QueueControl: 1
     - _QueueOffset: 0
-    - _ShadowAlpha: 0.85
-    - _Shadow_Alpha: 1
+    - _ShadowAlpha: 0
+    - _Shadow_Alpha: 0
     - _TextureScale: 4
     m_Colors:
     - _ShadowColor: {r: 0, g: 0, b: 0, a: 1}

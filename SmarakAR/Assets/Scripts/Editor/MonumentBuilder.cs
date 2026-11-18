@@ -22,6 +22,14 @@ namespace Smarak.Editor
         const string k_FbxPath = "Assets/Models/Taj/Tajmahal.fbx";
         const string k_MaterialDir = "Assets/Models/Taj/Materials";
         const string k_PrefabPath = "Assets/Prefabs/Monument.prefab";
+        const string k_CatcherShaderPath = "Assets/Shaders/ShadowCatcher.shader";
+        const string k_CatcherMaterialPath = "Assets/Shaders/ShadowCatcher.mat";
+        const string k_CatcherName = "ShadowCatcher";
+        // Catcher quad: 2.2x the footprint so long shadows fit. Lifted 1 model unit off the plinth
+        // base (3.3 mm at 1:300, hidden inside the plinth) so AR planes a fraction of a mm above the
+        // marker pose can't depth-reject it.
+        const float k_CatcherSizeFactor = 2.2f;
+        const float k_CatcherLift = 1.0f;
         const string k_ScenePath = "Assets/Scenes/SampleScene.unity";
         const string k_TemplatePrefab = "Assets/Samples/XR Interaction Toolkit/3.5.1/AR Starter Assets/DemoAssets/Prefabs/Cube.prefab";
 
@@ -157,6 +165,14 @@ namespace Smarak.Editor
             col.center = bounds.center;
             col.size = bounds.size;
 
+            // Shadow catcher: sibling of Model (not inside any MonumentLayers group), no collider.
+            if (!BuildShadowCatcher(root, bounds, log))
+            {
+                Object.DestroyImmediate(root);
+                report = log.Append("Prefab NOT saved.").ToString();
+                return false;
+            }
+
             root.AddComponent<MonumentLayers>();
 
             var transformer = root.GetComponent<ARTransformer>();
@@ -191,6 +207,64 @@ namespace Smarak.Editor
             AssetDatabase.SaveAssets();
             report = log.Append("OK").ToString();
             return true;
+        }
+
+        static bool BuildShadowCatcher(GameObject root, Bounds bounds, System.Text.StringBuilder log)
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(k_CatcherShaderPath);
+            if (shader == null || ShaderUtil.ShaderHasError(shader))
+            {
+                log.Append($"FAIL: {k_CatcherShaderPath} missing or has compile errors\n");
+                return false;
+            }
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(k_CatcherMaterialPath);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, k_CatcherMaterialPath);
+                log.Append("created ShadowCatcher.mat\n");
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+
+            // Built-in quad faces -Z; rotating 90 degrees about X makes it lie flat facing +Y.
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = k_CatcherName;
+            Object.DestroyImmediate(go.GetComponent<MeshCollider>());
+            go.transform.SetParent(root.transform, false);
+            var size = Mathf.Max(bounds.size.x, bounds.size.z) * k_CatcherSizeFactor;
+            go.transform.localPosition = new Vector3(bounds.center.x, bounds.min.y + k_CatcherLift, bounds.center.z);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = new Vector3(size, size, 1f);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = true;
+
+            // Check before saving: exists, no collider, right material, not under a layer group.
+            var ok = true;
+            var found = root.transform.Find(k_CatcherName);
+            if (found == null) { log.Append("FAIL: ShadowCatcher missing\n"); ok = false; }
+            else
+            {
+                if (found.GetComponentInChildren<Collider>(true) != null) { log.Append("FAIL: ShadowCatcher has a collider\n"); ok = false; }
+                var r = found.GetComponent<MeshRenderer>();
+                if (r == null || r.sharedMaterial != mat || r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off || !r.receiveShadows)
+                { log.Append("FAIL: ShadowCatcher renderer misconfigured\n"); ok = false; }
+                var layers = new[] { "Base", "Walls", "Domes", "Details", "Minarets" };
+                for (var p = found.parent; p != null; p = p.parent)
+                    if (System.Array.IndexOf(layers, p.name) >= 0) { log.Append("FAIL: ShadowCatcher under a layer group\n"); ok = false; }
+                if (found.parent != root.transform) { log.Append("FAIL: ShadowCatcher not a direct child of the root\n"); ok = false; }
+            }
+            if (ok)
+                log.Append($"ShadowCatcher: {size:0.0} m quad at y={bounds.min.y + k_CatcherLift:0.00}, no collider, casting off\n");
+            return ok;
         }
 
         static Material GetOrCreateMaterial(string sourceName)
