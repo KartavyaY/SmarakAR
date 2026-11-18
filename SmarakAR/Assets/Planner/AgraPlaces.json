@@ -1,0 +1,53 @@
+{
+  "city": "Agra",
+  "dayStartMinutes": 540,
+  "travelNote": "Times are estimates: travel by car or auto-rickshaw, visits at a relaxed pace.",
+  "starts": [
+    { "id": "taj_east_gate", "name": "Taj East Gate" },
+    { "id": "agra_fort", "name": "Agra Fort" },
+    { "id": "agra_cantt", "name": "Agra Cantt Station" }
+  ],
+  "places": [
+    { "id": "taj", "name": "Taj Mahal", "blurb": "White-marble mausoleum of Mumtaz Mahal", "minutes": 105, "priority": 20, "closedOn": ["Friday"], "ar": true },
+    { "id": "agra_fort", "name": "Agra Fort", "blurb": "Red-sandstone Mughal fort on the Yamuna", "minutes": 90, "priority": 10, "closedOn": [], "ar": false },
+    { "id": "itimad", "name": "Itimad-ud-Daulah", "blurb": "Marble tomb often called the Baby Taj", "minutes": 60, "priority": 6, "closedOn": [], "ar": false },
+    { "id": "mehtab_bagh", "name": "Mehtab Bagh", "blurb": "Garden facing the Taj across the river", "minutes": 45, "priority": 5, "closedOn": [], "ar": false },
+    { "id": "sikandra", "name": "Akbar's Tomb", "blurb": "Tomb of Emperor Akbar at Sikandra", "minutes": 60, "priority": 5, "closedOn": [], "ar": false },
+    { "id": "kinari", "name": "Kinari Bazaar", "blurb": "Busy market lanes of the old city", "minutes": 60, "priority": 4, "closedOn": [], "ar": false }
+  ],
+  "travel": [
+    { "a": "taj_east_gate", "b": "taj", "minutes": 5 },
+    { "a": "taj_east_gate", "b": "agra_fort", "minutes": 20 },
+    { "a": "taj_east_gate", "b": "itimad", "minutes": 25 },
+    { "a": "taj_east_gate", "b": "mehtab_bagh", "minutes": 30 },
+    { "a": "taj_east_gate", "b": "sikandra", "minutes": 40 },
+    { "a": "taj_east_gate", "b": "kinari", "minutes": 25 },
+
+    { "a": "agra_cantt", "b": "taj", "minutes": 25 },
+    { "a": "agra_cantt", "b": "agra_fort", "minutes": 15 },
+    { "a": "agra_cantt", "b": "itimad", "minutes": 30 },
+    { "a": "agra_cantt", "b": "mehtab_bagh", "minutes": 35 },
+    { "a": "agra_cantt", "b": "sikandra", "minutes": 35 },
+    { "a": "agra_cantt", "b": "kinari", "minutes": 20 },
+
+    { "a": "taj", "b": "agra_fort", "minutes": 20 },
+    { "a": "taj", "b": "itimad", "minutes": 25 },
+    { "a": "taj", "b": "mehtab_bagh", "minutes": 30 },
+    { "a": "taj", "b": "sikandra", "minutes": 40 },
+    { "a": "taj", "b": "kinari", "minutes": 25 },
+
+    { "a": "agra_fort", "b": "itimad", "minutes": 20 },
+    { "a": "agra_fort", "b": "mehtab_bagh", "minutes": 25 },
+    { "a": "agra_fort", "b": "sikandra", "minutes": 30 },
+    { "a": "agra_fort", "b": "kinari", "minutes": 10 },
+
+    { "a": "itimad", "b": "mehtab_bagh", "minutes": 15 },
+    { "a": "itimad", "b": "sikandra", "minutes": 30 },
+    { "a": "itimad", "b": "kinari", "minutes": 20 },
+
+    { "a": "mehtab_bagh", "b": "sikandra", "minutes": 35 },
+    { "a": "mehtab_bagh", "b": "kinari", "minutes": 25 },
+
+    { "a": "sikandra", "b": "kinari", "minutes": 30 }
+  ]
+}

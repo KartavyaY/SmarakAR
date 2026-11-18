@@ -1,0 +1,184 @@
+using Smarak.AR;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Smarak.Editor
+{
+    /// <summary>
+    /// "Plan My Visit" pages inside the Home screen (Form and Route, siblings of Home Main), plus the VisitPlanner
+    /// wiring. Part of HudBuilder, so one Build Demo HUD run builds Home, the planner, the HUD and AppFlow together.
+    /// </summary>
+    public static partial class HudBuilder
+    {
+        const string k_PlannerDataPath = "Assets/Planner/AgraPlaces.json";
+        const float k_StopRow = 128f;   // stop row height (its AR button is 96 = 47 pt)
+        const float k_TravelRow = 44f;
+
+        /// <summary>Builds the pages and wires VisitPlanner on the Home root. False (with a log line) on any problem.</summary>
+        static bool BuildPlanner(RectTransform homeRoot, RectTransform safe, RectTransform main, Button planBtn, AppFlow flow,
+                                 TMP_DefaultControls.Resources res, System.Text.StringBuilder log, out SerializedObject plannerSo)
+        {
+            plannerSo = null;
+            var dataAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(k_PlannerDataPath);
+            var data = dataAsset != null ? PlannerData.Parse(dataAsset.text) : null;
+            if (data == null) { log.Append($"FAIL: {k_PlannerDataPath} missing or invalid\n"); return false; }
+            var problems = data.Validate();
+            if (problems.Count > 0) { log.Append("FAIL: planner data: " + string.Join("; ", problems) + "\n"); return false; }
+
+            // Sample plans in the log, so the solver is checked on every build (Friday shows the Taj closure).
+            foreach (var day in new[] { System.DayOfWeek.Saturday, System.DayOfWeek.Friday })
+                foreach (var start in data.starts)
+                    foreach (var h in new[] { 2, 4, 8 })
+                    {
+                        var r = RoutePlanner.Plan(data, start.id, h * 60, day);
+                        var names = r.stops.ConvertAll(x => $"{x.place.name} {RoutePlanner.Clock(x.arrive)}");
+                        log.Append($"  plan {day.ToString().Substring(0, 3)} {start.id} {h}h -> {string.Join(", ", names)} ({r.totalMinutes} min)\n");
+                        if (r.totalMinutes > h * 60) { log.Append("FAIL: route over budget\n"); return false; }
+                    }
+
+            // ---- Form page --------------------------------------------------------------------------------------
+            var form = NewRect("Planner Form", safe);
+            Stretch(form, Vector2.zero, Vector2.one);
+            var formBack = BackButton(form, res);
+            PageTitle(form, "Plan your visit", $"{data.city}, in the time you have");
+            var startChips = ChipSection(form, res, "Start from", -330, System.Array.ConvertAll(data.starts, s => s.name));
+            var hourChips = ChipSection(form, res, "Time you have", -520, new[] { "2 h", "4 h", "6 h", "Full day" }, 1); // VisitPlanner default: 4 h
+            var dayChips = ChipSection(form, res, "Day", -710, new[] { "Today", "Tomorrow" });
+            var make = Button("Make Route Button", form, res, "Make my route", true, out var makeLabel);
+            makeLabel.fontSizeMax = 36; makeLabel.fontSize = 36;
+            Anchor((RectTransform)make.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(-2 * k_Margin, 112));
+            form.gameObject.SetActive(false);
+
+            // ---- Route page -------------------------------------------------------------------------------------
+            var route = NewRect("Planner Route", safe);
+            Stretch(route, Vector2.zero, Vector2.one);
+            var routeBack = BackButton(route, res);
+            PageTitle(route, "Your route", "From …", out var routeTitle, out var routeSub);
+
+            var list = NewRect("Route List", route);
+            list.anchorMin = new Vector2(0, 0); list.anchorMax = new Vector2(1, 1);
+            list.offsetMin = new Vector2(k_Margin, 200); list.offsetMax = new Vector2(-k_Margin, -300);
+            var vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.spacing = 6;
+            vl.childAlignment = TextAnchor.UpperCenter;
+            vl.childControlWidth = vl.childControlHeight = true;
+            vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
+
+            // Stop row template: time | name + detail | optional "View in AR".
+            var stop = Panel("Stop Row Template", list);
+            stop.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.07f);
+            Fixed(stop.gameObject, k_StopRow);
+            var time = Text("Time", stop, "9:00 AM", 28, k_Accent);
+            time.fontStyle = FontStyles.Bold; time.alignment = TextAlignmentOptions.MidlineLeft;
+            Anchor(time.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(k_Pad, 0), new Vector2(150, 0));
+            var name = Text("Name", stop, "Place", 34, Color.white);
+            name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.BottomLeft;
+            name.textWrappingMode = TextWrappingModes.NoWrap; name.overflowMode = TextOverflowModes.Ellipsis;
+            Anchor(name.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            name.rectTransform.offsetMin = new Vector2(180, 0); name.rectTransform.offsetMax = new Vector2(-k_Pad, -14);
+            var detail = Text("Detail", stop, "Spend 1 h", 22, new Color(1, 1, 1, 0.7f));
+            detail.alignment = TextAlignmentOptions.TopLeft;
+            detail.overflowMode = TextOverflowModes.Ellipsis; // never spill out of the row
+            Anchor(detail.rectTransform, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            detail.rectTransform.offsetMin = new Vector2(180, 8); detail.rectTransform.offsetMax = new Vector2(-k_Pad, -4);
+            var arBtn = Button("AR Button", stop, res, "View in AR", true, out var arLabel);
+            arLabel.fontSizeMax = 24; arLabel.fontSize = 24;
+            Anchor((RectTransform)arBtn.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(200, k_Touch));
+            // With the AR button showing, name and detail stop short of it (VisitPlanner toggles the button per stop).
+            name.rectTransform.offsetMax = new Vector2(-k_Pad - 210, -14);
+            detail.rectTransform.offsetMax = new Vector2(-k_Pad - 210, -4);
+
+            var travel = NewRect("Travel Row Template", list);
+            Fixed(travel.gameObject, k_TravelRow);
+            var travelText = Text("Text", travel, "20 min by road", 24, new Color(1, 1, 1, 0.55f));
+            travelText.alignment = TextAlignmentOptions.MidlineLeft; travelText.fontStyle = FontStyles.Italic;
+            Stretch(travelText.rectTransform, Vector2.zero, Vector2.one);
+            travelText.rectTransform.offsetMin = new Vector2(180, 0);
+
+            var foot = Text("Route Footnote", route, "", 22, new Color(1, 1, 1, 0.6f));
+            foot.alignment = TextAlignmentOptions.BottomLeft;
+            stop.gameObject.SetActive(false);   // templates: VisitPlanner clones them
+            travel.gameObject.SetActive(false);
+            Anchor(foot.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(-2 * k_Margin, 160));
+            route.gameObject.SetActive(false);
+
+            // ---- Wiring -----------------------------------------------------------------------------------------
+            var planner = homeRoot.gameObject.AddComponent<VisitPlanner>();
+            plannerSo = new SerializedObject(planner);
+            plannerSo.FindProperty("m_Data").objectReferenceValue = dataAsset;
+            plannerSo.FindProperty("m_Flow").objectReferenceValue = flow;
+            plannerSo.FindProperty("m_MainPage").objectReferenceValue = main.gameObject;
+            plannerSo.FindProperty("m_FormPage").objectReferenceValue = form.gameObject;
+            plannerSo.FindProperty("m_RoutePage").objectReferenceValue = route.gameObject;
+            plannerSo.FindProperty("m_PlanButton").objectReferenceValue = planBtn;
+            plannerSo.FindProperty("m_FormBack").objectReferenceValue = formBack;
+            SetArray(plannerSo, "m_StartChips", startChips);
+            SetArray(plannerSo, "m_HourChips", hourChips);
+            SetArray(plannerSo, "m_DayChips", dayChips);
+            plannerSo.FindProperty("m_MakeRoute").objectReferenceValue = make;
+            plannerSo.FindProperty("m_RouteBack").objectReferenceValue = routeBack;
+            plannerSo.FindProperty("m_RouteTitle").objectReferenceValue = routeTitle;
+            plannerSo.FindProperty("m_RouteSubtitle").objectReferenceValue = routeSub;
+            plannerSo.FindProperty("m_List").objectReferenceValue = list;
+            plannerSo.FindProperty("m_StopTemplate").objectReferenceValue = stop.gameObject;
+            plannerSo.FindProperty("m_TravelTemplate").objectReferenceValue = travel.gameObject;
+            plannerSo.FindProperty("m_Footnote").objectReferenceValue = foot;
+            plannerSo.FindProperty("m_ChipOn").colorValue = k_Accent;
+            plannerSo.FindProperty("m_ChipOff").colorValue = k_Secondary;
+            plannerSo.FindProperty("m_TextOn").colorValue = k_OnAccent;
+            plannerSo.ApplyModifiedPropertiesWithoutUndo();
+            log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts, pages built\n");
+            return true;
+        }
+
+        static void SetArray(SerializedObject so, string prop, Button[] items)
+        {
+            var p = so.FindProperty(prop);
+            p.arraySize = items.Length;
+            for (var i = 0; i < items.Length; i++)
+                p.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
+        static Button BackButton(RectTransform page, TMP_DefaultControls.Resources res)
+        {
+            var b = Button("Back Button", page, res, "Back", false, out _);
+            Anchor((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(k_Margin, -24), new Vector2(170, k_Touch));
+            return b;
+        }
+
+        static void PageTitle(RectTransform page, string title, string subtitle) => PageTitle(page, title, subtitle, out _, out _);
+
+        static void PageTitle(RectTransform page, string title, string subtitle, out TMP_Text titleText, out TMP_Text subText)
+        {
+            titleText = Text("Page Title", page, title, 56, Color.white);
+            titleText.fontStyle = FontStyles.Bold; titleText.alignment = TextAlignmentOptions.MidlineLeft;
+            Anchor(titleText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(-2 * k_Margin, 80));
+            subText = Text("Page Subtitle", page, subtitle, 28, new Color(1, 1, 1, 0.7f));
+            subText.alignment = TextAlignmentOptions.TopLeft;
+            Anchor(subText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(-2 * k_Margin, 60));
+        }
+
+        /// <summary>A gold section label over a row of equal chips; returns the chips (the one at selected starts gold).</summary>
+        static Button[] ChipSection(RectTransform page, TMP_DefaultControls.Resources res, string label, float top, string[] names, int selected = 0)
+        {
+            var l = Text(label + " Label", page, label, k_LabelFont, k_Accent);
+            l.alignment = TextAlignmentOptions.MidlineLeft;
+            Anchor(l.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top), new Vector2(-2 * k_Margin, 40));
+            var row = NewRect(label + " Chips", page);
+            Anchor(row, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top - 50), new Vector2(-2 * k_Margin, k_Touch));
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 10;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = true;
+            var chips = new Button[names.Length];
+            for (var i = 0; i < names.Length; i++)
+            {
+                chips[i] = Button($"{label} {names[i]} Chip", row, res, names[i], i == selected, out var t);
+                t.fontSizeMax = 26; t.fontSizeMin = 18; t.fontSize = 26;
+            }
+            return chips;
+        }
+    }
+}

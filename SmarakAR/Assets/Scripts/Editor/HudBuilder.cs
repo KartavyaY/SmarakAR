@@ -17,7 +17,7 @@ namespace Smarak.Editor
     /// Editor:    Smarak > Build Demo HUD
     /// Batchmode: -executeMethod Smarak.Editor.HudBuilder.BuildBatch
     /// </summary>
-    public static class HudBuilder
+    public static partial class HudBuilder
     {
         const string k_ScenePath = "Assets/Scenes/SampleScene.unity";
         const string k_HudName = "Smarak HUD";
@@ -324,7 +324,7 @@ namespace Smarak.Editor
             so.FindProperty("m_ShadowValue").objectReferenceValue = shadowValue;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var home = BuildHome(canvas, tmpRes, out var exploreBtn);
+            var home = BuildHome(canvas, tmpRes, out var exploreBtn, out var planBtn, out var homeSafe, out var homeMain);
             var app = NewRect(k_AppName, canvas);
             var flow = app.gameObject.AddComponent<AppFlow>();
             var appSo = new SerializedObject(flow);
@@ -337,6 +337,11 @@ namespace Smarak.Editor
             appSo.FindProperty("m_MarkerPlacer").objectReferenceValue = placer;
             appSo.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             appSo.ApplyModifiedPropertiesWithoutUndo();
+            if (!BuildPlanner((RectTransform)home.transform, homeSafe, homeMain, planBtn, flow, tmpRes, log, out var plannerSo))
+            {
+                report = log.Append("Scene NOT saved.").ToString();
+                return false;
+            }
             home.transform.SetAsLastSibling(); // above the HUD and the template UI
 
             // Time of day: TimeOfDay on the sun, and a sky tint that darkens/warms only the camera feed. The tint is its
@@ -386,10 +391,10 @@ namespace Smarak.Editor
             log.Append($"time of day: {chips.Length} chips, TimeOfDay on '{estimator.name}'\n");
             log.Append("home screen + AppFlow built (app opens on Home)\n");
 
-            // Every reference must be set, on all four components (array elements included).
+            // Every reference must be set, on all five components (array elements included).
             for (var i = 0; i < chips.Length; i++)
                 if (chips[i] == null) { log.Append($"FAIL: time chip {i} missing\n"); ok = false; }
-            foreach (var target in new[] { so, guideSo, appSo, todSo })
+            foreach (var target in new[] { so, guideSo, appSo, todSo, plannerSo })
             {
                 var it = target.GetIterator();
                 for (var enter = true; it.NextVisible(enter); enter = false)
@@ -492,7 +497,7 @@ namespace Smarak.Editor
         /// safe area. Title block at the top, a three-step "how it works" panel in the middle, the Explore button
         /// and disclaimer at the bottom. Returns its CanvasGroup (AppFlow fades it).
         /// </summary>
-        static CanvasGroup BuildHome(Transform canvas, TMP_DefaultControls.Resources res, out Button explore)
+        static CanvasGroup BuildHome(Transform canvas, TMP_DefaultControls.Resources res, out Button explore, out Button plan, out RectTransform safe, out RectTransform main)
         {
             var root = NewRect(k_HomeName, canvas);
             Stretch(root, Vector2.zero, Vector2.one);
@@ -500,26 +505,29 @@ namespace Smarak.Editor
             bg.color = k_HomeBg; // raycast target on: swallows every touch while Home is up
             var group = root.gameObject.AddComponent<CanvasGroup>();
 
-            var safe = NewRect("Home Safe Area", root);
+            safe = NewRect("Home Safe Area", root);
             Stretch(safe, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
+            // Main page; the planner's Form and Route pages are siblings (VisitPlanner switches them).
+            main = NewRect("Home Main", safe);
+            Stretch(main, Vector2.zero, Vector2.one);
 
             // Title block, from the top.
-            var eyebrow = Text("Home Eyebrow", safe, "AR HERITAGE GUIDE", 26, k_Accent);
+            var eyebrow = Text("Home Eyebrow", main, "AR HERITAGE GUIDE", 26, k_Accent);
             eyebrow.characterSpacing = 18; eyebrow.fontStyle = FontStyles.Bold;
             Anchor(eyebrow.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(-2 * k_Margin, 40));
-            var title = Text("Home Title", safe, "Smarak", 132, Color.white);
+            var title = Text("Home Title", main, "Smarak", 132, Color.white);
             title.fontStyle = FontStyles.Bold;
             Anchor(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(-2 * k_Margin, 160));
-            var tagline = Text("Home Tagline", safe, "See the Taj Mahal rebuilt\non your table", 38, new Color(1, 1, 1, 0.82f));
+            var tagline = Text("Home Tagline", main, "See the Taj Mahal rebuilt\non your table", 38, new Color(1, 1, 1, 0.82f));
             Anchor(tagline.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -330), new Vector2(-2 * k_Margin, 110));
-            var rule = NewRect("Home Rule", safe);
+            var rule = NewRect("Home Rule", main);
             Anchor(rule, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -470), new Vector2(120, 4));
             var ruleImg = rule.gameObject.AddComponent<Image>();
             ruleImg.color = k_Accent; ruleImg.raycastTarget = false;
 
             // How it works: three numbered steps, panel sized to its content, centred a little below the middle.
-            var steps = Panel("Home Steps", safe);
+            var steps = Panel("Home Steps", main);
             Anchor(steps, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(-2 * k_Margin, 0));
             steps.GetComponent<Image>().raycastTarget = false;
             var sl = steps.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -553,14 +561,17 @@ namespace Smarak.Editor
             }
 
             // Bottom: disclaimer, then the primary button above it.
-            var disclaimer = Text("Home Disclaimer", safe, k_Disclaimer, 22, new Color(1, 1, 1, 0.6f));
+            var disclaimer = Text("Home Disclaimer", main, k_Disclaimer, 22, new Color(1, 1, 1, 0.6f));
             disclaimer.fontStyle = FontStyles.Italic;
             Anchor(disclaimer.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(-2 * k_Margin, 32));
-            var hint = Text("Home Hint", safe, "Keep the Smarak marker handy", k_LabelFont, new Color(1, 1, 1, 0.7f));
-            Anchor(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 176), new Vector2(-2 * k_Margin, 40));
-            explore = Button("Explore Button", safe, res, "Explore in AR", true, out var exploreLabel);
+            var hint = Text("Home Hint", main, "Keep the Smarak marker handy", k_LabelFont, new Color(1, 1, 1, 0.7f));
+            Anchor(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 300), new Vector2(-2 * k_Margin, 40));
+            explore = Button("Explore Button", main, res, "Explore in AR", true, out var exploreLabel);
             exploreLabel.fontSizeMax = 36; exploreLabel.fontSize = 36;
             Anchor((RectTransform)explore.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(-2 * k_Margin, 112));
+            plan = Button("Plan Button", main, res, "Plan My Visit", false, out var planLabel);
+            planLabel.fontSizeMax = 34; planLabel.fontSize = 34;
+            Anchor((RectTransform)plan.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 172), new Vector2(-2 * k_Margin, 112));
             return group;
         }
 

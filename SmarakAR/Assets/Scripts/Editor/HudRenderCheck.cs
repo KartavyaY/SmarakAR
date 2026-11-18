@@ -175,8 +175,34 @@ namespace Smarak.Editor
                 }
                 var group = home.GetComponent<CanvasGroup>();
                 if (group != null) group.alpha = 1f;
+                var planner = home.GetComponent<Smarak.AR.VisitPlanner>();
+                if (planner != null) planner.ShowPage(planner.mainPage);
                 Shot(cam, rt, dir, "hud_0_home", log);
                 LogTargets(home, scale, log);
+
+                // Planner pages: the form, then a 4-hour Saturday route from the Taj East Gate (demo day).
+                if (planner != null && planner.data != null)
+                {
+                    planner.ShowPage(planner.formPage);
+                    Shot(cam, rt, dir, "hud_5_planner_form", log);
+                    LogTargets(home, scale, log);
+                    var demoDay = new System.DateTime(2026, 11, 21);
+                    foreach (var (start, hours, tag) in new[] { ("taj_east_gate", 4, "4h"), ("agra_cantt", 8, "8h") })
+                    {
+                        var startName = System.Array.Find(planner.data.starts, x => x.id == start).name;
+                        var route = Smarak.AR.RoutePlanner.Plan(planner.data, start, hours * 60, demoDay.DayOfWeek);
+                        planner.Show(route, startName, hours, demoDay);
+                        planner.ShowPage(planner.routePage);
+                        Shot(cam, rt, dir, $"hud_6_planner_route_{tag}", log);
+                    }
+                    // Friday: the Taj is closed, and the footnote says so.
+                    var friday = new System.DateTime(2026, 11, 20);
+                    planner.Show(Smarak.AR.RoutePlanner.Plan(planner.data, "taj_east_gate", 240, friday.DayOfWeek), "Taj East Gate", 4, friday);
+                    Shot(cam, rt, dir, "hud_7_planner_route_friday", log);
+                    LogTargets(home, scale, log);
+                }
+                else
+                    log.AppendLine("no VisitPlanner / planner data on Home");
             }
             else
                 log.AppendLine("no Smarak Home in scene (old HUD build?)");
