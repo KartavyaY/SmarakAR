@@ -1,5 +1,5 @@
 {
-  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026 - REVIEW BEFORE THE DEMO.",
+  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026; fact-checked 18 Nov (chhatri origin softened, signature year dropped). Weak sources (vectree, inshorts, oaklores) still to be swapped for UNESCO / ASI / Koch.",
   "parts": [
     {
       "id": "dome",
@@ -35,7 +35,7 @@
       "facts": [
         "'Chhatri' means 'umbrella' in Hindi. These are the four small domed pavilions around the main dome.",
         "Each chhatri copies the onion shape of the main dome, so the roofline repeats one idea at different sizes.",
-        "Chhatris come from Rajput architecture in Rajasthan. Mixing them with Persian forms is a hallmark of Mughal design.",
+        "Chhatris are a feature of Indian, especially Rajput, architecture. Mixing them with Persian forms is a hallmark of Mughal design.",
         "Look at the very top of each minaret: there's a chhatri up there too."
       ],
       "sources": [
@@ -50,7 +50,7 @@
         "A pishtaq is a tall arched gateway set in a rectangular frame, an idea from Persian architecture. The tomb has a huge one in the middle of each of its four sides.",
         "Verses from the Quran run around the arch in flowing thuluth script, made of dark stone inlaid into the white marble.",
         "The letters get slightly bigger the higher they go, so from the ground the writing looks the same size all the way up.",
-        "The calligrapher, Abd ul-Haq, was given the title 'Amanat Khan' by Shah Jahan. He signed his work inside the tomb in 1638."
+        "The calligrapher, Abd ul-Haq, was given the title 'Amanat Khan' by Shah Jahan. He signed his work inside the tomb."
       ],
       "sources": [
         "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (pishtaq on each side, thuluth, inlay, Amanat Khan)",
