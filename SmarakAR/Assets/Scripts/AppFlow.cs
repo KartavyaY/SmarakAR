@@ -19,7 +19,11 @@ namespace Smarak.AR
     /// Back in AR, SmarakHUD's own Update re-owns the spawn trigger, and the monument's grab/transformer go back
     /// to whatever the HUD's Lock state says.
     /// </summary>
-    /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder); references are serialized.</remarks>
+    /// <remarks>
+    /// Built and wired by Smarak > Build Demo HUD (HudBuilder); references are serialized.
+    /// Runs after the default order so SmarakHUD.Start has run before Start here deactivates the HUD.
+    /// </remarks>
+    [DefaultExecutionOrder(100)]
     public class AppFlow : MonoBehaviour
     {
         public enum AppScreen { Home, AR }
@@ -38,6 +42,7 @@ namespace Smarak.AR
 
         AppScreen m_Screen = AppScreen.Home;
         float m_Target = 1f; // Home alpha we are fading towards
+        bool m_ArPending;    // AR is switched on only once Home has fully faded out
 
         public AppScreen current => m_Screen;
 
@@ -73,13 +78,25 @@ namespace Smarak.AR
                 return;
             m_Screen = AppScreen.AR;
             m_Target = 0f;
-            // Home stops catching touches at once; it keeps drawing while it fades out over the HUD.
-            m_Home.blocksRaycasts = false;
+            m_ArPending = true;
+            // Home keeps swallowing touches while it fades (no taps reach a half-hidden HUD or the table), but its
+            // button can't be pressed twice. AR itself comes on in FinishAR, after the fade.
             m_Home.interactable = false;
+        }
 
+        /// <summary>
+        /// Home has faded out: unpause placement and bring the HUD back. Waiting for the fade (not just a frame) also
+        /// means the Explore tap's release is long gone, so the spawn trigger, which SmarakHUD re-enables on its next
+        /// Update when nothing is placed, can't turn that tap into a Taj at the bottom of the screen.
+        /// </summary>
+        void FinishAR()
+        {
+            m_ArPending = false;
+            m_Home.blocksRaycasts = false;
+            m_Home.gameObject.SetActive(false);
             if (m_MarkerPlacer != null)
                 m_MarkerPlacer.placementPaused = false;
-            m_Hud.SetActive(true); // SmarakHUD.Update re-owns the spawn trigger from the next frame
+            m_Hud.SetActive(true);
             SetMonumentMovable(m_HudScript == null || !m_HudScript.locked);
         }
 
@@ -87,6 +104,7 @@ namespace Smarak.AR
         {
             m_Screen = AppScreen.Home;
             m_Target = 1f;
+            m_ArPending = false; // ShowHome during the fade-out: AR never came on
             m_Home.gameObject.SetActive(true);
             m_Home.blocksRaycasts = true;
             m_Home.interactable = true;
@@ -104,13 +122,13 @@ namespace Smarak.AR
 
         void Update()
         {
-            if (Mathf.Approximately(m_Home.alpha, m_Target))
-                return;
-            var step = m_FadeSeconds > 0f ? Time.unscaledDeltaTime / m_FadeSeconds : 1f;
-            m_Home.alpha = Mathf.MoveTowards(m_Home.alpha, m_Target, step);
-            // Fully faded out: stop drawing Home at all.
-            if (m_Target == 0f && m_Home.alpha <= 0f)
-                m_Home.gameObject.SetActive(false);
+            if (m_Home.alpha != m_Target)
+            {
+                var step = m_FadeSeconds > 0f ? Time.unscaledDeltaTime / m_FadeSeconds : 1f;
+                m_Home.alpha = Mathf.MoveTowards(m_Home.alpha, m_Target, step);
+            }
+            if (m_ArPending && m_Home.alpha <= 0f)
+                FinishAR();
         }
 
         static void SetMonumentMovable(bool movable)
