@@ -52,6 +52,9 @@ namespace Smarak.AR
         float? m_LastKelvin;
         int m_FrameCount;
 
+        /// <summary>Current smoothed ambient scale (TimeOfDay starts its blend from it when leaving Live).</summary>
+        public float ambientScale => m_AmbientScale;
+
         /// <summary>How often Update had to re-assert the light-estimation request (PerfOverlay).</summary>
         public static int reassertCount { get; private set; }
 
@@ -133,8 +136,14 @@ namespace Smarak.AR
                 return;
             }
 
-            m_CameraManager.requestedLightEstimation = k_Requested;
+            // Only write when it differs: TimeOfDay toggles this component, and each write reaches the ARKit subsystem.
+            if (m_CameraManager.requestedLightEstimation != k_Requested)
+                m_CameraManager.requestedLightEstimation = k_Requested;
             m_CameraManager.frameReceived += OnFrameReceived;
+
+            // Restart from the authored look (TimeOfDay hands over there) and ease to the room from it.
+            m_Scale = m_AmbientScale = 1f;
+            m_Kelvin = k_NeutralKelvin;
         }
 
         void OnDisable()

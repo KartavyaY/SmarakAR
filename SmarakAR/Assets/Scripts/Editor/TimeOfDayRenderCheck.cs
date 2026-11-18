@@ -118,7 +118,10 @@ namespace Smarak.Editor
             for (var i = 0; i < px.Length; i++)
             {
                 var a = px[i].a;
-                var c = tint.a > 0f ? Color.Lerp(px[i], new Color(tint.r, tint.g, tint.b), tint.a * (1f - a)) : px[i];
+                // Linear-space blend, as the UI does on device in this Linear project (gamma lerp would look darker).
+                var c = tint.a > 0f
+                    ? Color.Lerp(px[i].linear, new Color(tint.r, tint.g, tint.b).linear, tint.a * (1f - a)).gamma
+                    : px[i];
                 c.a = 1f;
                 px[i] = c;
             }

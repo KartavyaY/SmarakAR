@@ -11,12 +11,14 @@ namespace Smarak.AR
     /// over <see cref="k_BlendSeconds"/>.
     /// </summary>
     /// <remarks>
-    /// Ownership: in Live, <see cref="LightEstimator"/> owns intensity, colour temperature and the ambient probe, and
-    /// this component only eases the sun back to its authored direction. In any other preset the estimator is
-    /// disabled (its OnDisable restores the authored look, so a blend always starts from there) and this component
-    /// owns all of it. Never touches shadowStrength or the shadow type: the HUD's Shadows slider owns those.
+    /// Ownership: once Live has settled, <see cref="LightEstimator"/> owns intensity, colour temperature and the ambient
+    /// probe. Leaving Live, this component snapshots what the estimator had on screen, disables it and blends from
+    /// there; returning to Live, it blends to the authored look with the estimator still off and only enables it when
+    /// the blend ends (the estimator restarts from the authored look and eases to the room). So nothing pops.
+    /// Never touches shadowStrength or the shadow type: the HUD's Shadows slider owns those.
     /// Lives on the Directional Light, next to LightEstimator. Added and wired by Smarak > Build Demo HUD (HudBuilder).
-    /// The tint is a full-screen UI image behind the HUD, so it also tints the Taj slightly; preset colours allow for it.
+    /// The tint is an image on its own camera-space canvas 15 m out, behind anything placed, so it tints only the
+    /// camera feed; the Taj keeps its preset lighting. UI blends in linear space, so alphas are tuned for that.
     /// </remarks>
     [RequireComponent(typeof(Light))]
     public class TimeOfDay : MonoBehaviour
@@ -36,7 +38,7 @@ namespace Smarak.AR
 
         [SerializeField] LightEstimator m_Estimator;
         [SerializeField, Tooltip("One per Preset, in enum order.")] Button[] m_Chips;
-        [SerializeField, Tooltip("Full-screen tint image behind the HUD, raycast target off.")] Image m_Tint;
+        [SerializeField, Tooltip("Sky tint image on the far camera-space canvas (behind the Taj), raycast target off.")] Image m_Tint;
 
         [Header("Chip colours (match the HUD)")]
         [SerializeField] Color m_ChipOn = new Color(0.93f, 0.80f, 0.55f);
@@ -64,7 +66,7 @@ namespace Smarak.AR
             m_Authored = new Look
             {
                 sun = new Vector2(e.x, e.y),
-                colour = m_Light.useColorTemperature ? Mathf.CorrelatedColorTemperatureToRGB(m_Light.colorTemperature) * m_Light.color : m_Light.color,
+                colour = m_Light.color, // the scene light is authored without colour temperature (LightingBuilder)
                 intensity = 1f,
                 sky = RenderSettings.ambientSkyColor,
                 equator = RenderSettings.ambientEquatorColor,
@@ -102,37 +104,23 @@ namespace Smarak.AR
         {
             if (p == m_Preset)
                 return;
-            var wasLive = m_Preset == Preset.Live;
-            m_From = Current(); // sun and tint as on screen now, even mid-blend
+            m_From = Current(); // as on screen now, even mid-blend
+            if (m_Estimator != null && m_Estimator.enabled)
+            {
+                // Settled Live: start from what the estimator has on screen (its intensity and ambient scale; its
+                // colour temperature stays within 4500-7500 K, close to the authored white), then take over.
+                m_From.colour = m_Authored.colour;
+                m_From.intensity = m_BaseIntensity > 0f ? m_Light.intensity / m_BaseIntensity : 1f;
+                var a = m_Estimator.ambientScale;
+                m_From.sky = m_Authored.sky * a; m_From.equator = m_Authored.equator * a; m_From.ground = m_Authored.ground * a;
+                m_Estimator.enabled = false; // its OnDisable restores the authored look; Update overwrites it this frame
+            }
             m_Preset = p;
             m_To = LookFor(p);
             m_T = 0f;
-
-            if (p == Preset.Live)
-            {
-                // Authored light back, then the estimator takes intensity, colour and ambient (it smooths on its own).
-                m_Light.color = m_BaseColor;
-                m_Light.colorTemperature = m_BaseKelvin;
-                m_Light.useColorTemperature = m_BaseUseKelvin;
-                if (m_Estimator != null)
-                    m_Estimator.enabled = true;
-            }
-            else
-            {
-                if (wasLive)
-                {
-                    // The estimator's OnDisable restores the authored light and probe, so the blend starts there.
-                    if (m_Estimator != null)
-                        m_Estimator.enabled = false;
-                    m_From.colour = m_Authored.colour;
-                    m_From.intensity = m_Authored.intensity;
-                    m_From.sky = m_Authored.sky;
-                    m_From.equator = m_Authored.equator;
-                    m_From.ground = m_Authored.ground;
-                }
-                m_Light.useColorTemperature = false; // the preset colour already includes any warmth
-            }
+            m_Light.useColorTemperature = false; // preset colours carry their own warmth
             UpdateChips();
+            Apply(); // no one-frame flash of the estimator's restored values
         }
 
         void Update()
@@ -140,14 +128,25 @@ namespace Smarak.AR
             if (m_T >= 1f)
                 return;
             m_T = Mathf.Min(1f, m_T + Time.unscaledDeltaTime / k_BlendSeconds);
+            Apply();
+            if (m_T >= 1f && m_Preset == Preset.Live)
+            {
+                // Back at the authored look: hand over to the estimator, which restarts from it and eases to the room.
+                m_Light.color = m_BaseColor;
+                m_Light.colorTemperature = m_BaseKelvin;
+                m_Light.useColorTemperature = m_BaseUseKelvin;
+                m_Light.intensity = m_BaseIntensity;
+                if (m_Estimator != null)
+                    m_Estimator.enabled = true;
+            }
+        }
+
+        void Apply()
+        {
             var k = Mathf.SmoothStep(0f, 1f, m_T);
             var look = Blend(m_From, m_To, k);
-
             m_Light.transform.rotation = Quaternion.Slerp(Rot(m_From.sun), Rot(m_To.sun), k);
             ApplyTint(look.tint);
-            if (m_Preset == Preset.Live)
-                return; // LightEstimator owns the rest
-
             m_Light.color = look.colour;
             m_Light.intensity = m_BaseIntensity * look.intensity;
             RenderSettings.ambientProbe = LightEstimator.TrilightProbe(look.sky, look.equator, look.ground);
@@ -191,7 +190,7 @@ namespace Smarak.AR
                     continue;
                 var on = i == (int)m_Preset;
                 m_Chips[i].image.color = on ? m_ChipOn : m_ChipOff;
-                var label = m_Chips[i].GetComponentInChildren<TMP_Text>();
+                var label = m_Chips[i].GetComponentInChildren<TMP_Text>(true);
                 if (label != null)
                     label.color = on ? m_TextOn : m_TextOff;
             }
@@ -223,7 +222,7 @@ namespace Smarak.AR
                     {
                         sun = new Vector2(12f, 100f), colour = new Color(1f, 0.74f, 0.62f), intensity = 0.85f,
                         sky = new Color(0.56f, 0.50f, 0.62f), equator = new Color(0.58f, 0.46f, 0.44f), ground = new Color(0.30f, 0.25f, 0.24f),
-                        tint = new Color(0.95f, 0.55f, 0.55f, 0.12f),
+                        tint = new Color(0.95f, 0.55f, 0.55f, 0.20f),
                     };
                     return true;
                 case Preset.Noon:
@@ -231,7 +230,7 @@ namespace Smarak.AR
                     {
                         sun = new Vector2(78f, 30f), colour = new Color(1f, 0.99f, 0.96f), intensity = 1.2f,
                         sky = new Color(0.70f, 0.72f, 0.75f), equator = new Color(0.60f, 0.59f, 0.56f), ground = new Color(0.42f, 0.40f, 0.36f),
-                        tint = new Color(1f, 1f, 0.95f, 0.04f),
+                        tint = new Color(1f, 1f, 0.95f, 0.06f),
                     };
                     return true;
                 case Preset.Sunset:
@@ -239,7 +238,7 @@ namespace Smarak.AR
                     {
                         sun = new Vector2(8f, 250f), colour = new Color(1f, 0.66f, 0.40f), intensity = 0.95f,
                         sky = new Color(0.50f, 0.40f, 0.44f), equator = new Color(0.60f, 0.42f, 0.30f), ground = new Color(0.30f, 0.21f, 0.15f),
-                        tint = new Color(1f, 0.50f, 0.15f, 0.16f),
+                        tint = new Color(1f, 0.50f, 0.15f, 0.26f),
                     };
                     return true;
                 case Preset.Moon:
@@ -247,7 +246,7 @@ namespace Smarak.AR
                     {
                         sun = new Vector2(40f, 200f), colour = new Color(0.80f, 0.87f, 1f), intensity = 1.25f,
                         sky = new Color(0.46f, 0.52f, 0.68f), equator = new Color(0.36f, 0.40f, 0.52f), ground = new Color(0.16f, 0.18f, 0.24f),
-                        tint = new Color(0.02f, 0.04f, 0.16f, 0.55f),
+                        tint = new Color(0.02f, 0.04f, 0.16f, 0.78f),
                     };
                     return true;
                 default:
