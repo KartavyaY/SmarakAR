@@ -137,6 +137,18 @@ namespace Smarak.Editor
                     report = log.Append($"FAIL: prefab hotspot part '{id}' has no entry in {k_ContentPath}. Scene NOT saved.").ToString();
                     return false;
                 }
+            const int maxHomeFact = 180;
+            if (content.homeFacts == null || content.homeFacts.Length < 2)
+            {
+                report = log.Append("FAIL: guide content needs at least 2 homeFacts. Scene NOT saved.").ToString();
+                return false;
+            }
+            foreach (var f in content.homeFacts)
+                if (string.IsNullOrWhiteSpace(f) || f.Length > maxHomeFact)
+                {
+                    report = log.Append($"FAIL: a homeFact is empty or over {maxHomeFact} chars ('{f}'). Scene NOT saved.").ToString();
+                    return false;
+                }
             log.Append($"guide content: {content.parts.Length} parts, longest fact {longest.Length} chars; prefab hotspot parts: {string.Join(", ", hotspotIds)}\n");
 
             var canvas = menu.transform; // "UI" canvas carries the menu manager
@@ -368,7 +380,7 @@ namespace Smarak.Editor
             so.FindProperty("m_ShadowValue").objectReferenceValue = shadowValue;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var home = BuildHome(canvas, tmpRes, out var exploreBtn, out var planBtn, out var homeSafe, out var homeMain);
+            var home = BuildHome(canvas, tmpRes, content, out var exploreBtn, out var planBtn, out var homeSafe, out var homeMain, out var homeFact);
             var app = NewRect(k_AppName, canvas);
             var flow = app.gameObject.AddComponent<AppFlow>();
             var appSo = new SerializedObject(flow);
@@ -378,6 +390,8 @@ namespace Smarak.Editor
             appSo.FindProperty("m_Hud").objectReferenceValue = hud.gameObject;
             appSo.FindProperty("m_HudScript").objectReferenceValue = hudScript;
             appSo.FindProperty("m_Guide").objectReferenceValue = guide;
+            appSo.FindProperty("m_GuideContent").objectReferenceValue = contentAsset;
+            appSo.FindProperty("m_HomeFact").objectReferenceValue = homeFact;
             appSo.FindProperty("m_MarkerPlacer").objectReferenceValue = placer;
             appSo.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             appSo.ApplyModifiedPropertiesWithoutUndo();
@@ -541,7 +555,7 @@ namespace Smarak.Editor
         /// safe area. Title block at the top, a three-step "how it works" panel in the middle, the Explore button
         /// and disclaimer at the bottom. Returns its CanvasGroup (AppFlow fades it).
         /// </summary>
-        static CanvasGroup BuildHome(Transform canvas, TMP_DefaultControls.Resources res, out Button explore, out Button plan, out RectTransform safe, out RectTransform main)
+        static CanvasGroup BuildHome(Transform canvas, TMP_DefaultControls.Resources res, GuideContent content, out Button explore, out Button plan, out RectTransform safe, out RectTransform main, out TMP_Text fact)
         {
             var root = NewRect(k_HomeName, canvas);
             Stretch(root, Vector2.zero, Vector2.one);
@@ -569,6 +583,18 @@ namespace Smarak.Editor
             Anchor(rule, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -470), new Vector2(120, 4));
             var ruleImg = rule.gameObject.AddComponent<Image>();
             ruleImg.color = k_Accent; ruleImg.raycastTarget = false;
+
+            // "Did you know?" in the band between the rule and the steps; AppFlow picks a fact each time Home shows.
+            var factLabel = Text("Home Fact Label", main, "DID YOU KNOW?", 24, k_Accent);
+            factLabel.characterSpacing = 12; factLabel.fontStyle = FontStyles.Bold;
+            Anchor(factLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -515), new Vector2(-2 * k_Margin, 36));
+            var longestHome = "";
+            foreach (var f in content.homeFacts)
+                if (f.Length > longestHome.Length) longestHome = f;
+            fact = Text("Home Fact", main, longestHome, 30, new Color(1, 1, 1, 0.9f));
+            fact.alignment = TextAlignmentOptions.Top;
+            fact.overflowMode = TextOverflowModes.Ellipsis;
+            Anchor(fact.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -559), new Vector2(-2 * k_Margin - 2 * k_Pad, 150));
 
             // How it works: three numbered steps, panel sized to its content, centred a little below the middle.
             var steps = Panel("Home Steps", main);

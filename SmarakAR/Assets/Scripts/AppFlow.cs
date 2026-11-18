@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -37,12 +38,16 @@ namespace Smarak.AR
         [SerializeField] MarkerPlacer m_MarkerPlacer;
         [SerializeField] ARInteractorSpawnTrigger m_SpawnTrigger;
 
+        [SerializeField] TextAsset m_GuideContent;
+        [SerializeField] TMP_Text m_HomeFact;
         [SerializeField, Tooltip("Seconds for the Home screen to fade in or out.")]
         float m_FadeSeconds = 0.25f;
 
         AppScreen m_Screen = AppScreen.Home;
         float m_Target = 1f; // Home alpha we are fading towards
         bool m_ArPending;    // AR is switched on only once Home has fully faded out
+        string[] m_HomeFacts;
+        int m_LastFact = -1;
 
         public AppScreen current => m_Screen;
 
@@ -56,6 +61,12 @@ namespace Smarak.AR
         {
             m_ExploreButton.onClick.RemoveListener(ShowAR);
             m_HomeButton.onClick.RemoveListener(ShowHome);
+        }
+
+        void Awake()
+        {
+            var content = m_GuideContent != null ? GuideContent.Parse(m_GuideContent.text) : null;
+            m_HomeFacts = content?.homeFacts ?? System.Array.Empty<string>();
         }
 
         void Start()
@@ -108,6 +119,7 @@ namespace Smarak.AR
             m_Home.gameObject.SetActive(true);
             m_Home.blocksRaycasts = true;
             m_Home.interactable = true;
+            ShowNextFact();
 
             if (m_MarkerPlacer != null)
                 m_MarkerPlacer.placementPaused = true;
@@ -118,6 +130,18 @@ namespace Smarak.AR
             if (m_Guide != null && m_Guide.cardOpen)
                 m_Guide.CloseCard();
             m_Hud.SetActive(false);
+        }
+
+        /// <summary>"Did you know?": a random home fact, never the same one twice in a row.</summary>
+        void ShowNextFact()
+        {
+            if (m_HomeFact == null || m_HomeFacts == null || m_HomeFacts.Length == 0)
+                return;
+            var i = Random.Range(0, m_HomeFacts.Length);
+            if (m_HomeFacts.Length > 1 && i == m_LastFact)
+                i = (i + 1 + Random.Range(0, m_HomeFacts.Length - 1)) % m_HomeFacts.Length;
+            m_LastFact = i;
+            m_HomeFact.text = m_HomeFacts[i];
         }
 
         void Update()

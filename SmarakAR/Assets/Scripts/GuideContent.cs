@@ -26,6 +26,8 @@ namespace Smarak.AR
     public class GuideContent
     {
         public GuidePart[] parts;
+        /// <summary>Standalone facts (no "it" / "they" pointing at a part) for the Home screen's "Did you know?".</summary>
+        public string[] homeFacts;
 
         /// <summary>Parses the JSON text; returns null when it is empty or invalid.</summary>
         public static GuideContent Parse(string json)

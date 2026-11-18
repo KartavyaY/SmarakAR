@@ -211,6 +211,16 @@ namespace Smarak.Editor
                 if (group != null) group.alpha = 1f;
                 var planner = home.GetComponent<Smarak.AR.VisitPlanner>();
                 if (planner != null) planner.ShowPage(planner.mainPage);
+                // "Did you know?": the tallest home fact must fit (the builder leaves the longest one in place).
+                var homeFact = Find<TMP_Text>(home, "Home Fact");
+                if (homeFact == null || content.homeFacts == null) { log.AppendLine("FAIL: Home Fact text or homeFacts missing"); return false; }
+                {
+                    var w = homeFact.rectTransform.rect.width; var have = homeFact.rectTransform.rect.height;
+                    var need = 0f;
+                    foreach (var f in content.homeFacts) need = Mathf.Max(need, homeFact.GetPreferredValues(f, w, 0f).y);
+                    log.AppendLine($"home fact: tallest needs {need:0} of {have:0} units");
+                    if (need > have + 0.5f) { log.AppendLine("FAIL: a home fact overflows"); return false; }
+                }
                 Shot(cam, rt, dir, "hud_0_home", log);
                 LogTargets(home, scale, log);
 

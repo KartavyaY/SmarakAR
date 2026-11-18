@@ -1,5 +1,13 @@
 {
-  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026; fact-checked 18 Nov (chhatri origin softened, signature year dropped). Weak sources (vectree, inshorts, oaklores) still to be swapped for UNESCO / ASI / Koch. 'questions' (19 Nov): chip label q (max 20 chars) + offline answer, written from the facts above, paraphrases of the facts; new claims to check: minarets 'call to prayer' (Wikipedia: working minarets used by the muezzin), chhatri 'dome held up on pillars'.",
+  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026; fact-checked 18 Nov (chhatri origin softened, signature year dropped). Weak sources (vectree, inshorts, oaklores) still to be swapped for UNESCO / ASI / Koch. 'questions' (19 Nov): chip label q (max 20 chars) + offline answer, written from the facts above, paraphrases of the facts; new claims to check: minarets 'call to prayer' (Wikipedia: working minarets used by the muezzin), chhatri 'dome held up on pillars'. 'homeFacts' (19 Nov): standalone rewrites of facts below for the Home screen's 'Did you know?' (no new claims).",
+  "homeFacts": [
+    "The Taj Mahal rises about 73 m from its base to the tip of the finial, roughly the height of a 20-storey building.",
+    "The main dome is a double dome: the ceiling inside sits much lower than the outer shell you see.",
+    "The four minarets lean very slightly outward. The usual explanation: if one ever fell, it would fall away from the tomb.",
+    "'Chhatri' means 'umbrella' in Hindi. It names the small domed pavilions around the main dome.",
+    "The Quran verses around the great arches get slightly bigger higher up, so from the ground they look the same size.",
+    "The metal finial on top of the dome ends in a crescent moon whose horns point to the sky."
+  ],
   "parts": [
     {
       "id": "dome",
