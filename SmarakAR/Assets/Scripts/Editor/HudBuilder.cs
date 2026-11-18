@@ -39,6 +39,9 @@ namespace Smarak.Editor
         const float k_BodyFont = 32f;     // ~16 pt
         const float k_LabelFont = 28f;
         const float k_CardBodyFont = 32f;
+        const int k_MaxQuestionChars = 20; // two chips share the card's row
+        /// <summary>A long (50-word) Gemini answer, the most the prompt allows. Sizes the card body; rendered by HudRenderCheck.</summary>
+        internal const string k_SampleAnswer = "The minarets tilt very slightly outward, a detail most visitors never notice. From the garden below they look perfectly upright, and if an earthquake ever toppled one, it would fall away from the tomb instead of onto it. The builders protected the mausoleum while keeping the whole composition beautifully balanced.";
         const string k_Disclaimer = "Interpretation, not a survey-accurate model";
         const string k_SpriteDir = "Assets/UI/Generated";
 
@@ -106,6 +109,17 @@ namespace Smarak.Editor
                 }
                 foreach (var f in part.facts)
                     if (f.Length > longest.Length) longest = f;
+                if (part.questions == null || part.questions.Length != 2)
+                {
+                    report = log.Append($"FAIL: guide part '{id}' needs exactly 2 questions. Scene NOT saved.").ToString();
+                    return false;
+                }
+                foreach (var q in part.questions)
+                    if (q == null || string.IsNullOrWhiteSpace(q.q) || string.IsNullOrWhiteSpace(q.answer) || q.q.Length > k_MaxQuestionChars)
+                    {
+                        report = log.Append($"FAIL: guide part '{id}' has a question with no label, no answer or a label over {k_MaxQuestionChars} chars ('{q?.q}'). Scene NOT saved.").ToString();
+                        return false;
+                    }
             }
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(k_PrefabPath);
             if (prefab == null)
@@ -251,15 +265,39 @@ namespace Smarak.Editor
 
             var cardBody = Text("Card Body", card, "Fact", k_CardBodyFont, Color.white);
             cardBody.alignment = TextAlignmentOptions.TopLeft;
-            cardBody.overflowMode = TextOverflowModes.Overflow;
-            // Tallest rendered fact, not the most characters: long words can wrap to more lines.
+            cardBody.overflowMode = TextOverflowModes.Ellipsis; // a Gemini answer longer than asked for is cut, never spills
+            // Tallest rendered fact or answer (offline ones, and the longest question with a 50-word Gemini answer),
+            // not the most characters: long words can wrap to more lines.
             var tallest = 0f;
+            var longestQ = "";
             foreach (var part in content.parts)
+            {
                 foreach (var f in part.facts)
                     tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(f, inner, 0f).y);
+                foreach (var q in part.questions)
+                {
+                    tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(GuideController.AnswerText(q.q, q.answer), inner, 0f).y);
+                    if (q.q.Length > longestQ.Length) longestQ = q.q;
+                }
+            }
+            tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(GuideController.AnswerText(longestQ, k_SampleAnswer), inner, 0f).y);
             var bodyHeight = Mathf.Ceil(tallest) + 8f;
             var bodyTop = 12 + k_Touch + 4;
             Anchor(cardBody.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -bodyTop), new Vector2(-2 * k_Pad, bodyHeight));
+
+            // Question chips: two secondary buttons above the nav row; labels are set per part at runtime.
+            var qRow = NewRect("Card Question Row", card);
+            Anchor(qRow, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, k_Pad + k_Touch + 12), new Vector2(-2 * k_Pad, k_Touch));
+            var qLayout = qRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            qLayout.spacing = 12;
+            qLayout.childControlWidth = qLayout.childControlHeight = true;
+            qLayout.childForceExpandWidth = qLayout.childForceExpandHeight = true;
+            var questionChips = new Button[2];
+            for (var i = 0; i < questionChips.Length; i++)
+            {
+                questionChips[i] = Button($"Card Question {i + 1}", qRow, tmpRes, content.parts[0].questions[i].q, false, out var qLabel);
+                qLabel.fontSizeMax = 28; qLabel.fontSize = 28; qLabel.fontSizeMin = 20;
+            }
 
             var nav = NewRect("Card Nav Row", card);
             Anchor(nav, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, k_Pad), new Vector2(-2 * k_Pad, k_Touch));
@@ -272,15 +310,17 @@ namespace Smarak.Editor
             var pageText = Text("Card Page", nav, "1 / 1", k_LabelFont, new Color(1, 1, 1, 0.8f));
             var nextBtn = Button("Card Next Button", nav, tmpRes, "Next", true, out _);
             pageText.transform.SetSiblingIndex(1);
+            pageText.textWrappingMode = TextWrappingModes.NoWrap; // "Guide AI" / "Offline" while an answer shows
+            pageText.enableAutoSizing = true; pageText.fontSizeMin = 20; pageText.fontSizeMax = k_LabelFont;
             var pageLe = pageText.gameObject.AddComponent<LayoutElement>();
             pageLe.minWidth = 120; pageLe.preferredWidth = 120; pageLe.flexibleWidth = 0;
             foreach (var b in new[] { backBtn, nextBtn })
                 b.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
 
-            var cardHeight = bodyTop + bodyHeight + 16 + k_Touch + k_Pad;
+            var cardHeight = bodyTop + bodyHeight + 16 + k_Touch + 12 + k_Touch + k_Pad;
             Anchor(card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-2 * k_Margin, cardHeight));
             card.gameObject.SetActive(false);
-            log.Append($"card: body {k_CardBodyFont} units at width {inner}, longest fact {longest.Length} chars -> body {bodyHeight}, card {cardHeight} units\n");
+            log.Append($"card: body {k_CardBodyFont} units at width {inner}, longest fact {longest.Length} chars, answers incl. 50-word sample -> body {bodyHeight}, card {cardHeight} units\n");
             var ok = true;
             if (bodyHeight <= 8f)
             { log.Append("FAIL: could not measure the card body\n"); ok = false; }
@@ -296,6 +336,10 @@ namespace Smarak.Editor
             guideSo.FindProperty("m_NextButton").objectReferenceValue = nextBtn;
             guideSo.FindProperty("m_BackButton").objectReferenceValue = backBtn;
             guideSo.FindProperty("m_CloseButton").objectReferenceValue = closeBtn;
+            var qChipsProp = guideSo.FindProperty("m_QuestionChips");
+            qChipsProp.arraySize = questionChips.Length;
+            for (var i = 0; i < questionChips.Length; i++)
+                qChipsProp.GetArrayElementAtIndex(i).objectReferenceValue = questionChips[i];
             guideSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire the HUD script.

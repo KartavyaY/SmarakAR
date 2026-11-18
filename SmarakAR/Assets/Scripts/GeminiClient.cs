@@ -1,12 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace Smarak.AR
 {
     /// <summary>
-    /// Minimal Gemini (Google AI Studio) text call for the planner's "Guide's tips". The API key is read at runtime from
+    /// Minimal Gemini (Google AI Studio) text call for the planner's "Guide's tips" and the guide card's questions. The API key is read at runtime from
     /// Resources/Secrets/gemini_key.txt, which is git-ignored and never serialized into a scene. No key = no call
     /// (callers show their offline text). The key goes in the x-goog-api-key header, never in the URL.
     /// </summary>
@@ -107,6 +109,48 @@ namespace Smarak.AR
             {
                 return (null, true);
             }
+        }
+
+        /// <summary>
+        /// Makes a reply safe to show: curly quotes and dashes to ASCII, markdown marks and angle brackets dropped, characters the
+        /// <paramref name="font"/> cannot draw dropped, blank lines and preamble lines ending ":" skipped.
+        /// <paramref name="bullets"/>: every line becomes "- line" (list markers such as "•", "-", "1." normalised) and
+        /// lines are joined with newlines; otherwise lines are joined with spaces into one paragraph.
+        /// At most <paramref name="maxLines"/> lines are kept. Null if nothing is left.
+        /// </summary>
+        public static string CleanText(string text, TMP_FontAsset font, int maxLines, bool bullets)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+            var lines = new List<string>();
+            foreach (var raw in text.Replace("\r", "").Split('\n'))
+            {
+                var sb = new StringBuilder();
+                foreach (var ch in raw)
+                {
+                    var c = ch switch
+                    {
+                        '\u2018' or '\u2019' => '\'',
+                        '\u201C' or '\u201D' => '"',
+                        '\u2013' or '\u2014' => '-',
+                        _ => ch,
+                    };
+                    if (c == '*' || c == '#' || c == '`' || c == '<' || c == '>') continue; // markdown, and TMP rich-text tags
+                    if (c == ' ' || font == null || font.HasCharacter(c, true)) sb.Append(c);
+                }
+                var line = sb.ToString().Trim();
+                if (line.Length == 0 || line.EndsWith(":")) continue; // blank, or a preamble like "Here are 3 tips:"
+                if (bullets)
+                {
+                    // Normalise bullets ("•", "-", "1.") to "- "; a list number needs a space after it, so "2.30 PM" stays.
+                    line = System.Text.RegularExpressions.Regex.Replace(line, @"^(\u2022\s*|-\s*|\d+[.)]\s+)", "");
+                    if (line.Length == 0) continue;
+                    line = "- " + line;
+                }
+                lines.Add(line);
+                if (lines.Count == maxLines) break;
+            }
+            return lines.Count > 0 ? string.Join(bullets ? "\n" : " ", lines) : null;
         }
 
         // JsonUtility shapes for the request and the parts of the response we read.

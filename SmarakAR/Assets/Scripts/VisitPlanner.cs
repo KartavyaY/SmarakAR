@@ -259,37 +259,7 @@ namespace Smarak.AR
         }
 
         /// <summary>Plain "- " lines, at most 3, with only characters the tips font can draw; null if nothing is left.</summary>
-        string CleanTips(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                return null;
-            var font = m_TipsBody.font;
-            var lines = new List<string>();
-            foreach (var raw in text.Replace("\r", "").Split('\n'))
-            {
-                var sb = new System.Text.StringBuilder();
-                foreach (var ch in raw)
-                {
-                    var c = ch switch
-                    {
-                        '\u2018' or '\u2019' => '\'',
-                        '\u201C' or '\u201D' => '"',
-                        '\u2013' or '\u2014' => '-',
-                        _ => ch,
-                    };
-                    if (c == '*' || c == '#' || c == '`') continue;
-                    if (c == ' ' || font == null || font.HasCharacter(c, true)) sb.Append(c);
-                }
-                var line = sb.ToString().Trim();
-                if (line.Length == 0 || line.EndsWith(":")) continue; // blank, or a preamble like "Here are 3 tips:"
-                // Normalise bullets ("•", "-", "1.") to "- "; a list number needs a space after it, so "2.30 PM" stays.
-                line = System.Text.RegularExpressions.Regex.Replace(line, @"^(\u2022\s*|-\s*|\d+[.)]\s+)", "");
-                if (line.Length == 0) continue;
-                lines.Add("- " + line);
-                if (lines.Count == 3) break;
-            }
-            return lines.Count > 0 ? string.Join("\n", lines) : null;
-        }
+        string CleanTips(string text) => GeminiClient.CleanText(text, m_TipsBody.font, 3, true);
 
         void AddStop(RoutePlanner.Stop s)
         {

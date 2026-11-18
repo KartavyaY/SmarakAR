@@ -10,6 +10,15 @@ namespace Smarak.AR
         public string id;
         public string title;
         public string[] facts;
+        public GuideQuestion[] questions;
+    }
+
+    /// <summary>A question chip on the guide card: its label and the offline answer shown without Gemini.</summary>
+    [Serializable]
+    public class GuideQuestion
+    {
+        public string q;
+        public string answer;
     }
 
     /// <summary>Root of GuideContent.json: <c>{ "parts": [ ... ] }</c>.</summary>

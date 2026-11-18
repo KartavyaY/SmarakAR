@@ -127,9 +127,18 @@ namespace Smarak.Editor
             if (instruction != null) instruction.text = "Tap a part of the Taj to learn about it";
             var content = Smarak.AR.GuideContent.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(k_ContentPath).text);
             string longest = "", title = "";
+            Smarak.AR.GuidePart longestPart = null;
             foreach (var p in content.parts)
                 foreach (var f in p.facts)
-                    if (f.Length > longest.Length) { longest = f; title = p.title; }
+                    if (f.Length > longest.Length) { longest = f; title = p.title; longestPart = p; }
+            // Chip labels as GuideController sets them for that part.
+            for (var i = 0; i < 2; i++)
+            {
+                var chipGo = FindGo(hud, $"Card Question {i + 1}");
+                var chipLabel = chipGo != null ? chipGo.GetComponentInChildren<TMP_Text>(true) : null;
+                if (chipLabel != null && longestPart?.questions != null && i < longestPart.questions.Length)
+                    chipLabel.text = longestPart.questions[i].q;
+            }
             var cardTitle = Find<TMP_Text>(hud, "Card Title");
             var cardBody = Find<TMP_Text>(hud, "Card Body");
             var cardPage = Find<TMP_Text>(hud, "Card Page");
@@ -154,6 +163,31 @@ namespace Smarak.Editor
                         if (h > have + 0.5f) { log.AppendLine($"FAIL: fact overflows the card body ({h:0} of {have:0}): {f}"); return false; }
                     }
                 log.AppendLine($"card body: tallest fact needs {needed:0} of {have:0} units");
+
+                // Answers: every offline one must fit; the 50-word sample is what sized the body.
+                foreach (var p in content.parts)
+                    foreach (var q in p.questions ?? System.Array.Empty<Smarak.AR.GuideQuestion>())
+                    {
+                        var h = cardBody.GetPreferredValues(Smarak.AR.GuideController.AnswerText(q.q, q.answer), width, 0f).y;
+                        if (h > have + 0.5f) { log.AppendLine($"FAIL: offline answer overflows the card body ({h:0} of {have:0}): {q.q}"); return false; }
+                    }
+                var askQ = longestPart?.questions != null && longestPart.questions.Length > 0 ? longestPart.questions[0] : null;
+                if (askQ != null)
+                {
+                    var sampleH = cardBody.GetPreferredValues(Smarak.AR.GuideController.AnswerText(askQ.q, HudBuilder.k_SampleAnswer), width, 0f).y;
+                    log.AppendLine($"card body: 50-word sample answer needs {sampleH:0} of {have:0} units");
+                    if (sampleH > have + 0.5f) { log.AppendLine("FAIL: the 50-word sample answer overflows the card body"); return false; }
+                    cardBody.text = Smarak.AR.GuideController.AnswerText(askQ.q, Smarak.AR.GuideController.k_LoadingBody);
+                    if (cardPage != null) cardPage.text = Smarak.AR.GuideController.k_TagLoading;
+                    Shot(cam, rt, dir, "hud_4_card_ask_loading", log);
+                    cardBody.text = Smarak.AR.GuideController.AnswerText(askQ.q, HudBuilder.k_SampleAnswer);
+                    if (cardPage != null) cardPage.text = Smarak.AR.GuideController.k_TagAI;
+                    Shot(cam, rt, dir, "hud_4_card_ask_ai", log);
+                    cardBody.text = Smarak.AR.GuideController.AnswerText(askQ.q, askQ.answer);
+                    if (cardPage != null) cardPage.text = Smarak.AR.GuideController.k_TagOffline;
+                    Shot(cam, rt, dir, "hud_4_card_ask_offline", log);
+                    LogTargets(hud, scale, log);
+                }
             }
 
             // 5. Home screen (the app's first screen), if this scene has one.

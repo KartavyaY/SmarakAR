@@ -1,5 +1,5 @@
 {
-  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026; fact-checked 18 Nov (chhatri origin softened, signature year dropped). Weak sources (vectree, inshorts, oaklores) still to be swapped for UNESCO / ASI / Koch.",
+  "_note": "Guide text for tappable parts. Edit freely; keep each fact short (it shows one per page on the card). 'sources' is for review only and is not shown in the app. Drafted 18 Nov 2026; fact-checked 18 Nov (chhatri origin softened, signature year dropped). Weak sources (vectree, inshorts, oaklores) still to be swapped for UNESCO / ASI / Koch. 'questions' (19 Nov): chip label q (max 20 chars) + offline answer, written from the facts above, paraphrases of the facts; new claims to check: minarets 'call to prayer' (Wikipedia: working minarets used by the muezzin), chhatri 'dome held up on pillars'.",
   "parts": [
     {
       "id": "dome",
@@ -9,6 +9,16 @@
         "Its shape is often called an onion dome, or 'amrud' (guava) dome. A tall drum lifts it high above the rest of the building.",
         "It is a double dome: the ceiling inside sits much lower than the outer shell, so the room stays in proportion while the outside looks grand.",
         "A lotus design crowns the dome. The metal finial on top ends in a crescent moon whose horns point to the sky."
+      ],
+      "questions": [
+        {
+          "q": "Why a double dome?",
+          "answer": "With two shells, the ceiling inside can sit much lower than the outer dome. The room below keeps its proportions, while the outside rises high and grand above the rest of the building."
+        },
+        {
+          "q": "What's on top?",
+          "answer": "A lotus design crowns the dome and a metal finial rises from it. The finial ends in a crescent moon whose horns point up to the sky."
+        }
       ],
       "sources": [
         "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (height, onion/amrud dome, drum, lotus, crescent finial)",
@@ -24,6 +34,16 @@
         "Two balconies ring each tower and divide it into three equal parts. A last balcony at the top carries a small chhatri.",
         "They lean very slightly outward. The usual explanation: from below they look perfectly upright, and if one ever fell, say in an earthquake, it would fall away from the tomb."
       ],
+      "questions": [
+        {
+          "q": "Why does it lean?",
+          "answer": "The minarets tilt very slightly outward. The usual explanation: from below they look perfectly upright, and if one ever fell, say in an earthquake, it would fall away from the tomb."
+        },
+        {
+          "q": "What were they for?",
+          "answer": "Minarets are a traditional part of mosques, where the call to prayer is given. Here they also mark the four corners of the plinth and frame the tomb so the whole group looks balanced."
+        }
+      ],
       "sources": [
         "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (height ~40 m, balconies, chattri on top, outward lean)",
         "https://inshorts.com/en/news/why-are-the-minarets-of-the-taj-mahal-tilted-outwards-1492507837775 (lean purpose)"
@@ -38,6 +58,16 @@
         "Chhatris are a feature of Indian, especially Rajput, architecture. Mixing them with Persian forms is a hallmark of Mughal design.",
         "Look at the very top of each minaret: there's a chhatri up there too."
       ],
+      "questions": [
+        {
+          "q": "What does it mean?",
+          "answer": "'Chhatri' means 'umbrella' in Hindi. It names a small pavilion with a dome held up on pillars, a little like an umbrella giving shade."
+        },
+        {
+          "q": "Why so many?",
+          "answer": "They repeat the onion shape of the main dome at smaller sizes, so the whole roofline reads as one idea. There is one on top of each minaret too."
+        }
+      ],
       "sources": [
         "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (four chattris echo the dome; minaret tops)",
         "https://web.newworldencyclopedia.org/entry/Taj_Mahal (chattris at the dome's corners)"
@@ -51,6 +81,16 @@
         "Verses from the Quran run around the arch in flowing thuluth script, made of dark stone inlaid into the white marble.",
         "The letters get slightly bigger the higher they go, so from the ground the writing looks the same size all the way up.",
         "The calligrapher, Abd ul-Haq, was given the title 'Amanat Khan' by Shah Jahan. He signed his work inside the tomb."
+      ],
+      "questions": [
+        {
+          "q": "What is written?",
+          "answer": "Verses from the Quran in flowing thuluth script. The letters are dark stone inlaid into the white marble, and they grow slightly bigger higher up so they look even from the ground."
+        },
+        {
+          "q": "Who wrote it?",
+          "answer": "The calligrapher Abd ul-Haq, whom Shah Jahan honoured with the title 'Amanat Khan'. He signed his work inside the tomb."
+        }
       ],
       "sources": [
         "https://webcf.waybackmachine.org/web/20220307221526/https://en.wikipedia.org/wiki/Taj_Mahal (pishtaq on each side, thuluth, inlay, Amanat Khan)",
