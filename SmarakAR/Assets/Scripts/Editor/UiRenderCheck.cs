@@ -62,6 +62,7 @@ namespace Smarak.Editor
             safe.style.paddingBottom = k_SafeBottomPt;
             root.Q<Label>("diag").text =
                 "touch #3 at 590,1300px  EventSystem=UI  Pick=btn-gradient\nclicks: gradient 2, outline 1, float 0\n" +
+                "spawn trigger: on, attempts 4, blocked as UI 3\n" +
                 "screen 1179x2556px  panel 393x852pt\nsafeArea x0 y102 w1179 h2277px  pad L0 T59 R0 B34pt";
 
             Pump(root, log);

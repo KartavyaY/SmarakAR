@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets;
 
 namespace Smarak.AR
 {
@@ -18,6 +19,7 @@ namespace Smarak.AR
         UIDocument m_Doc;
         AppFlow m_Flow;
         SafeArea m_Safe;
+        ARInteractorSpawnTrigger m_Trigger;
         VisualElement m_Root, m_Body;
         Label m_Diag, m_SliderValue;
         int m_GradientClicks, m_OutlineClicks, m_FloatClicks;
@@ -34,6 +36,7 @@ namespace Smarak.AR
             m_Doc = GetComponent<UIDocument>();
             m_Safe = GetComponent<SafeArea>();
             m_Flow = FindAnyObjectByType<AppFlow>(FindObjectsInactive.Include);
+            m_Trigger = FindAnyObjectByType<ARInteractorSpawnTrigger>(FindObjectsInactive.Include);
             UiPointer.Register(m_Doc);
 
             m_Root = m_Doc.rootVisualElement;
@@ -129,6 +132,7 @@ namespace Smarak.AR
             var panelH = m_Root.panel?.visualTree.layout.height ?? 0f;
             return $"touch #{m_Touches} at {m_TouchPos.x:0},{m_TouchPos.y:0}px  EventSystem={(m_TouchEs ? "UI" : "no")}  Pick={(m_TouchPick ? m_TouchPickName : "no")}\n" +
                    $"clicks: gradient {m_GradientClicks}, outline {m_OutlineClicks}, float {m_FloatClicks}\n" +
+                   $"spawn trigger: {(m_Trigger != null && m_Trigger.isActiveAndEnabled ? "on" : "off")}, attempts {ARInteractorSpawnTrigger.spawnAttempts}, blocked as UI {ARInteractorSpawnTrigger.spawnBlockedByUI}\n" +
                    $"screen {Screen.width}x{Screen.height}px  panel {panelW:0}x{panelH:0}pt\n" +
                    $"safeArea x{area.x:0} y{area.y:0} w{area.width:0} h{area.height:0}px  pad L{pad.x:0} T{pad.y:0} R{pad.z:0} B{pad.w:0}pt";
         }

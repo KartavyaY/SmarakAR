@@ -89,6 +89,9 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets
         /// </summary>
         public static System.Func<bool> pointerOverUIOverride;
 
+        /// <summary>Smarak: spawn attempts and how many were dropped as UI taps (on-screen diagnostics).</summary>
+        public static int spawnAttempts, spawnBlockedByUI;
+
         [SerializeField]
         [Tooltip("When enabled, spawn will not be triggered if an object is currently selected.")]
         bool m_BlockSpawnWhenInteractorHasSelection = true;
@@ -178,6 +181,8 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets
                 // Smarak: UI Toolkit panels are also checked directly (Smarak.AR.UiPointer sets this hook).
                 if (!isPointerOverUI && pointerOverUIOverride != null)
                     isPointerOverUI = pointerOverUIOverride();
+                spawnAttempts++;
+                if (isPointerOverUI) spawnBlockedByUI++;
                 if (!isPointerOverUI && m_ARInteractor.TryGetCurrentARRaycastHit(out var arRaycastHit))
                 {
                     if (!(arRaycastHit.trackable is ARPlane arPlane))

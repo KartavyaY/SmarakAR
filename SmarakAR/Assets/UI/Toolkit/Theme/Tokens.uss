@@ -14,7 +14,7 @@
     --radius-s: 8px;
     --radius-m: 12px;
     --radius-l: 16px;
-    --radius-pill: 999px;
+    --radius-pill: 10px; /* half a 20 px pill: USS draws 999px as an ellipse, not a capsule */
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
