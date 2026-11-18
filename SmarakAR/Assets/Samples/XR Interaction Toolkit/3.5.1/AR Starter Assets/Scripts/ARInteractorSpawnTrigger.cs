@@ -131,6 +131,11 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets
         void OnDisable()
         {
             m_SpawnObjectInput.DisableDirectActionIfModeUsed();
+
+            // Smarak: drop a tap that is still waiting for the next Update, so a disabled trigger
+            // (monument placed, e.g. by the marker) cannot spawn a second one on re-enable.
+            m_AttemptSpawn = false;
+            m_EverHadSelection = false;
         }
 
         /// <summary>

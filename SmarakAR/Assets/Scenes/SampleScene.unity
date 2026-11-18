@@ -651,7 +651,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2512387470528047737, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
   m_PrefabInstance: {fileID: 331264285}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 331264287}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e1760703bbd54c04488a8d10600262ab, type: 3}
@@ -1516,7 +1516,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2512387470890420967, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
       insertIndex: 0
       addedObject: {fileID: 436358034}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2512387470528047719, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 331264288}
   m_SourcePrefab: {fileID: 100100000, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
 --- !u!114 &331264286 stripped
 MonoBehaviour:
@@ -1529,6 +1532,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6803edce0201f574f923fd9d10e5b30a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &331264287 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2512387470528047719, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
+  m_PrefabInstance: {fileID: 331264285}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &331264288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 331264287}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dea56a9eaadd1c439095de4f9a371cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.ARFoundation::UnityEngine.XR.ARFoundation.ARTrackedImageManager
+  <trackablesChanged>k__BackingField:
+    m_PersistentCalls:
+      m_Calls: []
+  m_SerializedLibrary: {fileID: 11400000, guid: 792714676f5b64fa7aea3cca813613c0, type: 2}
+  m_MaxNumberOfMovingImages: 1
+  m_TrackedImagePrefab: {fileID: 0}
 --- !u!1 &332374253
 GameObject:
   m_ObjectHideFlags: 0
@@ -1813,6 +1839,7 @@ GameObject:
   - component: {fileID: 436358033}
   - component: {fileID: 436358035}
   - component: {fileID: 436358036}
+  - component: {fileID: 436358037}
   m_Layer: 0
   m_Name: Object Spawner
   m_TagString: Untagged
@@ -1938,6 +1965,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4002867dbc454a4b9b52ddaa21ca1635, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &436358037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436358032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cec615c64c0a49cb90739d9d408c95c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Smarak.AR.MarkerPlacer
+  m_ImageManager: {fileID: 331264288}
+  m_MonumentPrefab: {fileID: 3714145181942440201, guid: e777c7efc7e6048508355367a64287c8, type: 3}
+  m_PendingParent: {fileID: 436358034}
+  m_Scale: 0.0033333334
+  m_StableSeconds: 0.5
+  m_MaxJitterMetres: 0.01
+  m_MaxJitterDegrees: 3
+  m_YawOffsetDegrees: 0
 --- !u!1 &451820663
 GameObject:
   m_ObjectHideFlags: 0
@@ -7539,6 +7586,7 @@ MonoBehaviour:
   m_PlaneManager: {fileID: 151853166}
   m_SpawnTrigger: {fileID: 436358035}
   m_MenuManager: {fileID: 2099970472}
+  m_MarkerPlacer: {fileID: 436358037}
 --- !u!114 &1535303715
 MonoBehaviour:
   m_ObjectHideFlags: 0

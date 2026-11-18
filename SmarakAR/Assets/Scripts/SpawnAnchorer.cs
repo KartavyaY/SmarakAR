@@ -54,6 +54,16 @@ namespace Smarak.AR
 
         void OnObjectSpawned(GameObject spawned)
         {
+            // One monument at a time: a marker placement may have won the race with this tap.
+            foreach (var other in FindObjectsByType<MonumentLayers>(FindObjectsSortMode.None))
+            {
+                if (!other.transform.IsChildOf(spawned.transform) && !spawned.transform.IsChildOf(other.transform))
+                {
+                    Destroy(spawned);
+                    return;
+                }
+            }
+
             var pose = new Pose(spawned.transform.position, spawned.transform.rotation);
 
             // The spawn trigger fires in the same frame as its raycast, so the interactor's

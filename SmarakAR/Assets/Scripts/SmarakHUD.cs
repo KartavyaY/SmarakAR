@@ -15,8 +15,9 @@ namespace Smarak.AR
     /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder); references are serialized.</remarks>
     public class SmarakHUD : MonoBehaviour
     {
-        const string k_FindTable = "Move your phone slowly over a table";
-        const string k_TapToPlace = "Tap the table to place the Taj Mahal";
+        const string k_FindTable = "Point at the Smarak marker, or move over a table";
+        const string k_TapToPlace = "Point at the Smarak marker, or tap the table";
+        const string k_MarkerSeen = "Marker found, hold still\u2026";
         const string k_Interact = "Pinch to scale · twist to rotate · drag to move";
 
         [SerializeField] TMP_Text m_Instruction;
@@ -29,6 +30,8 @@ namespace Smarak.AR
         [SerializeField] ARPlaneManager m_PlaneManager;
         [SerializeField] ARInteractorSpawnTrigger m_SpawnTrigger;
         [SerializeField] ARTemplateMenuManager m_MenuManager;
+        [Tooltip("Optional: drives the \"marker found\" instruction.")]
+        [SerializeField] MarkerPlacer m_MarkerPlacer;
 
         static readonly int k_PlaneAlphaId = Shader.PropertyToID("_PlaneAlpha");
         const float k_PlaneFadeSeconds = 0.3f;
@@ -78,7 +81,11 @@ namespace Smarak.AR
                 m_SpawnTrigger.enabled = !placed;
 
             m_ControlsPanel.SetActive(placed);
-            m_Instruction.text = placed ? k_Interact : hasPlanes ? k_TapToPlace : k_FindTable;
+            var markerSeen = m_MarkerPlacer != null && m_MarkerPlacer.state == MarkerPlacer.State.MarkerSeen;
+            m_Instruction.text = placed ? k_Interact : markerSeen ? k_MarkerSeen : hasPlanes ? k_TapToPlace : k_FindTable;
+            // Marker diagnostics: uncomment for untethered device tests (shows image-tracking status).
+            // if (m_MarkerPlacer != null)
+            //     m_Instruction.text += "\n<size=55%>" + m_MarkerPlacer.debugInfo + "</size>";
         }
 
         void OnSlider(float value)
