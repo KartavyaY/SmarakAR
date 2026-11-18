@@ -12,12 +12,14 @@ namespace Smarak.AR
     /// </summary>
     /// <remarks>
     /// Created from code at startup, so no scene or builder change is needed. The text is rebuilt
-    /// once a second; OnGUI only draws the cached string. Remove or set <see cref="k_Enabled"/> to
-    /// false before the demo build.
+    /// once a second; OnGUI only draws the cached string. Off by default (<see cref="s_Enabled"/>);
+    /// turn it on for a device perf test.
     /// </remarks>
     public class PerfOverlay : MonoBehaviour
     {
-        const bool k_Enabled = true;
+        // Off for the demo. Set true for a device perf test (static readonly, not const, so turning it
+        // off does not leave the rest of Create() as unreachable code).
+        static readonly bool s_Enabled = false;
         const float k_Window = 1f;
         const float k_HoldSeconds = 0.4f;
 
@@ -49,7 +51,7 @@ namespace Smarak.AR
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Create()
         {
-            if (!k_Enabled || !Application.isPlaying || Application.isBatchMode)
+            if (!s_Enabled || !Application.isPlaying || Application.isBatchMode)
                 return;
             var go = new GameObject("Smarak PerfOverlay");
             DontDestroyOnLoad(go);
