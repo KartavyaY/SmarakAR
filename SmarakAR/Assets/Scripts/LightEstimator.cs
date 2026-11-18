@@ -99,17 +99,28 @@ namespace Smarak.AR
                     probe.AddAmbientLight(C(RenderSettings.ambientLight));
                     return probe;
                 case UnityEngine.Rendering.AmbientMode.Trilight:
-                    // Equator everywhere, plus a lobe from above (sky - equator) and one from below (ground - equator).
-                    var equator = C(RenderSettings.ambientEquatorColor);
-                    probe.AddAmbientLight(equator);
-                    // A directional lobe peaks harder than Unity's own smooth trilight gradient; 0.32 matches Unity's
-                    // probe at up/side/down within ~0.02 (checked by ShadowRenderCheck.RunDarkWalls).
-                    probe.AddDirectionalLight(Vector3.up, C(RenderSettings.ambientSkyColor) - equator, k_TrilightLobe);
-                    probe.AddDirectionalLight(Vector3.down, C(RenderSettings.ambientGroundColor) - equator, k_TrilightLobe);
-                    return probe;
+                    return TrilightProbe(RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor);
                 default:
                     return RenderSettings.ambientProbe;
             }
+        }
+
+        /// <summary>
+        /// Trilight ambient (gamma-space colours, as in the Lighting window) as spherical harmonics: equator everywhere,
+        /// plus a lobe from above (sky - equator) and one from below (ground - equator). Also used by TimeOfDay.
+        /// </summary>
+        public static UnityEngine.Rendering.SphericalHarmonicsL2 TrilightProbe(Color sky, Color equator, Color ground)
+        {
+            var linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            Color C(Color c) => (linear ? c.linear : c) * RenderSettings.ambientIntensity;
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            var eq = C(equator);
+            probe.AddAmbientLight(eq);
+            // A directional lobe peaks harder than Unity's own smooth trilight gradient; 0.32 matches Unity's
+            // probe at up/side/down within ~0.02 (checked by ShadowRenderCheck.RunDarkWalls).
+            probe.AddDirectionalLight(Vector3.up, C(sky) - eq, k_TrilightLobe);
+            probe.AddDirectionalLight(Vector3.down, C(ground) - eq, k_TrilightLobe);
+            return probe;
         }
 
         void OnEnable()

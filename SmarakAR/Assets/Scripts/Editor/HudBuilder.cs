@@ -23,6 +23,7 @@ namespace Smarak.Editor
         const string k_HudName = "Smarak HUD";
         const string k_HomeName = "Smarak Home";
         const string k_AppName = "Smarak App";
+        const string k_TintName = "Smarak Sky Tint";
         const string k_ContentPath = "Assets/Guide/GuideContent.json";
         const string k_PrefabPath = "Assets/Prefabs/Monument.prefab";
         // Canvas: CanvasScaler 800x600 reference, Expand -> 800 units wide on a portrait iPhone 16
@@ -137,7 +138,7 @@ namespace Smarak.Editor
             }
             log.Append("GoalManager disabled\n");
 
-            foreach (var n in new[] { k_HudName, k_HomeName, k_AppName })
+            foreach (var n in new[] { k_HudName, k_HomeName, k_AppName, k_TintName })
             {
                 var old = canvas.Find(n);
                 if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -191,6 +192,26 @@ namespace Smarak.Editor
             sgl.childForceExpandWidth = true; sgl.childForceExpandHeight = false;
             var slider = LabelledSlider(sliderGroup, "Reconstruction", 1f, out var reconValue);
             var shadowSlider = LabelledSlider(sliderGroup, "Shadows", 0.6f, out var shadowValue);
+
+            // Time of day: one chip per TimeOfDay.Preset, in enum order. TimeOfDay colours the selected chip.
+            var todLabelRow = NewRect("Time Label Row", sliderGroup);
+            Fixed(todLabelRow.gameObject, 36);
+            var todLabel = Text("Time Label", todLabelRow, "Time of day", k_LabelFont, k_Accent);
+            todLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            Stretch(todLabel.rectTransform, Vector2.zero, Vector2.one);
+            var chipRow = NewRect("Time Chips", sliderGroup);
+            Fixed(chipRow.gameObject, k_Touch);
+            var chipLayout = chipRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            chipLayout.spacing = 10;
+            chipLayout.childControlWidth = chipLayout.childControlHeight = true;
+            chipLayout.childForceExpandWidth = chipLayout.childForceExpandHeight = true;
+            var presetNames = System.Enum.GetNames(typeof(TimeOfDay.Preset));
+            var chips = new Button[presetNames.Length];
+            for (var i = 0; i < presetNames.Length; i++)
+            {
+                chips[i] = Button($"Time {presetNames[i]} Chip", chipRow, tmpRes, presetNames[i], i == 0, out var chipLabel);
+                chipLabel.fontSizeMax = 26; chipLabel.fontSizeMin = 20; chipLabel.fontSize = 26;
+            }
 
             // Button row: Reset | Hide planes | Lock (primary) | collapse chevron.
             var row = NewRect("Button Row", controls);
@@ -317,10 +338,58 @@ namespace Smarak.Editor
             appSo.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             appSo.ApplyModifiedPropertiesWithoutUndo();
             home.transform.SetAsLastSibling(); // above the HUD and the template UI
+
+            // Time of day: TimeOfDay on the sun, and a sky tint that darkens/warms only the camera feed. The tint is its
+            // own camera-space canvas far behind anything placed (15 m, far clip is 20 m), so the Taj and its shadow
+            // draw over it, the Taj keeps its own preset lighting, and the HUD (overlay canvas) stays untinted.
+            foreach (var r in scene.GetRootGameObjects())
+                if (r.name == k_TintName) Object.DestroyImmediate(r);
+            var arCam = Object.FindAnyObjectByType<ARCameraManager>(FindObjectsInactive.Include);
+            var arCamera = arCam != null ? arCam.GetComponent<Camera>() : null;
+            if (arCamera == null)
+            {
+                report = log.Append("FAIL: no AR camera (ARCameraManager + Camera). Scene NOT saved.").ToString();
+                return false;
+            }
+            var tintRoot = new GameObject(k_TintName, typeof(RectTransform));
+            tintRoot.layer = canvas.gameObject.layer;
+            var tintCanvas = tintRoot.AddComponent<Canvas>();
+            tintCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+            tintCanvas.worldCamera = arCamera;
+            tintCanvas.planeDistance = 15f;
+            tintCanvas.sortingOrder = -100;
+            var tint = NewRect("Tint", tintRoot.transform);
+            Stretch(tint, Vector2.zero, Vector2.one);
+            var tintImg = tint.gameObject.AddComponent<Image>();
+            tintImg.color = Color.clear; tintImg.raycastTarget = false; tintImg.enabled = false;
+            log.Append($"sky tint canvas at {tintCanvas.planeDistance} m on '{arCamera.name}' (far clip {arCamera.farClipPlane} m)\n");
+            if (arCamera.farClipPlane <= tintCanvas.planeDistance)
+            { log.Append("FAIL: tint canvas beyond the far clip plane\n"); ok = false; }
+            if (estimator == null)
+            {
+                report = log.Append("FAIL: no LightEstimator (run Smarak > Build Day 5 Lighting first). Scene NOT saved.").ToString();
+                return false;
+            }
+            var tod = estimator.GetComponent<TimeOfDay>();
+            if (tod == null) tod = estimator.gameObject.AddComponent<TimeOfDay>();
+            var todSo = new SerializedObject(tod);
+            todSo.FindProperty("m_Estimator").objectReferenceValue = estimator;
+            todSo.FindProperty("m_Tint").objectReferenceValue = tintImg;
+            var chipsProp = todSo.FindProperty("m_Chips");
+            chipsProp.arraySize = chips.Length;
+            for (var i = 0; i < chips.Length; i++)
+                chipsProp.GetArrayElementAtIndex(i).objectReferenceValue = chips[i];
+            todSo.FindProperty("m_ChipOn").colorValue = k_Accent;
+            todSo.FindProperty("m_ChipOff").colorValue = k_Secondary;
+            todSo.FindProperty("m_TextOn").colorValue = k_OnAccent;
+            todSo.ApplyModifiedPropertiesWithoutUndo();
+            log.Append($"time of day: {chips.Length} chips, TimeOfDay on '{estimator.name}'\n");
             log.Append("home screen + AppFlow built (app opens on Home)\n");
 
-            // Every reference must be set, on all three components.
-            foreach (var target in new[] { so, guideSo, appSo })
+            // Every reference must be set, on all four components (array elements included).
+            for (var i = 0; i < chips.Length; i++)
+                if (chips[i] == null) { log.Append($"FAIL: time chip {i} missing\n"); ok = false; }
+            foreach (var target in new[] { so, guideSo, appSo, todSo })
             {
                 var it = target.GetIterator();
                 for (var enter = true; it.NextVisible(enter); enter = false)
