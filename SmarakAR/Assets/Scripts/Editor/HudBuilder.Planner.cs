@@ -125,6 +125,30 @@ namespace Smarak.Editor
             stop.gameObject.SetActive(false);   // templates: VisitPlanner clones them
             travel.gameObject.SetActive(false);
             Anchor(foot.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(-2 * k_Margin, 160));
+
+            // Guide's tips: gold button opposite Back; it opens a panel over the route list (the list has no room
+            // for a card on long routes). VisitPlanner fills it with Gemini's tips, or the offline ones.
+            var tipsBtn = Button("Tips Button", route, res, "Guide's tips", true, out _);
+            Anchor((RectTransform)tipsBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-k_Margin, -24), new Vector2(260, k_Touch));
+            var tips = Panel("Tips Panel", route);
+            tips.GetComponent<Image>().color = new Color(0.16f, 0.14f, 0.12f, 1f); // opaque: the route list is behind it
+            tips.anchorMin = new Vector2(0, 0); tips.anchorMax = new Vector2(1, 1);
+            tips.offsetMin = new Vector2(k_Margin, 200); tips.offsetMax = new Vector2(-k_Margin, -300);
+            var tipsTitle = Text("Tips Title", tips, "Guide's tips", 44, k_Accent);
+            tipsTitle.fontStyle = FontStyles.Bold; tipsTitle.alignment = TextAlignmentOptions.TopLeft;
+            Anchor(tipsTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(-2 * 32, 60));
+            var tipsTag = Text("Tips Tag", tips, "Offline tips", 24, new Color(1, 1, 1, 0.6f));
+            tipsTag.alignment = TextAlignmentOptions.TopLeft; tipsTag.fontStyle = FontStyles.Italic;
+            Anchor(tipsTag.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -92), new Vector2(-2 * 32, 40));
+            var tipsBody = Text("Tips Body", tips, "- Tip", k_BodyFont, Color.white);
+            tipsBody.alignment = TextAlignmentOptions.TopLeft;
+            tipsBody.paragraphSpacing = 24;
+            tipsBody.overflowMode = TextOverflowModes.Ellipsis; // never spill out of the panel
+            Stretch(tipsBody.rectTransform, Vector2.zero, Vector2.one);
+            tipsBody.rectTransform.offsetMin = new Vector2(32, 48 + k_Touch); tipsBody.rectTransform.offsetMax = new Vector2(-32, -156);
+            var tipsClose = Button("Tips Close Button", tips, res, "Close", false, out _);
+            Anchor((RectTransform)tipsClose.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(-2 * 32, k_Touch));
+            tips.gameObject.SetActive(false);
             route.gameObject.SetActive(false);
 
             // ---- Wiring -----------------------------------------------------------------------------------------
@@ -148,6 +172,11 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_StopTemplate").objectReferenceValue = stop.gameObject;
             plannerSo.FindProperty("m_TravelTemplate").objectReferenceValue = travel.gameObject;
             plannerSo.FindProperty("m_Footnote").objectReferenceValue = foot;
+            plannerSo.FindProperty("m_TipsButton").objectReferenceValue = tipsBtn;
+            plannerSo.FindProperty("m_TipsPanel").objectReferenceValue = tips.gameObject;
+            plannerSo.FindProperty("m_TipsClose").objectReferenceValue = tipsClose;
+            plannerSo.FindProperty("m_TipsBody").objectReferenceValue = tipsBody;
+            plannerSo.FindProperty("m_TipsTag").objectReferenceValue = tipsTag;
             plannerSo.FindProperty("m_ChipOn").colorValue = k_Accent;
             plannerSo.FindProperty("m_ChipOff").colorValue = k_Secondary;
             plannerSo.FindProperty("m_TextOn").colorValue = k_OnAccent;

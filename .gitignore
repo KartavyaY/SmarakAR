@@ -37,3 +37,10 @@ Thumbs.db
 
 # Raw 3D sources: kept local, backed up outside git (see implementation plan)
 3d assets/
+
+# User's Kotlin tour-guide app (contains live API keys; never commit)
+/APP-GenZ-AI/
+
+# Gemini API key for the AI route tips (local only; never commit)
+/SmarakAR/Assets/Resources/Secrets/
+/SmarakAR/Assets/Resources/Secrets.meta

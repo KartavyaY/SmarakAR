@@ -50,6 +50,13 @@ namespace Smarak.AR
         [SerializeField] GameObject m_TravelTemplate;
         [SerializeField] TMP_Text m_Footnote;
 
+        [Header("Guide's tips (AI, with offline fallback)")]
+        [SerializeField] Button m_TipsButton;
+        [SerializeField] GameObject m_TipsPanel;
+        [SerializeField] Button m_TipsClose;
+        [SerializeField] TMP_Text m_TipsBody;
+        [SerializeField] TMP_Text m_TipsTag;
+
         [Header("Chip colours (match the HUD)")]
         [SerializeField] Color m_ChipOn = new Color(0.93f, 0.80f, 0.55f);
         [SerializeField] Color m_ChipOff = new Color(1f, 1f, 1f, 0.16f);
@@ -61,6 +68,10 @@ namespace Smarak.AR
         int m_Hour = 1; // 4 h
         int m_Day;      // 0 = today, 1 = tomorrow
         readonly List<GameObject> m_Rows = new List<GameObject>();
+        int m_TipsRequest;      // bumped per route: a late reply for an older route is dropped
+        string m_OfflineTips;
+
+        public enum TipsState { Loading, AI, Offline }
         readonly List<(Button, UnityEngine.Events.UnityAction)> m_Listeners = new List<(Button, UnityEngine.Events.UnityAction)>();
 
         void Awake()
@@ -82,6 +93,8 @@ namespace Smarak.AR
             Listen(m_FormBack, () => ShowPage(m_MainPage));
             Listen(m_RouteBack, () => ShowPage(m_FormPage));
             Listen(m_MakeRoute, MakeRoute);
+            Listen(m_TipsButton, () => OpenTips(true));
+            Listen(m_TipsClose, () => OpenTips(false));
             for (var i = 0; i < m_StartChips.Length; i++) { var k = i; Listen(m_StartChips[i], () => { m_Start = k; UpdateChips(); }); }
             for (var i = 0; i < m_HourChips.Length; i++) { var k = i; Listen(m_HourChips[i], () => { m_Hour = k; UpdateChips(); }); }
             for (var i = 0; i < m_DayChips.Length; i++) { var k = i; Listen(m_DayChips[i], () => { m_Day = k; UpdateChips(); }); }
@@ -106,7 +119,10 @@ namespace Smarak.AR
             m_MainPage.SetActive(page == m_MainPage);
             m_FormPage.SetActive(page == m_FormPage);
             m_RoutePage.SetActive(page == m_RoutePage);
+            OpenTips(false);
         }
+
+        public void OpenTips(bool open) => m_TipsPanel.SetActive(open);
 
         void MakeRoute()
         {
@@ -158,6 +174,121 @@ namespace Smarak.AR
                 notes.Add($"{c.name} is closed on {date.ToString("dddd", inv)}s.");
             notes.Add(m_Parsed.travelNote);
             m_Footnote.text = string.Join(" ", notes);
+
+            // Guide's tips: ask Gemini for this route (in play mode, with a key); the offline tips are always ready.
+            m_TipsRequest++;
+            OpenTips(false);
+            m_TipsButton.gameObject.SetActive(route.stops.Count > 0);
+            m_OfflineTips = OfflineTips(route);
+            if (route.stops.Count == 0)
+                return;
+            if (Application.isPlaying && GeminiClient.HasKey)
+            {
+                SetTips(TipsState.Loading);
+                RequestTips(TipsPrompt(route, startName, date), m_TipsRequest);
+            }
+            else
+                SetTips(TipsState.Offline);
+        }
+
+        async void RequestTips(string prompt, int request)
+        {
+            string text = null;
+            try { text = await GeminiClient.Generate(prompt); }
+            catch (Exception e) { Debug.LogWarning($"VisitPlanner: tips request failed: {e.Message}"); }
+            if (this == null || request != m_TipsRequest)
+                return; // destroyed, or a newer route was made meanwhile
+            try
+            {
+                text = CleanTips(text);
+                if (string.IsNullOrEmpty(text)) SetTips(TipsState.Offline);
+                else SetTips(TipsState.AI, text);
+            }
+            catch (Exception e) { Debug.LogWarning($"VisitPlanner: showing tips failed: {e.Message}"); }
+        }
+
+        /// <summary>Shows a tips state. Public so the editor render check can show each one.</summary>
+        public void SetTips(TipsState state, string aiText = null)
+        {
+            switch (state)
+            {
+                case TipsState.Loading:
+                    m_TipsTag.text = "Asking Gemini\u2026";
+                    m_TipsBody.text = "Your guide is writing tips for this route.";
+                    break;
+                case TipsState.AI:
+                    m_TipsTag.text = "Written by Gemini AI for this route";
+                    m_TipsBody.text = aiText;
+                    break;
+                default:
+                    m_TipsTag.text = "Offline tips";
+                    m_TipsBody.text = m_OfflineTips;
+                    break;
+            }
+        }
+
+        static string OfflineTips(RoutePlanner.Route route)
+        {
+            var lines = new List<string>();
+            foreach (var s in route.stops)
+                if (!string.IsNullOrWhiteSpace(s.place.tip) && lines.Count < 3)
+                    lines.Add("- " + s.place.tip.Trim());
+            return string.Join("\n", lines);
+        }
+
+        string TipsPrompt(RoutePlanner.Route route, string startName, DateTime date)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"You are a friendly local guide in {m_Parsed.city}, India. A visitor has this plan for ")
+              .Append(date.ToString("dddd d MMMM", inv))
+              .Append($", starting {RoutePlanner.Clock(route.startMinute)} from {startName}:\n");
+            foreach (var s in route.stops)
+            {
+                sb.Append($"{RoutePlanner.Clock(s.arrive)} {s.place.name}, {RoutePlanner.Duration(s.place.minutes)} there");
+                if (s.travelBefore > 0) sb.Append($" ({RoutePlanner.Duration(s.travelBefore)} by road before it)");
+                sb.Append('\n');
+            }
+            foreach (var c in route.closed)
+                sb.Append($"{c.name} is left out because it is closed that day.\n");
+            sb.Append("Write exactly 3 practical tips for this route, one per line, each starting with \"- \". ")
+              .Append("Make them specific to these places, this order and these times of day (crowds, light, getting between stops, what to look for). ")
+              .Append("At most 70 words in total. Plain English text only: no markdown, no emoji, no headings. ")
+              .Append("Do not mention ticket prices or opening hours, and do not change the stops, order or times.");
+            return sb.ToString();
+        }
+
+        /// <summary>Plain "- " lines, at most 3, with only characters the tips font can draw; null if nothing is left.</summary>
+        string CleanTips(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+            var font = m_TipsBody.font;
+            var lines = new List<string>();
+            foreach (var raw in text.Replace("\r", "").Split('\n'))
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var ch in raw)
+                {
+                    var c = ch switch
+                    {
+                        '\u2018' or '\u2019' => '\'',
+                        '\u201C' or '\u201D' => '"',
+                        '\u2013' or '\u2014' => '-',
+                        _ => ch,
+                    };
+                    if (c == '*' || c == '#' || c == '`') continue;
+                    if (c == ' ' || font == null || font.HasCharacter(c, true)) sb.Append(c);
+                }
+                var line = sb.ToString().Trim();
+                if (line.Length == 0 || line.EndsWith(":")) continue; // blank, or a preamble like "Here are 3 tips:"
+                // Normalise bullets ("•", "-", "1.") to "- "; a list number needs a space after it, so "2.30 PM" stays.
+                line = System.Text.RegularExpressions.Regex.Replace(line, @"^(\u2022\s*|-\s*|\d+[.)]\s+)", "");
+                if (line.Length == 0) continue;
+                lines.Add("- " + line);
+                if (lines.Count == 3) break;
+            }
+            return lines.Count > 0 ? string.Join("\n", lines) : null;
         }
 
         void AddStop(RoutePlanner.Stop s)

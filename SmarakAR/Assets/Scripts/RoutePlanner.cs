@@ -14,6 +14,7 @@ namespace Smarak.AR
         public class Place
         {
             public string id, name, blurb;
+            public string tip;       // offline "Guide's tips" line (shown when the AI call can't be used)
             public int minutes;      // time to spend there
             public int priority;     // higher = more worth seeing
             public string[] closedOn; // DayOfWeek names, e.g. "Friday"
@@ -100,6 +101,8 @@ namespace Smarak.AR
                     problems.Add($"duplicate place id {p.id}");
                 if (p.minutes <= 0 || p.priority <= 0)
                     problems.Add($"place {p.id} needs minutes and priority > 0");
+                if (string.IsNullOrWhiteSpace(p.tip))
+                    problems.Add($"place {p.id} needs an offline tip");
                 if (p.closedOn != null)
                     foreach (var d in p.closedOn)
                         if (!Enum.TryParse<DayOfWeek>(d, true, out _))

@@ -9,12 +9,12 @@
     { "id": "agra_cantt", "name": "Agra Cantt Station" }
   ],
   "places": [
-    { "id": "taj", "name": "Taj Mahal", "blurb": "White-marble mausoleum of Mumtaz Mahal", "minutes": 105, "priority": 20, "closedOn": ["Friday"], "ar": true },
-    { "id": "agra_fort", "name": "Agra Fort", "blurb": "Red-sandstone Mughal fort on the Yamuna", "minutes": 90, "priority": 10, "closedOn": [], "ar": false },
-    { "id": "itimad", "name": "Itimad-ud-Daulah", "blurb": "Marble tomb often called the Baby Taj", "minutes": 60, "priority": 6, "closedOn": [], "ar": false },
-    { "id": "mehtab_bagh", "name": "Mehtab Bagh", "blurb": "Garden facing the Taj across the river", "minutes": 45, "priority": 5, "closedOn": [], "ar": false },
-    { "id": "sikandra", "name": "Akbar's Tomb", "blurb": "Tomb of Emperor Akbar at Sikandra", "minutes": 60, "priority": 5, "closedOn": [], "ar": false },
-    { "id": "kinari", "name": "Kinari Bazaar", "blurb": "Busy market lanes of the old city", "minutes": 60, "priority": 4, "closedOn": [], "ar": false }
+    { "id": "taj", "name": "Taj Mahal", "blurb": "White-marble mausoleum of Mumtaz Mahal", "tip": "At the Taj, carry little: large bags and food are not allowed inside, so use the cloakroom near the gate.", "minutes": 105, "priority": 20, "closedOn": ["Friday"], "ar": true },
+    { "id": "agra_fort", "name": "Agra Fort", "blurb": "Red-sandstone Mughal fort on the Yamuna", "tip": "In Agra Fort, find the Musamman Burj: Shah Jahan spent his last years there looking out at the Taj.", "minutes": 90, "priority": 10, "closedOn": [], "ar": false },
+    { "id": "itimad", "name": "Itimad-ud-Daulah", "blurb": "Marble tomb often called the Baby Taj", "tip": "At Itimad-ud-Daulah, look closely at the inlaid stone patterns on the walls, which came before the Taj's.", "minutes": 60, "priority": 6, "closedOn": [], "ar": false },
+    { "id": "mehtab_bagh", "name": "Mehtab Bagh", "blurb": "Garden facing the Taj across the river", "tip": "Mehtab Bagh gives a quiet view of the Taj from across the Yamuna, best late in the afternoon.", "minutes": 45, "priority": 5, "closedOn": [], "ar": false },
+    { "id": "sikandra", "name": "Akbar's Tomb", "blurb": "Tomb of Emperor Akbar at Sikandra", "tip": "Akbar's Tomb is north of the city, so keep your cab waiting there; watch for deer in the gardens.", "minutes": 60, "priority": 5, "closedOn": [], "ar": false },
+    { "id": "kinari", "name": "Kinari Bazaar", "blurb": "Busy market lanes of the old city", "tip": "In Kinari Bazaar, agree on a price before you buy, and keep your bag in front of you in the crowded lanes.", "minutes": 60, "priority": 4, "closedOn": [], "ar": false }
   ],
   "travel": [
     { "a": "taj_east_gate", "b": "taj", "minutes": 5 },

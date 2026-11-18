@@ -195,6 +195,19 @@ namespace Smarak.Editor
                         planner.ShowPage(planner.routePage);
                         Shot(cam, rt, dir, $"hud_6_planner_route_{tag}", log);
                     }
+                    // Guide's tips panel over the 8-hour route: offline, loading and a sample AI reply (longest case).
+                    planner.OpenTips(true);
+                    Shot(cam, rt, dir, "hud_8_tips_offline", log);
+                    LogTargets(home, scale, log);
+                    planner.SetTips(Smarak.AR.VisitPlanner.TipsState.Loading);
+                    Shot(cam, rt, dir, "hud_8_tips_loading", log);
+                    planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI,
+                        "- Traffic between Agra Fort and the Taj Mahal can be heavy around late morning, so keep an auto-rickshaw waiting rather than looking for a new one.\n" +
+                        "- Wear slip-on shoes: you will take them off at the Taj Mahal, Itimad-ud-Daulah and Akbar's Tomb.\n" +
+                        "- Mehtab Bagh at 2:30 PM gives you the Taj from across the Yamuna with the sun behind you, so save some phone battery for photos.\n" +
+                        "- Akbar's Tomb is a long drive north, so agree the waiting time with your driver before you go in.");
+                    Shot(cam, rt, dir, "hud_8_tips_ai", log);
+                    planner.OpenTips(false);
                     // Friday: the Taj is closed, and the footnote says so.
                     var friday = new System.DateTime(2026, 11, 20);
                     planner.Show(Smarak.AR.RoutePlanner.Plan(planner.data, "taj_east_gate", 240, friday.DayOfWeek), "Taj East Gate", 4, friday);
