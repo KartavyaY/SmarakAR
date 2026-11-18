@@ -1,6 +1,7 @@
 {
   "city": "Agra",
   "dayStartMinutes": 540,
+  "dayEndMinutes": 1110,
   "travelNote": "Times are estimates: travel by car or auto-rickshaw, visits at a relaxed pace.",
   "starts": [
     { "id": "taj_east_gate", "name": "Taj East Gate" },

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -111,10 +112,13 @@ namespace Smarak.AR
         {
             if (m_Parsed == null)
                 return;
-            var date = DateTime.Now.Date.AddDays(m_Day);
+            var now = DateTime.Now;
+            var date = now.Date.AddDays(m_Day);
             var start = m_Parsed.starts[Mathf.Clamp(m_Start, 0, m_Parsed.starts.Length - 1)];
             var hours = k_Hours[Mathf.Clamp(m_Hour, 0, k_Hours.Length - 1)];
-            var route = RoutePlanner.Plan(m_Parsed, start.id, hours * 60, date.DayOfWeek);
+            // Today starts no earlier than now (rounded up to the quarter hour); tomorrow at the usual start.
+            var startMinute = RoutePlanner.StartMinute(m_Parsed, m_Day == 0, now);
+            var route = RoutePlanner.Plan(m_Parsed, start.id, hours * 60, date.DayOfWeek, startMinute);
             Show(route, start.name, hours, date);
             ShowPage(m_RoutePage);
         }
@@ -132,10 +136,15 @@ namespace Smarak.AR
             m_Rows.Clear();
 
             m_RouteTitle.text = $"Your {hours}-hour route";
-            m_RouteSubtitle.text = $"From {startName} · {date:ddd d MMM} · starts {RoutePlanner.Clock(m_Parsed.dayStartMinutes)}";
+            var inv = CultureInfo.InvariantCulture; // English day names whatever the phone's language
+            m_RouteSubtitle.text = $"From {startName} · {date.ToString("ddd d MMM", inv)} · starts {RoutePlanner.Clock(route.startMinute)}";
 
             if (route.stops.Count == 0)
-                AddTravel("Nothing fits in this time. Try more hours.");
+                AddTravel(route.budgetMinutes < 60
+                    ? "Too late to start today. Try Tomorrow."
+                    : "No stop fits in this time. Try more hours.");
+            else if (route.budgetMinutes < hours * 60)
+                AddTravel($"Sights close around {RoutePlanner.Clock(m_Parsed.dayEndMinutes)}, so this plan uses {RoutePlanner.Duration(route.budgetMinutes)}.");
             for (var i = 0; i < route.stops.Count; i++)
             {
                 var s = route.stops[i];
@@ -146,7 +155,7 @@ namespace Smarak.AR
 
             var notes = new List<string>();
             foreach (var c in route.closed)
-                notes.Add($"{c.name} is closed on {date:dddd}s.");
+                notes.Add($"{c.name} is closed on {date.ToString("dddd", inv)}s.");
             notes.Add(m_Parsed.travelNote);
             m_Footnote.text = string.Join(" ", notes);
         }

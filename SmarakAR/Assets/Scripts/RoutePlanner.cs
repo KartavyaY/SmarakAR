@@ -23,7 +23,8 @@ namespace Smarak.AR
         [Serializable] public class Leg { public string a, b; public int minutes; }
 
         public string city;
-        public int dayStartMinutes; // minutes after midnight the route starts (540 = 9:00 AM)
+        public int dayStartMinutes; // minutes after midnight a day's sightseeing starts (540 = 9:00 AM)
+        public int dayEndMinutes;   // and when it ends (1110 = 6:30 PM): routes never run past it
         public string travelNote;
         public Start[] starts;
         public Place[] places;
@@ -92,9 +93,20 @@ namespace Smarak.AR
                     if (!isStartPair && Travel(nodes[i], nodes[j]) < 0)
                         problems.Add($"no travel time {nodes[i]}-{nodes[j]}");
                 }
+            var seen = new HashSet<string>();
             foreach (var p in places)
+            {
+                if (!seen.Add(p.id))
+                    problems.Add($"duplicate place id {p.id}");
                 if (p.minutes <= 0 || p.priority <= 0)
                     problems.Add($"place {p.id} needs minutes and priority > 0");
+                if (p.closedOn != null)
+                    foreach (var d in p.closedOn)
+                        if (!Enum.TryParse<DayOfWeek>(d, true, out _))
+                            problems.Add($"place {p.id}: closedOn '{d}' is not a day name");
+            }
+            if (dayStartMinutes <= 0 || dayEndMinutes <= dayStartMinutes || dayEndMinutes >= 24 * 60)
+                problems.Add($"dayStartMinutes/dayEndMinutes ({dayStartMinutes}/{dayEndMinutes}) must satisfy 0 < start < end < 1440");
             return problems;
         }
     }
@@ -120,11 +132,31 @@ namespace Smarak.AR
             public List<Stop> stops = new List<Stop>();
             public List<PlannerData.Place> closed = new List<PlannerData.Place>();
             public int totalMinutes;
+            public int startMinute;  // minutes after midnight the route starts
+            public int budgetMinutes; // what the search was allowed: the hours asked for, cut to the end of the day
         }
 
-        public static Route Plan(PlannerData data, string startId, int budgetMinutes, DayOfWeek day)
+        /// <summary>
+        /// When a route can start: <see cref="PlannerData.dayStartMinutes"/>, or for today, now rounded up to the next
+        /// quarter hour if that is later. Returns the day's end or later when it is too late to start today.
+        /// </summary>
+        public static int StartMinute(PlannerData data, bool today, DateTime now)
         {
-            var route = new Route();
+            if (!today)
+                return data.dayStartMinutes;
+            var nowMin = now.Hour * 60 + now.Minute;
+            var rounded = (nowMin + 14) / 15 * 15;
+            return Math.Max(data.dayStartMinutes, rounded);
+        }
+
+        public static Route Plan(PlannerData data, string startId, int hoursMinutes, DayOfWeek day) =>
+            Plan(data, startId, hoursMinutes, day, data.dayStartMinutes);
+
+        /// <summary>Best route starting at <paramref name="startMinute"/>; the budget is cut so it ends by dayEndMinutes.</summary>
+        public static Route Plan(PlannerData data, string startId, int hoursMinutes, DayOfWeek day, int startMinute)
+        {
+            var budgetMinutes = Math.Max(0, Math.Min(hoursMinutes, data.dayEndMinutes - startMinute));
+            var route = new Route { startMinute = startMinute, budgetMinutes = budgetMinutes };
             var open = new List<PlannerData.Place>();
             foreach (var p in data.places)
             {
@@ -159,7 +191,7 @@ namespace Smarak.AR
             }
             Search(startId, 0, 0);
 
-            var clock = data.dayStartMinutes;
+            var clock = startMinute;
             var prev = startId;
             foreach (var i in best)
             {
@@ -170,7 +202,7 @@ namespace Smarak.AR
                 clock = s.leave;
                 prev = open[i].id;
             }
-            route.totalMinutes = clock - data.dayStartMinutes;
+            route.totalMinutes = clock - startMinute;
             return route;
         }
 

@@ -38,6 +38,29 @@ namespace Smarak.Editor
                         if (r.totalMinutes > h * 60) { log.Append("FAIL: route over budget\n"); return false; }
                     }
 
+            // Correctness checks (no test assembly in this project): any failure stops the build.
+            string Check()
+            {
+                var fri = RoutePlanner.Plan(data, "taj_east_gate", 240, System.DayOfWeek.Friday);
+                if (fri.stops.Exists(x => x.place.id == "taj") || !fri.closed.Exists(x => x.id == "taj")) return "Friday must leave out the Taj and name it";
+                var sat2 = RoutePlanner.Plan(data, "taj_east_gate", 120, System.DayOfWeek.Saturday);
+                if (sat2.stops.Count != 1 || sat2.stops[0].place.id != "taj") return "Saturday 2 h from the Taj gate must be just the Taj";
+                var fort = RoutePlanner.Plan(data, "agra_fort", 240, System.DayOfWeek.Saturday);
+                if (fort.stops.Count == 0 || fort.stops[0].place.id != "agra_fort" || fort.stops[0].travelBefore != 0) return "from Agra Fort, the fort must come first with no travel";
+                var late = RoutePlanner.Plan(data, "taj_east_gate", 480, System.DayOfWeek.Saturday, data.dayEndMinutes - 30);
+                if (late.stops.Count != 0 || late.budgetMinutes != 30) return "a route starting 30 min before closing must be empty";
+                var afternoon = RoutePlanner.Plan(data, "taj_east_gate", 480, System.DayOfWeek.Saturday, 14 * 60);
+                if (afternoon.stops.Count == 0 || afternoon.stops[afternoon.stops.Count - 1].leave > data.dayEndMinutes) return "an afternoon route must end by closing";
+                if (RoutePlanner.StartMinute(data, true, new System.DateTime(2026, 11, 21, 14, 1, 0)) != 14 * 60 + 15) return "today at 2:01 PM must start 2:15 PM";
+                if (RoutePlanner.StartMinute(data, true, new System.DateTime(2026, 11, 21, 7, 0, 0)) != data.dayStartMinutes) return "today at 7 AM must start at the day start";
+                if (RoutePlanner.Clock(540) != "9:00 AM" || RoutePlanner.Clock(0) != "12:00 AM" || RoutePlanner.Clock(780) != "1:00 PM") return "Clock formatting";
+                if (RoutePlanner.Duration(90) != "1 h 30 min" || RoutePlanner.Duration(45) != "45 min" || RoutePlanner.Duration(120) != "2 h") return "Duration formatting";
+                return null;
+            }
+            var failed = Check();
+            if (failed != null) { log.Append($"FAIL: planner check: {failed}\n"); return false; }
+            log.Append("planner checks passed\n");
+
             // ---- Form page --------------------------------------------------------------------------------------
             var form = NewRect("Planner Form", safe);
             Stretch(form, Vector2.zero, Vector2.one);
