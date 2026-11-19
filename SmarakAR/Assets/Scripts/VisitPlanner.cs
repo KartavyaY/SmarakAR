@@ -171,6 +171,7 @@ namespace Smarak.AR
         // Route view (null until BindRoute succeeds; cleared on disable).
         UIE.VisualElement m_RouteScreen;
         UIE.ScrollView m_Scroll;
+        ScrollInertia m_Inertia; // per-frame flick glide (the built-in one ticks every ~30 ms and looks choppy)
         int m_SlotCount;
         readonly List<(UIE.Button, Action)> m_RouteHandlers = new List<(UIE.Button, Action)>();
         bool m_RouteErrorLogged;
@@ -210,6 +211,8 @@ namespace Smarak.AR
                 BindForm(); // the UIDocument may build its tree after our OnEnable
             if (!routeBound)
                 BindRoute();
+            if (m_Inertia != null && m_Page == Page.Route && !m_TipsOpen)
+                m_Inertia.Tick(ScrollInertia.PointerDown(), Time.unscaledDeltaTime);
             // Fade with the Home canvas (View in AR fades it out before AppFlow deactivates this object), like HomeScreen.
             var alpha = currentAlpha;
             if (!Mathf.Approximately(alpha, m_ShownAlpha))
@@ -482,6 +485,7 @@ namespace Smarak.AR
             RenderRoute();
             if (m_Scroll != null)
                 m_Scroll.scrollOffset = Vector2.zero; // a new route starts at the top
+            m_Inertia?.Stop();
 
             // Guide's tips: ask Gemini for this route (in play mode, with a key); the offline tips are always ready.
             m_TipsRequest++;
@@ -737,6 +741,7 @@ namespace Smarak.AR
             }
             m_RouteScreen = screen;
             m_Scroll = root.Q<UIE.ScrollView>(k_Scroll);
+            m_Inertia = new ScrollInertia(m_Scroll);
             m_OpenStop = -1; // the slots are new and the list starts at the top, so start with every card closed
             m_RouteScreen.style.opacity = currentAlpha; // no opaque frame over the camera before Update runs
             RenderRoute();
@@ -757,6 +762,7 @@ namespace Smarak.AR
             m_RouteHandlers.Clear();
             m_RouteScreen = null;
             m_Scroll = null;
+            m_Inertia = null;
         }
 
         void OpenStopMap(int index)

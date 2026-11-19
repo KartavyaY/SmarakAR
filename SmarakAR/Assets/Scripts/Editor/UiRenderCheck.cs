@@ -728,6 +728,34 @@ namespace Smarak.Editor
                 Expect(fn.yMax <= view.yMax + 0.5f && fn.yMin >= view.yMin - 0.5f && fn.height > 1f, "footnote can't be scrolled into view");
                 Shot(rt, dir, "uitk_route_8h_end", log);
                 planner.ToggleStop(arIndex);
+
+                // Flick glide (ScrollInertia): a 5-frame drag at 15 pt/frame, then release. The glide must move the list
+                // every frame, slow down, and stop inside the scroll range; a slow drag must not glide.
+                Pump(root, log);
+                scroll.scrollOffset = Vector2.zero;
+                var glide = new Smarak.AR.ScrollInertia(scroll);
+                const float frame = 1f / 60f;
+                for (var f = 0; f < 5; f++) { scroll.scrollOffset += new Vector2(0f, 15f); glide.Tick(true, frame); }
+                glide.Tick(false, frame);
+                Expect(glide.gliding && glide.velocity > 500f, $"flick at 900 pt/s did not glide (velocity {glide.velocity:0})");
+                var steps = new System.Collections.Generic.List<float>();
+                var last = scroll.scrollOffset.y;
+                for (var f = 0; f < 600 && glide.gliding; f++)
+                {
+                    glide.Tick(false, frame);
+                    steps.Add(scroll.scrollOffset.y - last);
+                    last = scroll.scrollOffset.y;
+                }
+                var monotone = steps.Count > 10 && steps.Take(steps.Count - 1).Zip(steps.Skip(1), (p, q) => q <= p + 0.01f).All(x => x) && steps.Take(steps.Count - 1).All(d => d > 0f);
+                log.AppendLine($"glide: {steps.Count} frames, first step {(steps.Count > 0 ? steps[0] : 0):0.0} pt, ends at {scroll.scrollOffset.y:0} of max {glide.maxOffset:0}");
+                Expect(monotone, "glide does not move every frame and slow down smoothly");
+                Expect(!glide.gliding && scroll.scrollOffset.y >= 0f && scroll.scrollOffset.y <= glide.maxOffset + 0.5f, "glide did not stop inside the scroll range");
+                scroll.scrollOffset = Vector2.zero;
+                glide.Stop();
+                for (var f = 0; f < 5; f++) { scroll.scrollOffset += new Vector2(0f, 0.5f); glide.Tick(true, frame); }
+                glide.Tick(false, frame);
+                Expect(!glide.gliding, "a slow drag (30 pt/s) glided");
+                scroll.scrollOffset = Vector2.zero;
             }
 
             // Home -> AR -> Home: unbind, make a Friday route while unbound, bind again; it draws, one handler per button.
