@@ -19,7 +19,7 @@ namespace Smarak.AR
     {
         // Off for the demo. Set true for a device perf test (static readonly, not const, so turning it
         // off does not leave the rest of Create() as unreachable code).
-        static readonly bool s_Enabled = true; // ON for the 19 Nov route-scroll test: turn OFF before the demo build
+        static readonly bool s_Enabled = false;
         const float k_Window = 1f;
         const float k_HoldSeconds = 0.4f;
 
