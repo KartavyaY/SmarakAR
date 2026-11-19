@@ -7,13 +7,13 @@ namespace Smarak.AR
     /// The UI Toolkit Home screen ("Smarak UI" UIDocument, Screens/Home.uxml). <see cref="AppFlow"/> owns the state
     /// (which screen, fade alpha, the "Did you know?" fact); this view polls it every frame:
     /// <list type="bullet">
-    /// <item>shown while Home is up or fading, and only on the planner's main page (the Form page is its own UI Toolkit
-    /// screen; the Route page is still uGUI, inside the old Home canvas underneath),</item>
+    /// <item>shown while Home is up or fading, and only on the planner's main page (the form, route and tips are their
+    /// own UI Toolkit screens),</item>
     /// <item>opacity follows <see cref="AppFlow.homeAlpha"/>; the screen stays pickable until it is hidden, so it swallows
     /// every touch while fading out (no tap reaches the table during the fade).</item>
     /// </list>
     /// </summary>
-    /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder calls UiToolkitBuilder).</remarks>
+    /// <remarks>Built and wired by Smarak > Build App (AppBuilder calls UiToolkitBuilder).</remarks>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(200)] // after AppFlow (100): this frame's alpha, so no ghost frame of Home over the HUD
     public class HomeScreen : MonoBehaviour
@@ -81,7 +81,9 @@ namespace Smarak.AR
 
         void OnExplore() => m_Flow.ShowAR();
 
-        void Update()
+        // LateUpdate, not Update: a planner Back tap handled anywhere in this frame's Updates hides its (opaque) screen at
+        // once, and Home must show in the same frame, or one frame of camera feed flashes through (no backdrop since Phase 7).
+        void LateUpdate()
         {
             var alpha = m_Flow.homeAlpha;
             var show = alpha > 0f && (m_Planner == null || m_Planner.onMainPage);

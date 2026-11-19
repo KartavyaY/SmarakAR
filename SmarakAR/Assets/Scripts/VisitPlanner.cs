@@ -23,7 +23,7 @@ namespace Smarak.AR
     /// AppFlow deactivates this object in AR, which unbinds every screen; the route and tips on show are kept in fields
     /// and drawn again on rebind, so they are still there when you come back (a Gemini reply may land meanwhile).
     /// </summary>
-    /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.</remarks>
+    /// <remarks>Built and wired by Smarak > Build App (AppBuilder + UiToolkitBuilder); references are serialized.</remarks>
     public class VisitPlanner : MonoBehaviour
     {
         static readonly int[] k_Hours = { 2, 4, 6, 8 };
@@ -161,9 +161,6 @@ namespace Smarak.AR
         [SerializeField, Tooltip("The \"Smarak UI\" UIDocument (Root.uxml), which holds the planner form.")]
         UIE.UIDocument m_Ui;
 
-        [Header("uGUI, inside the Home canvas")]
-        [SerializeField] GameObject m_MainPage;
-
         public PlannerData data => m_Parsed ??= m_Data != null ? PlannerData.Parse(m_Data.text) : null;
         /// <summary>False when the planner data is missing or invalid: Home hides Plan My Visit.</summary>
         public bool hasData => data != null;
@@ -261,7 +258,7 @@ namespace Smarak.AR
                 m_Inertia.Tick(ScrollInertia.PointerDown(), Time.unscaledDeltaTime);
             if (m_TipsInertia != null && m_Page == Page.Route && m_TipsOpen)
                 m_TipsInertia.Tick(ScrollInertia.PointerDown(), Time.unscaledDeltaTime);
-            // Fade with the Home canvas (View in AR fades it out before AppFlow deactivates this object), like HomeScreen.
+            // Fade with Home (View in AR fades it out before AppFlow deactivates this object), like HomeScreen.
             var alpha = currentAlpha;
             if (!Mathf.Approximately(alpha, m_ShownAlpha))
             {
@@ -313,7 +310,7 @@ namespace Smarak.AR
                 if (m_Ui == null && !m_BindErrorLogged)
                 {
                     m_BindErrorLogged = true;
-                    Debug.LogError("VisitPlanner: no UIDocument wired (run Smarak > Build Demo HUD); the form can't show.", this);
+                    Debug.LogError("VisitPlanner: no UIDocument wired (run Smarak > Build App); the form can't show.", this);
                 }
                 return false; // tree not built yet: retried from Update
             }
@@ -458,7 +455,6 @@ namespace Smarak.AR
         public void ShowPage(Page page)
         {
             m_Page = page;
-            m_MainPage.SetActive(page == Page.Main);
             OpenTips(false); // also applies the page
             if (page == Page.Form)
                 RefreshDays(DateTime.Now); // the app may have been open since yesterday
@@ -900,7 +896,7 @@ namespace Smarak.AR
             PopulateRoute(root);
             m_SlotCount = data != null ? data.places.Length : 0; // a route never has more stops than places
             BuildRouteSlots(root.Q(k_RouteList), m_SlotCount);
-            // Taps are ignored once View in AR has started the fade (AppFlow's interactable = false only gates uGUI).
+            // Taps are ignored once View in AR has started the fade (the route screen stays pickable while it fades).
             void Tap(string name, Action a) => On(m_RouteHandlers, root.Q<UIE.Button>(name), () => { if (!leavingHome) a(); });
             Tap(k_RouteBack, () => ShowPage(Page.Form));
             Tap(k_Directions, () => OpenUrl(m_RouteUrl));

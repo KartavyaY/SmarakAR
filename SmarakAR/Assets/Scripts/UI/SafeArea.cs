@@ -6,7 +6,7 @@ namespace Smarak.AR
     /// <summary>
     /// Pads every UI Toolkit element with the <c>safe-area</c> class (or, if there is none, the root) so its content
     /// stays inside <see cref="Screen.safeArea"/> (Dynamic Island, home bar), while screen backgrounds stay full-bleed.
-    /// UI Toolkit replacement for <see cref="SafeAreaFitter"/>.
+    /// (Replaced the uGUI SafeAreaFitter, removed in migration Phase 7.)
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class SafeArea : MonoBehaviour

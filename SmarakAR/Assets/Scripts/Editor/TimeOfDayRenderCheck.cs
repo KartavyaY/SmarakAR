@@ -21,7 +21,7 @@ namespace Smarak.Editor
         const string k_ScenePath = "Assets/Scenes/SampleScene.unity";
         const string k_PrefabPath = "Assets/Prefabs/Monument.prefab";
         const int k_Size = 900;
-        static readonly Color k_Desk = new Color(0.62f, 0.56f, 0.47f); // same backdrop as HudRenderCheck
+        static readonly Color k_Desk = new Color(0.62f, 0.56f, 0.47f); // desk-coloured backdrop
 
         public static void Run()
         {

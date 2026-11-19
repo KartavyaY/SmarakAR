@@ -18,9 +18,9 @@ namespace Smarak.AR
     /// The view is the UI Toolkit "hud-screen" (Screens/Hud.uxml) in the "Smarak UI" UIDocument: shown while this
     /// component is enabled, hidden when it is disabled (AppFlow deactivates the HUD root on Home). Elements are
     /// looked up by the names below once the document's tree exists (it may not on the first OnEnable).
-    /// This component stays on the uGUI "Smarak HUD" root (with GuideController, whose card is "hud-card" in Hud.uxml), so
-    /// AppFlow can switch both off on Home.
-    /// Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.
+    /// This component lives on the plain "Smarak HUD" object (with GuideController, whose card is "hud-card" in Hud.uxml),
+    /// so AppFlow can switch both off on Home.
+    /// Built and wired by Smarak > Build App (AppBuilder + UiToolkitBuilder); references are serialized.
     /// </remarks>
     public class SmarakHUD : MonoBehaviour
     {
@@ -127,7 +127,7 @@ namespace Smarak.AR
                 if (m_Ui == null && !m_BindErrorLogged)
                 {
                     m_BindErrorLogged = true;
-                    Debug.LogError("SmarakHUD: no UIDocument wired (run Smarak > Build Demo HUD); the HUD can't show.", this);
+                    Debug.LogError("SmarakHUD: no UIDocument wired (run Smarak > Build App); the HUD can't show.", this);
                 }
                 return false; // tree not built yet: retried from Update
             }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -118,10 +117,6 @@ namespace Smarak.AR
         /// lines are joined with newlines; otherwise lines are joined with spaces into one paragraph.
         /// At most <paramref name="maxLines"/> lines are kept. Null if nothing is left.
         /// </summary>
-        public static string CleanText(string text, TMP_FontAsset font, int maxLines, bool bullets) =>
-            CleanText(text, c => font == null || font.HasCharacter(c, true), maxLines, bullets);
-
-        /// <summary>As above, with <paramref name="canDraw"/> deciding which characters the target font can draw (UI Toolkit).</summary>
         public static string CleanText(string text, Func<char, bool> canDraw, int maxLines, bool bullets)
         {
             if (string.IsNullOrWhiteSpace(text))

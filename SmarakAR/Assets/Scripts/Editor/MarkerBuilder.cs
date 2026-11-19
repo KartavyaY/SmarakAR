@@ -111,7 +111,7 @@ namespace Smarak.Editor
                 return false;
             }
             if (hud == null)
-                log.Append("WARN no SmarakHUD in scene (run Build Demo HUD); ");
+                log.Append("WARN no SmarakHUD in scene (run Smarak > Build App); ");
 
             if (!origin.TryGetComponent<ARTrackedImageManager>(out var imageManager))
             {

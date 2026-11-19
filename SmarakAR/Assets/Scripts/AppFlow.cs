@@ -9,8 +9,8 @@ namespace Smarak.AR
     /// Top-level screens in the single AR scene: Home (opaque, full screen) and AR (the HUD; its House button, drawn by
     /// <see cref="SmarakHUD"/>, calls <see cref="ShowHome"/>).
     /// Home is drawn by <see cref="HomeScreen"/> (UI Toolkit), which polls <see cref="homeAlpha"/> and
-    /// <see cref="homeFact"/>; <see cref="m_Home"/> is the old uGUI Home canvas, now only an opaque backdrop (every planner page is UI
-    /// Toolkit since migration Phase 6), and fades with the same alpha.
+    /// <see cref="homeFact"/>. <see cref="m_HomeViews"/> is the object holding <see cref="VisitPlanner"/> (the planner's UI
+    /// Toolkit pages): active only while Home is up or fading, so its screens unbind (and hide) in AR.
     /// The AR session keeps running behind Home so going back to AR is instant and ARKit is never
     /// reconfigured; only placement and touch interaction are paused while Home is up:
     /// <list type="bullet">
@@ -24,7 +24,7 @@ namespace Smarak.AR
     /// to whatever the HUD's Lock state says.
     /// </summary>
     /// <remarks>
-    /// Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.
+    /// Built and wired by Smarak > Build App (AppBuilder + UiToolkitBuilder); references are serialized.
     /// Runs after the default order so SmarakHUD.Start has run before Start here deactivates the HUD.
     /// </remarks>
     [DefaultExecutionOrder(100)]
@@ -32,8 +32,8 @@ namespace Smarak.AR
     {
         public enum AppScreen { Home, AR }
 
-        [SerializeField, Tooltip("uGUI Home canvas: opaque backdrop (removed in migration Phase 7).")]
-        CanvasGroup m_Home;
+        [SerializeField, Tooltip("Holds VisitPlanner: active while Home is up or fading, off in AR.")]
+        GameObject m_HomeViews;
         [SerializeField] GameObject m_Hud;
         [SerializeField] SmarakHUD m_HudScript;
         [SerializeField] GuideController m_Guide;
@@ -45,6 +45,7 @@ namespace Smarak.AR
         float m_FadeSeconds = 0.25f;
 
         AppScreen m_Screen = AppScreen.Home;
+        float m_Alpha = 1f;  // Home opacity; 1 before Start too (edit-mode render checks never run Start)
         float m_Target = 1f; // Home alpha we are fading towards
         bool m_ArPending;    // AR is switched on only once Home has fully faded out
         string[] m_HomeFacts;
@@ -52,7 +53,7 @@ namespace Smarak.AR
 
         public AppScreen current => m_Screen;
         /// <summary>Home opacity, 0 (AR) to 1 (Home); fades both ways. Home views show while this is above 0.</summary>
-        public float homeAlpha => m_Home.alpha;
+        public float homeAlpha => m_Alpha;
         /// <summary>The "Did you know?" fact for this visit to Home (a new one on every EnterHome), or null.</summary>
         public string homeFact { get; private set; }
 
@@ -69,7 +70,7 @@ namespace Smarak.AR
         {
             // The app always opens on Home, instantly (no fade on launch).
             EnterHome();
-            m_Home.alpha = 1f;
+            m_Alpha = 1f;
         }
 
         public void ShowHome()
@@ -86,9 +87,8 @@ namespace Smarak.AR
             m_Screen = AppScreen.AR;
             m_Target = 0f;
             m_ArPending = true;
-            // Home keeps swallowing touches while it fades (no taps reach a half-hidden HUD or the table); a second
+            // Home's screens stay pickable while they fade (no taps reach a half-hidden HUD or the table); a second
             // Explore tap returns above. AR itself comes on in FinishAR, after the fade.
-            m_Home.interactable = false;
         }
 
         /// <summary>
@@ -99,8 +99,7 @@ namespace Smarak.AR
         void FinishAR()
         {
             m_ArPending = false;
-            m_Home.blocksRaycasts = false;
-            m_Home.gameObject.SetActive(false);
+            m_HomeViews.SetActive(false);
             if (m_MarkerPlacer != null)
                 m_MarkerPlacer.placementPaused = false;
             m_Hud.SetActive(true);
@@ -112,9 +111,7 @@ namespace Smarak.AR
             m_Screen = AppScreen.Home;
             m_Target = 1f;
             m_ArPending = false; // ShowHome during the fade-out: AR never came on
-            m_Home.gameObject.SetActive(true);
-            m_Home.blocksRaycasts = true;
-            m_Home.interactable = true;
+            m_HomeViews.SetActive(true);
             ShowNextFact();
 
             if (m_MarkerPlacer != null)
@@ -142,12 +139,12 @@ namespace Smarak.AR
 
         void Update()
         {
-            if (m_Home.alpha != m_Target)
+            if (m_Alpha != m_Target)
             {
                 var step = m_FadeSeconds > 0f ? Time.unscaledDeltaTime / m_FadeSeconds : 1f;
-                m_Home.alpha = Mathf.MoveTowards(m_Home.alpha, m_Target, step);
+                m_Alpha = Mathf.MoveTowards(m_Alpha, m_Target, step);
             }
-            if (m_ArPending && m_Home.alpha <= 0f)
+            if (m_ArPending && m_Alpha <= 0f)
                 FinishAR();
         }
 

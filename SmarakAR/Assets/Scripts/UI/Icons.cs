@@ -1,8 +1,8 @@
 namespace Smarak.AR
 {
     /// <summary>
-    /// Material Symbols Rounded code points for UI Toolkit labels with the <c>.icon</c> class (same glyphs as
-    /// HudBuilder.Ic, written as escapes so they stay readable). Private-use code points are set from C#, not UXML.
+    /// Material Symbols Rounded code points for UI Toolkit labels with the <c>.icon</c> class (written as escapes so
+    /// they stay readable). Private-use code points are set from C#, not UXML.
     /// The UI Toolkit builder fails if the font is missing any glyph in <see cref="All"/>.
     /// </summary>
     public static class Icons

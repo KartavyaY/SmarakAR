@@ -1,23 +1,20 @@
 using Smarak.AR;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Smarak.Editor
 {
     /// <summary>
     /// "Plan My Visit": the planner data checks and the VisitPlanner wiring. The Form, Route and Guide's tips pages are
-    /// UI Toolkit (UiToolkitBuilder checks them; HudBuilder wires their UIDocument). Part of HudBuilder, so one Build Demo HUD run
-    /// builds Home, the planner, the HUD and AppFlow together.
+    /// UI Toolkit (UiToolkitBuilder checks them; AppBuilder wires their UIDocument). Part of AppBuilder, so one Build App run
+    /// checks the planner and wires it with the HUD and AppFlow.
     /// </summary>
-    public static partial class HudBuilder
+    public static partial class AppBuilder
     {
         const string k_PlannerDataPath = "Assets/Planner/AgraPlaces.json";
 
-        /// <summary>Builds the pages and wires VisitPlanner on the Home root. False (with a log line) on any problem.</summary>
-        static bool BuildPlanner(RectTransform homeRoot, RectTransform safe, RectTransform main, AppFlow flow,
-                                 TMP_DefaultControls.Resources res, System.Text.StringBuilder log, out SerializedObject plannerSo)
+        /// <summary>Checks the planner data and solver, and adds VisitPlanner to <paramref name="host"/>. False (with a log line) on any problem.</summary>
+        static bool BuildPlanner(GameObject host, AppFlow flow, System.Text.StringBuilder log, out SerializedObject plannerSo)
         {
             plannerSo = null;
             var dataAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(k_PlannerDataPath);
@@ -96,11 +93,10 @@ namespace Smarak.Editor
             // Guide's tips are UI Toolkit too (Screens/Tips.uxml, migration Phase 6): VisitPlanner binds them.
 
             // ---- Wiring -----------------------------------------------------------------------------------------
-            var planner = homeRoot.gameObject.AddComponent<VisitPlanner>();
+            var planner = host.AddComponent<VisitPlanner>();
             plannerSo = new SerializedObject(planner);
             plannerSo.FindProperty("m_Data").objectReferenceValue = dataAsset;
             plannerSo.FindProperty("m_Flow").objectReferenceValue = flow;
-            plannerSo.FindProperty("m_MainPage").objectReferenceValue = main.gameObject;
             plannerSo.ApplyModifiedPropertiesWithoutUndo();
             log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts\n");
             return true;

@@ -13,10 +13,10 @@ namespace Smarak.Editor
     /// UI Toolkit migration, Phase 1: the shared theme assets (Inter + Material Symbols
     /// FontAssets, PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and the "Smarak UI"
     /// UIDocument (Root.uxml: the AR HUD, Home and the planner form, route and tips) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
-    /// screen is driven by <see cref="SmarakHUD"/> and its guide card by <see cref="GuideController"/>, both on the uGUI
-    /// HUD root; HudBuilder wires them to this UIDocument.
-    /// Not run on its own: HudBuilder calls <see cref="BuildUi"/> after it has built the uGUI HUD, the uGUI Home canvas
-    /// (now only the planner pages' host) and AppFlow, so one "Build Demo HUD" run builds everything, in order.
+    /// screen is driven by <see cref="SmarakHUD"/> and its guide card by <see cref="GuideController"/>, both on the
+    /// "Smarak HUD" object; AppBuilder wires them to this UIDocument.
+    /// Not run on its own: AppBuilder calls <see cref="BuildUi"/> after it has built the HUD host, AppFlow and the
+    /// planner host, so one "Build App" run builds everything, in order.
     /// </summary>
     public static class UiToolkitBuilder
     {

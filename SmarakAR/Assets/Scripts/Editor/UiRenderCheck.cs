@@ -69,7 +69,7 @@ namespace Smarak.Editor
             EditorSceneManager.OpenScene(k_ScenePath, OpenSceneMode.Single);
             var go = GameObject.Find(UiToolkitBuilder.k_UiName);
             var doc = go != null ? go.GetComponent<UIDocument>() : null;
-            if (doc == null) { log.AppendLine("FAIL: no 'Smarak UI' UIDocument (run Smarak > Build Demo HUD first)"); return false; }
+            if (doc == null) { log.AppendLine("FAIL: no 'Smarak UI' UIDocument (run Smarak > Build App first)"); return false; }
             var content = Smarak.AR.GuideContent.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(k_ContentPath).text);
             if (content?.homeFacts == null || content.homeFacts.Length == 0) { log.AppendLine("FAIL: no homeFacts"); return false; }
 
@@ -274,7 +274,7 @@ namespace Smarak.Editor
                 }
             }
             var part = content.parts.First(p => p.questions.Any(q => q.q == longestQ));
-            Show(part, longestQ, HudBuilder.k_SampleAnswer, Smarak.AR.GuideController.k_TagAI);
+            Show(part, longestQ, AppBuilder.k_SampleAnswer, Smarak.AR.GuideController.k_TagAI);
             ok &= Fits("50-word sample answer");
             // An over-long reply after GuideController's word cap (what the device shows) must fit too.
             var capped = Smarak.AR.GuideController.CapWords(k_OverlongAnswer + " " + k_OverlongAnswer);
@@ -290,7 +290,7 @@ namespace Smarak.Editor
             ok &= LogTargets(root, log);
             Show(part, longestQ, Smarak.AR.GuideController.k_LoadingBody, Smarak.AR.GuideController.k_TagLoading);
             Shot(rt, dir, "uitk_hud_6_card_loading", log);
-            Show(part, longestQ, HudBuilder.k_SampleAnswer, Smarak.AR.GuideController.k_TagAI);
+            Show(part, longestQ, AppBuilder.k_SampleAnswer, Smarak.AR.GuideController.k_TagAI);
             Shot(rt, dir, "uitk_hud_7_card_ai", log);
             ok &= CheckCard(root, panelHeight, "card ai", log);
             var offlineQ = part.questions.First(q => q.q == longestQ);

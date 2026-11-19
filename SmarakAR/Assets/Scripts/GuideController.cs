@@ -10,7 +10,7 @@ namespace Smarak.AR
     /// into a guide card (one fact per page) and tints the part while its card is open.
     /// </summary>
     /// <remarks>
-    /// Built and wired by Smarak > Build Demo HUD (HudBuilder). <see cref="SmarakHUD"/> owns the Lock state and
+    /// Built and wired by Smarak > Build App (AppBuilder). <see cref="SmarakHUD"/> owns the Lock state and
     /// calls <see cref="SetLocked"/>; this component only ever acts while locked. A tap is a press that did not
     /// start over UI, moved less than 20 points, lasted less than 0.6 s and is acted on at RELEASE. The press
     /// is remembered from its start, so the release of the tap that pressed Lock or Close can never open a card.
@@ -147,7 +147,7 @@ namespace Smarak.AR
                 if (m_Ui == null && !m_BindErrorLogged)
                 {
                     m_BindErrorLogged = true;
-                    Debug.LogError("GuideController: no UIDocument wired (run Smarak > Build Demo HUD); the card can't show.", this);
+                    Debug.LogError("GuideController: no UIDocument wired (run Smarak > Build App); the card can't show.", this);
                 }
                 return false;
             }

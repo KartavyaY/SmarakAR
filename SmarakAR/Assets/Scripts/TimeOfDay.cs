@@ -16,7 +16,7 @@ namespace Smarak.AR
     /// there; returning to Live, it blends to the authored look with the estimator still off and only enables it when
     /// the blend ends (the estimator restarts from the authored look and eases to the room). So nothing pops.
     /// Never touches shadowStrength or the shadow type: the HUD's Shadows slider owns those.
-    /// Lives on the Directional Light, next to LightEstimator. Added and wired by Smarak > Build Demo HUD (HudBuilder).
+    /// Lives on the Directional Light, next to LightEstimator. Added and wired by Smarak > Build App (AppBuilder).
     /// The tint is an image on its own camera-space canvas 15 m out, behind anything placed, so it tints only the
     /// camera feed; the Taj keeps its preset lighting. UI blends in linear space, so alphas are tuned for that.
     /// </remarks>
