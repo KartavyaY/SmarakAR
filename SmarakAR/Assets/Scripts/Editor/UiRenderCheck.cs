@@ -501,7 +501,7 @@ namespace Smarak.Editor
             root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
             root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.None;
             planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
-            if (clickedField == null) log.AppendLine("  (Clickable.clicked not found: taps and handler counts not checked)");
+            if (clickedField == null) { log.AppendLine("FAIL: Clickable.clicked not found: taps and handler counts can't be checked"); ok = false; }
 
             Expect(Call("BindForm"), "BindForm returned false (m_Ui unset or no plan-form-screen)");
             if (!ok) return false;

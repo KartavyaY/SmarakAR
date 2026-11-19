@@ -174,7 +174,9 @@
 .plan-cta__icon { font-size: 20px; }
 
 /* ---- Touch has no hover: keep the resting fills (Components' .btn:hover would clear them). ---- */
-.plan-start:hover, .plan-day:hover, .plan-chip:hover { background-color: var(--surface); }
+.plan-start:hover, .plan-day:hover, .plan-chip:hover,
+.plan-start:active, .plan-day:active, .plan-chip:active,
+.plan-start:focus, .plan-day:focus, .plan-chip:focus { background-color: var(--surface); border-color: var(--border); }
 
 /* ---- Selected (.plan-on): amber rim + amber tint, brighter text. Kept after :hover (same specificity). ---- */
 .plan-start.plan-on, .plan-day.plan-on, .plan-chip.plan-on {

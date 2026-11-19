@@ -19,7 +19,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="row plan-city" picking-mode="Ignore">
                         <ui:Label name="plan-city-icon" class="icon icon--amber plan-city__icon" picking-mode="Ignore" />
-                        <ui:Label name="plan-city" text="Agra" class="plan-city__label gap-s" picking-mode="Ignore" />
+                        <ui:Label name="plan-city" class="plan-city__label gap-s" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -60,10 +60,10 @@
                     <ui:Label text="TIME YOU HAVE" class="plan-section__label gap-s" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement name="plan-hours" class="row plan-seg" picking-mode="Ignore">
-                    <ui:Button name="plan-hour-0" class="plan-seg__item"><ui:Label text="2 h" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
-                    <ui:Button name="plan-hour-1" class="plan-seg__item plan-seg__item--gap"><ui:Label text="4 h" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
-                    <ui:Button name="plan-hour-2" class="plan-seg__item plan-seg__item--gap"><ui:Label text="6 h" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
-                    <ui:Button name="plan-hour-3" class="plan-seg__item plan-seg__item--gap"><ui:Label text="Full day" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-0" class="plan-seg__item"><ui:Label class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-1" class="plan-seg__item plan-seg__item--gap"><ui:Label class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-2" class="plan-seg__item plan-seg__item--gap"><ui:Label class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-3" class="plan-seg__item plan-seg__item--gap"><ui:Label class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
                 </ui:VisualElement>
 
                 <!-- Day: Today / Tomorrow. VisitPlanner writes the weekday and any closure from PlannerData.closedOn. -->

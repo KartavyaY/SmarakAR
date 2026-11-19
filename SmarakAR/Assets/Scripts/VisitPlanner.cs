@@ -17,8 +17,8 @@ namespace Smarak.AR
     /// "plan-form-screen" (Screens/PlannerForm.uxml), bound by name like SmarakHUD (on enable, retried from Update,
     /// unbound on disable); it picks a start point, the time available, the day (Today / Tomorrow, with the weekday and
     /// any closure from <see cref="PlannerData.Place.closedOn"/>) and who is visiting. Route: still uGUI, a page inside
-    /// the old Home canvas this component sits on (AppFlow deactivates it in AR, which unbinds the form).
-    /// the route page lists the stops <see cref="RoutePlanner"/> picks, with arrival times, time to spend and travel
+    /// the old Home canvas this component sits on (AppFlow deactivates it in AR, which unbinds the form). It
+    /// lists the stops <see cref="RoutePlanner"/> picks, with arrival times, time to spend and travel
     /// between them. A stop with an AR reconstruction (the Taj) gets "View in AR", which goes to AR via AppFlow.
     /// "Directions" opens Google Maps with the whole route. Tapping a stop row opens it (one at a time) to show a short
     /// fact and a map-pin button that opens that place in Google Maps; tapping it again closes it.
@@ -63,9 +63,27 @@ namespace Smarak.AR
         public static string VisitorName(int i) => "plan-visitor-" + i;
 
         /// <summary>Every form element <see cref="BindForm"/> needs, for the builder's check and Bind's own.</summary>
+        static readonly string[] k_FormIcons = { "plan-back-icon", "plan-city-icon", "plan-start-head-icon",
+            "plan-time-head-icon", "plan-day-head-icon", "plan-visitor-head-icon", "plan-make-icon" };
+
+        /// <summary>Buttons and labels by type: a wrong type must stop Bind before any handler is registered.</summary>
+        static bool FormTypesOk(UIE.VisualElement root, out string bad)
+        {
+            bad = null;
+            foreach (var n in new[] { k_FormBack, k_MakeRoute }) if (!(root.Q(n) is UIE.Button)) { bad = n; return false; }
+            for (var i = 0; i < k_StartCards; i++) if (!(root.Q(StartName(i)) is UIE.Button)) { bad = StartName(i); return false; }
+            for (var i = 0; i < k_Hours.Length; i++) if (!(root.Q(HourName(i)) is UIE.Button)) { bad = HourName(i); return false; }
+            for (var i = 0; i < k_DayCount; i++) if (!(root.Q(DayName(i)) is UIE.Button)) { bad = DayName(i); return false; }
+            for (var i = 0; i < k_Visitors.Length; i++) if (!(root.Q(VisitorName(i)) is UIE.Button)) { bad = VisitorName(i); return false; }
+            foreach (var n in k_FormIcons) if (!(root.Q(n) is UIE.Label)) { bad = n; return false; }
+            if (!(root.Q(k_City) is UIE.Label)) { bad = k_City; return false; }
+            return true;
+        }
+
         public static IEnumerable<string> FormRequired()
         {
             yield return k_FormScreen; yield return k_FormBack; yield return k_City; yield return k_MakeRoute;
+            foreach (var icon in k_FormIcons) yield return icon;
             for (var i = 0; i < k_StartCards; i++) { yield return StartName(i); yield return StartName(i) + "-name"; yield return StartName(i) + "-icon"; }
             for (var i = 0; i < k_Hours.Length; i++) yield return HourName(i);
             for (var i = 0; i < k_DayCount; i++) { yield return DayName(i); yield return DayName(i) + "-sub"; yield return DayName(i) + "-closed"; yield return DayName(i) + "-icon"; }
@@ -216,6 +234,11 @@ namespace Smarak.AR
                     if (!m_BindErrorLogged) { m_BindErrorLogged = true; Debug.LogError($"VisitPlanner: PlannerForm.uxml has no '{name}'", this); }
                     return false; // nothing registered yet, so a retry can't double up handlers
                 }
+            if (!FormTypesOk(root, out var wrongType))
+            {
+                if (!m_BindErrorLogged) { m_BindErrorLogged = true; Debug.LogError($"VisitPlanner: PlannerForm.uxml '{wrongType}' has the wrong element type", this); }
+                return false;
+            }
 
             PopulateForm(root);
             var starts = data != null ? data.starts : Array.Empty<PlannerData.Start>();
@@ -318,7 +341,7 @@ namespace Smarak.AR
                 return null;
             var names = new List<string>();
             foreach (var p in data.places)
-                if (p.closedOn != null && Array.IndexOf(p.closedOn, day.ToString()) >= 0)
+                if (PlannerData.IsClosed(p, day)) // same rule as the route (case-insensitive)
                     names.Add(p.name);
             return names.Count == 0 ? null : names.Count == 1 ? $"{names[0]} closed" : $"{names.Count} sights closed";
         }
@@ -332,7 +355,12 @@ namespace Smarak.AR
         }
 
         /// <summary>Plan My Visit (Home): the form page.</summary>
-        public void OpenForm() => ShowPage(Page.Form);
+        public void OpenForm()
+        {
+            // Never leave Home for a form that can't draw (no UIDocument, bad UXML): Home would hide with nothing on top.
+            if (formBound || BindForm())
+                ShowPage(Page.Form);
+        }
 
         public void ShowPage(Page page)
         {
