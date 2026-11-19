@@ -88,7 +88,7 @@ namespace Smarak.AR
             m_Target = 0f;
             m_ArPending = true;
             // Home's screens stay pickable while they fade (no taps reach a half-hidden HUD or the table); a second
-            // Explore tap returns above. AR itself comes on in FinishAR, after the fade.
+            // Explore tap does nothing (the early return above). AR itself comes on in FinishAR, after the fade.
         }
 
         /// <summary>

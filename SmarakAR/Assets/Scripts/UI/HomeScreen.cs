@@ -15,7 +15,7 @@ namespace Smarak.AR
     /// </summary>
     /// <remarks>Built and wired by Smarak > Build App (AppBuilder calls UiToolkitBuilder).</remarks>
     [RequireComponent(typeof(UIDocument))]
-    [DefaultExecutionOrder(200)] // after AppFlow (100): this frame's alpha, so no ghost frame of Home over the HUD
+    [DefaultExecutionOrder(200)] // kept from before; LateUpdate already runs after AppFlow's fade step, so no ghost frame of Home over the HUD
     public class HomeScreen : MonoBehaviour
     {
         public const string k_Screen = "home-screen", k_Fact = "home-fact", k_Plan = "plan-button",

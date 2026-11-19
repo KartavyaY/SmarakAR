@@ -495,7 +495,8 @@ namespace Smarak.AR
 
         void MakeRoute()
         {
-            if (m_Parsed == null)
+            // Never leave the form for a route page that can't draw: Home stays hidden, so only the camera would show.
+            if (m_Parsed == null || !(routeBound || BindRoute()))
                 return;
             var now = DateTime.Now;
             var date = now.Date.AddDays(m_Day);
