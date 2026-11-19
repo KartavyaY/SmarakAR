@@ -29,6 +29,10 @@ namespace Smarak.Editor
     /// Saturday route (top, one stop open, scrolled to the end), a Friday and an empty route. FAILS if the header items
     /// overlap, "View in AR" covers the time, the footnote can't be scrolled into view, a card doesn't catch its own taps,
     /// a label doesn't fit, or a target is under 44 pt. Never taps Directions, map pins or View in AR (they leave the app).
+    /// Guide's tips (Phase 6): the real VisitPlanner through BindTips / open from the route / offline, loading, AI and an
+    /// over-long reply / Back and the CTA / a reply set while unbound then rebind, with shots of each state. FAILS if a
+    /// state shows the wrong tag or card count, the tag runs past two lines, the list runs under the CTA, the CTA into the
+    /// home bar, the end of an over-long reply can't be scrolled into view, a card doesn't catch taps, or a target < 44 pt.
     /// Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
@@ -105,6 +109,7 @@ namespace Smarak.Editor
             ok &= RenderCard(root, rt, dir, panelBox.height, content, log);
             ok &= FormChecks(root, rt, dir, panelBox.height, log);
             ok &= RouteChecks(root, rt, dir, panelBox.height, log);
+            ok &= TipsChecks(root, rt, dir, panelBox.height, log);
             return ok;
         }
 
@@ -684,9 +689,11 @@ namespace Smarak.Editor
                 Click(open0);
                 Expect(planner.openStop == -1 && !Displayed(Smarak.AR.VisitPlanner.RouteStopName(0) + "-details"), "second tap did not close stop 0");
                 Click(Smarak.AR.VisitPlanner.k_TipsOpen);
-                Expect(screen.style.display == DisplayStyle.None, "route still shown with the Guide's tips open (they draw under it)");
+                Expect(screen.style.display == DisplayStyle.None && root.Q(Smarak.AR.VisitPlanner.k_TipsScreen).style.display == DisplayStyle.Flex,
+                    "Guide's tips did not replace the route");
                 planner.OpenTips(false);
-                Expect(screen.style.display == DisplayStyle.Flex, "route not back after closing the tips");
+                Expect(screen.style.display == DisplayStyle.Flex && root.Q(Smarak.AR.VisitPlanner.k_TipsScreen).style.display == DisplayStyle.None,
+                    "route not back after closing the tips");
                 Click(Smarak.AR.VisitPlanner.k_RouteBack);
                 Expect(planner.page == Smarak.AR.VisitPlanner.Page.Form && screen.style.display == DisplayStyle.None && form.style.display == DisplayStyle.Flex,
                     "Back did not return to the form");
@@ -799,9 +806,187 @@ namespace Smarak.Editor
 
             Call("UnbindRoute");
             Call("UnbindForm");
+            Call("UnbindTips");
             planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
             root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.Flex;
             log.AppendLine(ok ? "route page smoke + layout OK (wired to the scene's UIDocument)" : "route page FAILED");
+            return ok;
+        }
+
+        // ---- Guide's tips (Phase 6) ---------------------------------------------------------------------------
+
+        const string k_SampleAiTips =
+            "- Traffic between Agra Fort and the Taj Mahal can be heavy around late morning, so keep an auto-rickshaw waiting rather than looking for a new one.\n" +
+            "- Wear slip-on shoes: you will take them off at the Taj Mahal, Itimad-ud-Daulah and Akbar's Tomb.\n" +
+            "- Mehtab Bagh at 2:30 PM gives you the Taj from across the Yamuna with the sun behind you, so save some phone battery for photos.\n" +
+            "- Akbar's Tomb is a long drive north, so agree the waiting time with your driver before you go in.";
+        const string k_OverlongTip = "This tip is far longer than the seventy words the prompt allows for all three, so it checks that the page " +
+            "scrolls instead of running under the Back to route button. Gemini can ignore a word limit, so the page must cope with whatever " +
+            "comes back. The rest is padding about the river, the garden, the marble, the inlay, the dome, the minarets and the gateway.";
+
+        static bool TipsChecks(VisualElement root, RenderTexture rt, string dir, float panelHeight, System.Text.StringBuilder log)
+        {
+            var planner = Object.FindAnyObjectByType<Smarak.AR.VisitPlanner>(FindObjectsInactive.Include);
+            if (planner == null || planner.data == null) { log.AppendLine("FAIL: no VisitPlanner / planner data in the scene"); return false; }
+            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
+            bool Call(string m) => (typeof(Smarak.AR.VisitPlanner).GetMethod(m, inst).Invoke(planner, null) as bool?) ?? true;
+            var clickedField = typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic);
+            System.Delegate Handlers(string n) => clickedField?.GetValue(root.Q<Button>(n).clickable) as System.Delegate;
+            void Click(string n) => (Handlers(n) as System.Action)?.Invoke();
+            var ok = true;
+            void Expect(bool cond, string what) { if (!cond) { log.AppendLine("FAIL: tips smoke: " + what); ok = false; } }
+            string Text(string n) => root.Q<Label>(n).text;
+            bool Displayed(string n) => root.Q(n).style.display != DisplayStyle.None;
+            int CardsShown() => Enumerable.Range(0, Smarak.AR.VisitPlanner.k_TipCards).Count(i => Displayed(Smarak.AR.VisitPlanner.TipCardName(i)));
+            var tips = root.Q(Smarak.AR.VisitPlanner.k_TipsScreen);
+            var route = root.Q(Smarak.AR.VisitPlanner.k_RouteScreen);
+            var scroll = root.Q<ScrollView>(Smarak.AR.VisitPlanner.k_TipsScroll);
+            if (clickedField == null) { log.AppendLine("FAIL: Clickable.clicked not found: tips taps can't be checked"); return false; }
+
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.None;
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
+            Call("BindForm");
+            Call("BindRoute");
+            Expect(Call("BindTips"), "BindTips returned false (m_Ui unset or no tips-screen)");
+            if (!ok) return false;
+            Expect(tips.style.display == DisplayStyle.None, "tips shown on the Main page");
+
+            // TipLines: bullets stripped, blanks dropped, capped at the card count.
+            var parsed = Smarak.AR.VisitPlanner.TipLines("- a\n\n-b\n- c\n- d");
+            Expect(parsed.Count == Smarak.AR.VisitPlanner.k_TipCards && parsed[0] == "a" && parsed[1] == "b", $"TipLines gave [{string.Join("|", parsed)}]");
+
+            // 8 h Saturday from Agra Cantt, made for a family visit (the longest AI tag).
+            planner.SetVisitor(1);
+            var demoDay = k_DemoDay;
+            var startName = System.Array.Find(planner.data.starts, x => x.id == "agra_cantt").name;
+            var r8 = Smarak.AR.RoutePlanner.Plan(planner.data, "agra_cantt", 480, demoDay.DayOfWeek);
+            planner.Show(r8, startName, 8, demoDay);
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Route);
+            Expect(!planner.tipsOpen && tips.style.display == DisplayStyle.None, "tips open on a new route");
+            Click(Smarak.AR.VisitPlanner.k_TipsOpen);
+            Expect(planner.tipsOpen && tips.style.display == DisplayStyle.Flex && route.style.display == DisplayStyle.None, "Guide's tips button did not open the tips page over the route");
+            Expect(Text(Smarak.AR.VisitPlanner.k_TipsSub).Contains("8-hour route from " + startName), $"subtitle '{Text(Smarak.AR.VisitPlanner.k_TipsSub)}'");
+
+            // Offline (edit mode never calls Gemini).
+            var offline = r8.stops.Count(st => !string.IsNullOrWhiteSpace(st.place.tip));
+            Expect(planner.tipsState == Smarak.AR.VisitPlanner.TipsState.Offline && Text(Smarak.AR.VisitPlanner.k_TipsTag) == Smarak.AR.VisitPlanner.k_TipsOfflineTag,
+                $"offline tag '{Text(Smarak.AR.VisitPlanner.k_TipsTag)}'");
+            Expect(CardsShown() == Mathf.Min(offline, Smarak.AR.VisitPlanner.k_TipCards) && CardsShown() > 0, $"{CardsShown()} offline cards for {offline} stop tips");
+            Expect(!Displayed(Smarak.AR.VisitPlanner.k_TipsNote), "AI note shown on offline tips");
+            Pump(root, log);
+            Shot(rt, dir, "uitk_tips_offline", log);
+            ok &= CheckTips(root, panelHeight, "offline", log);
+            ok &= LogTargets(root, log);
+
+            // Loading: one card, no "Tip 1".
+            planner.SetTips(Smarak.AR.VisitPlanner.TipsState.Loading);
+            Expect(CardsShown() == 1 && !Displayed(Smarak.AR.VisitPlanner.TipCardName(0) + "-num") && Text(Smarak.AR.VisitPlanner.k_TipsTag) == Smarak.AR.VisitPlanner.k_TipsLoadingTag,
+                "loading state");
+            Pump(root, log);
+            Shot(rt, dir, "uitk_tips_loading", log);
+            ok &= CheckTips(root, panelHeight, "loading", log);
+
+            // AI: 4 lines in, 3 cards out; tag names the visitor type; note shown.
+            planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, k_SampleAiTips);
+            Expect(CardsShown() == Smarak.AR.VisitPlanner.k_TipCards && Text(Smarak.AR.VisitPlanner.TipCardName(0) + "-text").StartsWith("Traffic between"),
+                $"AI cards: {CardsShown()}, first '{Text(Smarak.AR.VisitPlanner.TipCardName(0) + "-text")}'");
+            Expect(Text(Smarak.AR.VisitPlanner.k_TipsTag) == Smarak.AR.VisitPlanner.LongestAiTag(), $"AI tag '{Text(Smarak.AR.VisitPlanner.k_TipsTag)}' (expect the family-visit tag)");
+            Expect(Displayed(Smarak.AR.VisitPlanner.k_TipsNote), "AI note hidden on AI tips");
+            Pump(root, log);
+            Shot(rt, dir, "uitk_tips_ai", log);
+            ok &= CheckTips(root, panelHeight, "ai", log);
+            ok &= LogTargets(root, log);
+
+            // An empty AI reply falls back to the offline tips.
+            planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, "  ");
+            Expect(planner.tipsState == Smarak.AR.VisitPlanner.TipsState.Offline, "empty AI reply did not fall back to offline");
+
+            // Over-long reply: the page scrolls, the note reaches the viewport above the CTA.
+            planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, $"- {k_OverlongTip}\n- {k_OverlongTip}\n- {k_OverlongTip}");
+            Pump(root, log);
+            Shot(rt, dir, "uitk_tips_overlong", log);
+            ok &= CheckTips(root, panelHeight, "overlong", log);
+            scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, scroll.contentContainer.layout.height - scroll.contentViewport.layout.height));
+            Pump(root, log);
+            var view = scroll.contentViewport.worldBound;
+            var note = root.Q(Smarak.AR.VisitPlanner.k_TipsNote).worldBound;
+            log.AppendLine($"tips (overlong, scrolled {scroll.scrollOffset.y:0} pt): note {note.yMin:0}-{note.yMax:0}, viewport {view.yMin:0}-{view.yMax:0}");
+            Expect(scroll.scrollOffset.y > 1f, "over-long reply did not make the page scroll");
+            Expect(note.yMax <= view.yMax + 0.5f && note.yMin >= view.yMin - 0.5f && note.height > 1f, "end of an over-long reply can't be scrolled into view");
+            Shot(rt, dir, "uitk_tips_overlong_end", log);
+
+            // Picking: a card's text belongs to the tips screen; the CTA catches its own taps.
+            scroll.scrollOffset = Vector2.zero;
+            Pump(root, log);
+            foreach (var (target, at) in new[] { (Smarak.AR.VisitPlanner.k_TipsScreen, root.Q(Smarak.AR.VisitPlanner.TipCardName(0) + "-text").worldBound.center),
+                         (Smarak.AR.VisitPlanner.k_TipsDone, root.Q(Smarak.AR.VisitPlanner.k_TipsDone).worldBound.center),
+                         (Smarak.AR.VisitPlanner.k_TipsBack, root.Q(Smarak.AR.VisitPlanner.k_TipsBack).worldBound.center) })
+            {
+                var hit = root.panel.Pick(at);
+                var under = hit;
+                while (under != null && under.name != target) under = under.parent;
+                Expect(under != null, $"'{target}' does not catch taps at ({at.x:0},{at.y:0}) (picked '{hit?.name}')");
+            }
+
+            // Back and the CTA both return to the route; reopening starts at the top.
+            Click(Smarak.AR.VisitPlanner.k_TipsBack);
+            Expect(!planner.tipsOpen && tips.style.display == DisplayStyle.None && route.style.display == DisplayStyle.Flex, "tips Back did not return to the route");
+            scroll.scrollOffset = new Vector2(0f, 120f);
+            Click(Smarak.AR.VisitPlanner.k_TipsOpen);
+            Expect(scroll.scrollOffset.y < 0.5f, "reopened tips did not start at the top");
+            Click(Smarak.AR.VisitPlanner.k_TipsDone);
+            Expect(!planner.tipsOpen && tips.style.display == DisplayStyle.None && route.style.display == DisplayStyle.Flex, "Back to route did not return to the route");
+
+            // Home -> AR -> Home with the tips open: a Gemini reply lands while unbound, rebind draws it, one handler per button.
+            Click(Smarak.AR.VisitPlanner.k_TipsOpen);
+            Call("UnbindTips");
+            Call("UnbindRoute");
+            Expect(tips.style.display == DisplayStyle.None, "tips still shown after UnbindTips");
+            planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, k_SampleAiTips);
+            Call("BindRoute");
+            Call("BindTips");
+            Expect(tips.style.display == DisplayStyle.Flex && route.style.display == DisplayStyle.None, "tips not shown on rebind while open");
+            Expect(Text(Smarak.AR.VisitPlanner.TipCardName(0) + "-text").StartsWith("Traffic between") && Text(Smarak.AR.VisitPlanner.k_TipsTag) == Smarak.AR.VisitPlanner.LongestAiTag(),
+                "reply set while unbound not drawn on rebind");
+            foreach (var n in new[] { Smarak.AR.VisitPlanner.k_TipsBack, Smarak.AR.VisitPlanner.k_TipsDone, Smarak.AR.VisitPlanner.k_TipsOpen })
+            {
+                var count = Handlers(n)?.GetInvocationList().Length ?? 0;
+                Expect(count == 1, $"'{n}' has {count} click handlers after rebind");
+            }
+
+            // A new route closes the tips and starts offline again.
+            planner.Show(r8, startName, 8, demoDay);
+            Expect(!planner.tipsOpen && planner.tipsState == Smarak.AR.VisitPlanner.TipsState.Offline && route.style.display == DisplayStyle.Flex, "new route kept the old tips open");
+
+            planner.SetVisitor(0);
+            Call("UnbindTips");
+            Call("UnbindRoute");
+            Call("UnbindForm");
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.Flex;
+            log.AppendLine(ok ? "tips page smoke + layout OK (wired to the scene's UIDocument)" : "tips page FAILED");
+            return ok;
+        }
+
+        /// <summary>Bar items apart, tag at most two lines, list above the CTA, CTA above the home bar, CTA label fits.</summary>
+        static bool CheckTips(VisualElement root, float panelHeight, string tag, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            var back = root.Q(Smarak.AR.VisitPlanner.k_TipsBack).worldBound;
+            var badge = root.Q(className: "tips-badge").worldBound;
+            var tagEl = root.Q<Label>(Smarak.AR.VisitPlanner.k_TipsTag);
+            var view = root.Q<ScrollView>(Smarak.AR.VisitPlanner.k_TipsScroll).worldBound;
+            var cta = root.Q(Smarak.AR.VisitPlanner.k_TipsDone).worldBound;
+            var bottomRoom = panelHeight - k_SafeBottomPt - cta.yMax;
+            log.AppendLine($"tips ({tag}): back ends {back.xMax:0} | badge {badge.xMin:0}-{badge.xMax:0}, tag {tagEl.worldBound.height:0} pt high, " +
+                           $"list {view.yMin:0}-{view.yMax:0}, CTA {cta.yMin:0}-{cta.yMax:0} ({bottomRoom:0} pt above the home bar)");
+            if (badge.xMin < back.xMax + 4f || badge.xMax > 393.5f - 20f) { log.AppendLine($"FAIL: tips ({tag}) badge overlaps Back or the margin"); ok = false; }
+            if (tagEl.worldBound.height > 40f) { log.AppendLine($"FAIL: tips ({tag}) tag runs past two lines: '{tagEl.text}'"); ok = false; }
+            if (tagEl.worldBound.xMax > 393.5f - 20f + 0.5f) { log.AppendLine($"FAIL: tips ({tag}) tag runs past the margin"); ok = false; }
+            if (view.yMax > cta.yMin + 0.5f) { log.AppendLine($"FAIL: tips ({tag}) list runs under the CTA"); ok = false; }
+            if (bottomRoom < -0.5f) { log.AppendLine($"FAIL: tips ({tag}) Back to route runs into the home bar"); ok = false; }
+            ok &= ButtonFits(root.Q<Button>(Smarak.AR.VisitPlanner.k_TipsDone), "tips " + tag, log);
             return ok;
         }
 

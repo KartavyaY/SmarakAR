@@ -138,7 +138,399 @@ MonoBehaviour:
     m_Height: 1023
   m_FontFeatureTable:
     m_MultipleSubstitutionRecords: []
-    m_LigatureSubstitutionRecords: []
+    m_LigatureSubstitutionRecords:
+    - m_ComponentGlyphIDs: 02000000560a0000cc060000u
+      m_LigatureGlyphID: 23
+    - m_ComponentGlyphIDs: 02000000560a0000cd060000u
+      m_LigatureGlyphID: 24
+    - m_ComponentGlyphIDs: 02000000560a00005a0a0000u
+      m_LigatureGlyphID: 25
+    - m_ComponentGlyphIDs: 02000000560a0000d0060000u
+      m_LigatureGlyphID: 26
+    - m_ComponentGlyphIDs: 02000000580a0000cc060000u
+      m_LigatureGlyphID: 28
+    - m_ComponentGlyphIDs: 02000000580a0000cd060000u
+      m_LigatureGlyphID: 29
+    - m_ComponentGlyphIDs: 02000000580a00005a0a0000u
+      m_LigatureGlyphID: 30
+    - m_ComponentGlyphIDs: 02000000540a0000cf060000u
+      m_LigatureGlyphID: 15
+    - m_ComponentGlyphIDs: 02000000550a0000cf060000u
+      m_LigatureGlyphID: 16
+    - m_ComponentGlyphIDs: 02000000cd060000u
+      m_LigatureGlyphID: 5
+    - m_ComponentGlyphIDs: 02000000cc060000u
+      m_LigatureGlyphID: 6
+    - m_ComponentGlyphIDs: 02000000560a0000u
+      m_LigatureGlyphID: 7
+    - m_ComponentGlyphIDs: 02000000d0060000u
+      m_LigatureGlyphID: 4
+    - m_ComponentGlyphIDs: 02000000540a0000u
+      m_LigatureGlyphID: 3
+    - m_ComponentGlyphIDs: 02000000590a0000u
+      m_LigatureGlyphID: 8
+    - m_ComponentGlyphIDs: 02000000e50a0000u
+      m_LigatureGlyphID: 9
+    - m_ComponentGlyphIDs: 02000000cf060000u
+      m_LigatureGlyphID: 11
+    - m_ComponentGlyphIDs: 02000000580a0000u
+      m_LigatureGlyphID: 12
+    - m_ComponentGlyphIDs: 020000005f0a0000u
+      m_LigatureGlyphID: 13
+    - m_ComponentGlyphIDs: 02000000d1060000u
+      m_LigatureGlyphID: 21
+    - m_ComponentGlyphIDs: 020000005a0a0000u
+      m_LigatureGlyphID: 22
+    - m_ComponentGlyphIDs: 02000000570a0000u
+      m_LigatureGlyphID: 14
+    - m_ComponentGlyphIDs: 02000000ce060000u
+      m_LigatureGlyphID: 17
+    - m_ComponentGlyphIDs: 02000000c10a0000u
+      m_LigatureGlyphID: 18
+    - m_ComponentGlyphIDs: 02000000550a0000u
+      m_LigatureGlyphID: 19
+    - m_ComponentGlyphIDs: 02000000da0a0000u
+      m_LigatureGlyphID: 20
+    - m_ComponentGlyphIDs: 0200000050070000u
+      m_LigatureGlyphID: 1934
+    - m_ComponentGlyphIDs: 020000004f070000u
+      m_LigatureGlyphID: 1873
+    - m_ComponentGlyphIDs: 67030000cc060000u
+      m_LigatureGlyphID: 874
+    - m_ComponentGlyphIDs: 67030000560a0000u
+      m_LigatureGlyphID: 875
+    - m_ComponentGlyphIDs: 670300005e0a0000u
+      m_LigatureGlyphID: 876
+    - m_ComponentGlyphIDs: 67030000cb060000u
+      m_LigatureGlyphID: 878
+    - m_ComponentGlyphIDs: 67030000570a0000u
+      m_LigatureGlyphID: 877
+    - m_ComponentGlyphIDs: 67030000550a0000u
+      m_LigatureGlyphID: 879
+    - m_ComponentGlyphIDs: 67030000d1060000u
+      m_LigatureGlyphID: 880
+    - m_ComponentGlyphIDs: 67030000e20a0000u
+      m_LigatureGlyphID: 882
+    - m_ComponentGlyphIDs: d7020000cb060000u
+      m_LigatureGlyphID: 729
+    - m_ComponentGlyphIDs: d7020000570a0000u
+      m_LigatureGlyphID: 730
+    - m_ComponentGlyphIDs: d7020000cc060000u
+      m_LigatureGlyphID: 731
+    - m_ComponentGlyphIDs: d7020000d1060000u
+      m_LigatureGlyphID: 732
+    - m_ComponentGlyphIDs: d7020000d50a0000u
+      m_LigatureGlyphID: 733
+    - m_ComponentGlyphIDs: b10200005f0a0000u
+      m_LigatureGlyphID: 704
+    - m_ComponentGlyphIDs: b1020000d1060000u
+      m_LigatureGlyphID: 709
+    - m_ComponentGlyphIDs: b1020000dd0a0000u
+      m_LigatureGlyphID: 695
+    - m_ComponentGlyphIDs: 05030000d0060000u
+      m_LigatureGlyphID: 774
+    - m_ComponentGlyphIDs: 05030000cc060000u
+      m_LigatureGlyphID: 780
+    - m_ComponentGlyphIDs: 05030000cb060000u
+      m_LigatureGlyphID: 781
+    - m_ComponentGlyphIDs: 05030000570a0000u
+      m_LigatureGlyphID: 782
+    - m_ComponentGlyphIDs: 05030000cd060000u
+      m_LigatureGlyphID: 783
+    - m_ComponentGlyphIDs: 05030000550a0000u
+      m_LigatureGlyphID: 784
+    - m_ComponentGlyphIDs: 05030000d1060000u
+      m_LigatureGlyphID: 785
+    - m_ComponentGlyphIDs: 05030000d50a0000u
+      m_LigatureGlyphID: 786
+    - m_ComponentGlyphIDs: 05030000c70a0000u
+      m_LigatureGlyphID: 787
+    - m_ComponentGlyphIDs: 92020000560a0000u
+      m_LigatureGlyphID: 661
+    - m_ComponentGlyphIDs: 92020000580a0000u
+      m_LigatureGlyphID: 662
+    - m_ComponentGlyphIDs: 92020000550a0000u
+      m_LigatureGlyphID: 663
+    - m_ComponentGlyphIDs: 92020000570a0000u
+      m_LigatureGlyphID: 665
+    - m_ComponentGlyphIDs: 92020000cc060000u
+      m_LigatureGlyphID: 666
+    - m_ComponentGlyphIDs: 92020000cf060000u
+      m_LigatureGlyphID: 667
+    - m_ComponentGlyphIDs: 8d000000560a0000u
+      m_LigatureGlyphID: 144
+    - m_ComponentGlyphIDs: 8d000000580a0000u
+      m_LigatureGlyphID: 145
+    - m_ComponentGlyphIDs: 8d000000550a0000u
+      m_LigatureGlyphID: 146
+    - m_ComponentGlyphIDs: 8d000000cb060000u
+      m_LigatureGlyphID: 147
+    - m_ComponentGlyphIDs: 8d000000570a0000u
+      m_LigatureGlyphID: 148
+    - m_ComponentGlyphIDs: 8d000000cc060000u
+      m_LigatureGlyphID: 149
+    - m_ComponentGlyphIDs: 8d000000cf060000u
+      m_LigatureGlyphID: 150
+    - m_ComponentGlyphIDs: 8d00000050070000u
+      m_LigatureGlyphID: 1940
+    - m_ComponentGlyphIDs: 8d0000004f070000u
+      m_LigatureGlyphID: 1879
+    - m_ComponentGlyphIDs: 66020000cd060000u
+      m_LigatureGlyphID: 617
+    - m_ComponentGlyphIDs: 66020000cc060000u
+      m_LigatureGlyphID: 618
+    - m_ComponentGlyphIDs: 66020000560a0000u
+      m_LigatureGlyphID: 619
+    - m_ComponentGlyphIDs: 66020000540a0000u
+      m_LigatureGlyphID: 615
+    - m_ComponentGlyphIDs: 66020000cf060000u
+      m_LigatureGlyphID: 620
+    - m_ComponentGlyphIDs: 66020000580a0000u
+      m_LigatureGlyphID: 621
+    - m_ComponentGlyphIDs: 66020000550a0000u
+      m_LigatureGlyphID: 622
+    - m_ComponentGlyphIDs: 660200005f0a0000u
+      m_LigatureGlyphID: 623
+    - m_ComponentGlyphIDs: 66020000570a0000u
+      m_LigatureGlyphID: 624
+    - m_ComponentGlyphIDs: 66020000d1060000u
+      m_LigatureGlyphID: 633
+    - m_ComponentGlyphIDs: 660200005a0a0000u
+      m_LigatureGlyphID: 634
+    - m_ComponentGlyphIDs: 66020000d0060000u
+      m_LigatureGlyphID: 635
+    - m_ComponentGlyphIDs: 66020000ce060000u
+      m_LigatureGlyphID: 625
+    - m_ComponentGlyphIDs: 66020000c10a0000u
+      m_LigatureGlyphID: 626
+    - m_ComponentGlyphIDs: 660200005e0a0000u
+      m_LigatureGlyphID: 627
+    - m_ComponentGlyphIDs: 66020000c70a0000u
+      m_LigatureGlyphID: 630
+    - m_ComponentGlyphIDs: 66020000dd0a0000u
+      m_LigatureGlyphID: 631
+    - m_ComponentGlyphIDs: fe020000cc060000u
+      m_LigatureGlyphID: 770
+    - m_ComponentGlyphIDs: fe020000550a0000u
+      m_LigatureGlyphID: 771
+    - m_ComponentGlyphIDs: fe020000d1060000u
+      m_LigatureGlyphID: 772
+    - m_ComponentGlyphIDs: cb010000560a0000u
+      m_LigatureGlyphID: 460
+    - m_ComponentGlyphIDs: cb010000cd060000u
+      m_LigatureGlyphID: 461
+    - m_ComponentGlyphIDs: cb010000cc060000u
+      m_LigatureGlyphID: 462
+    - m_ComponentGlyphIDs: cb010000540a0000u
+      m_LigatureGlyphID: 463
+    - m_ComponentGlyphIDs: cb010000550a0000u
+      m_LigatureGlyphID: 464
+    - m_ComponentGlyphIDs: cb010000d1060000u
+      m_LigatureGlyphID: 465
+    - m_ComponentGlyphIDs: cb01000050070000u
+      m_LigatureGlyphID: 1957
+    - m_ComponentGlyphIDs: cb0100004f070000u
+      m_LigatureGlyphID: 1895
+    - m_ComponentGlyphIDs: 54030000cc060000u
+      m_LigatureGlyphID: 860
+    - m_ComponentGlyphIDs: 54030000cb060000u
+      m_LigatureGlyphID: 861
+    - m_ComponentGlyphIDs: 54030000570a0000u
+      m_LigatureGlyphID: 862
+    - m_ComponentGlyphIDs: 54030000ce060000u
+      m_LigatureGlyphID: 863
+    - m_ComponentGlyphIDs: 54030000c10a0000u
+      m_LigatureGlyphID: 864
+    - m_ComponentGlyphIDs: 54030000550a0000u
+      m_LigatureGlyphID: 865
+    - m_ComponentGlyphIDs: 54030000d1060000u
+      m_LigatureGlyphID: 866
+    - m_ComponentGlyphIDs: 54030000d50a0000u
+      m_LigatureGlyphID: 868
+    - m_ComponentGlyphIDs: 78030000570a0000u
+      m_LigatureGlyphID: 896
+    - m_ComponentGlyphIDs: 78030000cb060000u
+      m_LigatureGlyphID: 897
+    - m_ComponentGlyphIDs: 780300005e0a0000u
+      m_LigatureGlyphID: 895
+    - m_ComponentGlyphIDs: 78030000550a0000u
+      m_LigatureGlyphID: 898
+    - m_ComponentGlyphIDs: 78030000d1060000u
+      m_LigatureGlyphID: 899
+    - m_ComponentGlyphIDs: 78030000d50a0000u
+      m_LigatureGlyphID: 900
+    - m_ComponentGlyphIDs: 78030000c70a0000u
+      m_LigatureGlyphID: 901
+    - m_ComponentGlyphIDs: 78030000540a0000u
+      m_LigatureGlyphID: 902
+    - m_ComponentGlyphIDs: 42020000550a0000u
+      m_LigatureGlyphID: 582
+    - m_ComponentGlyphIDs: 42020000d1060000u
+      m_LigatureGlyphID: 583
+    - m_ComponentGlyphIDs: 42020000d50a0000u
+      m_LigatureGlyphID: 584
+    - m_ComponentGlyphIDs: e4030000cc060000u
+      m_LigatureGlyphID: 1000
+    - m_ComponentGlyphIDs: e40300005f0a0000u
+      m_LigatureGlyphID: 1018
+    - m_ComponentGlyphIDs: e4030000540a0000u
+      m_LigatureGlyphID: 997
+    - m_ComponentGlyphIDs: e4030000560a0000u
+      m_LigatureGlyphID: 1001
+    - m_ComponentGlyphIDs: e4030000cd060000u
+      m_LigatureGlyphID: 1005
+    - m_ComponentGlyphIDs: e4030000d1060000u
+      m_LigatureGlyphID: 1006
+    - m_ComponentGlyphIDs: e40300005a0a0000u
+      m_LigatureGlyphID: 1007
+    - m_ComponentGlyphIDs: e4030000d0060000u
+      m_LigatureGlyphID: 1008
+    - m_ComponentGlyphIDs: e4030000cf060000u
+      m_LigatureGlyphID: 1002
+    - m_ComponentGlyphIDs: e4030000550a0000u
+      m_LigatureGlyphID: 1003
+    - m_ComponentGlyphIDs: e4030000590a0000u
+      m_LigatureGlyphID: 1004
+    - m_ComponentGlyphIDs: c5000000540a0000cc060000u
+      m_LigatureGlyphID: 200
+    - m_ComponentGlyphIDs: c5000000cd060000u
+      m_LigatureGlyphID: 203
+    - m_ComponentGlyphIDs: c5000000cc060000u
+      m_LigatureGlyphID: 204
+    - m_ComponentGlyphIDs: c5000000560a0000u
+      m_LigatureGlyphID: 205
+    - m_ComponentGlyphIDs: c5000000540a0000u
+      m_LigatureGlyphID: 199
+    - m_ComponentGlyphIDs: c5000000d0060000u
+      m_LigatureGlyphID: 206
+    - m_ComponentGlyphIDs: c5000000cf060000u
+      m_LigatureGlyphID: 207
+    - m_ComponentGlyphIDs: c5000000580a0000u
+      m_LigatureGlyphID: 208
+    - m_ComponentGlyphIDs: c50000005f0a0000u
+      m_LigatureGlyphID: 209
+    - m_ComponentGlyphIDs: c5000000550a0000u
+      m_LigatureGlyphID: 210
+    - m_ComponentGlyphIDs: c50000005a0a0000u
+      m_LigatureGlyphID: 214
+    - m_ComponentGlyphIDs: c5000000d1060000u
+      m_LigatureGlyphID: 215
+    - m_ComponentGlyphIDs: c5000000570a0000u
+      m_LigatureGlyphID: 211
+    - m_ComponentGlyphIDs: c5000000ce060000u
+      m_LigatureGlyphID: 212
+    - m_ComponentGlyphIDs: c5000000c10a0000u
+      m_LigatureGlyphID: 213
+    - m_ComponentGlyphIDs: c5000000dd0a0000u
+      m_LigatureGlyphID: 202
+    - m_ComponentGlyphIDs: c500000050070000u
+      m_LigatureGlyphID: 1943
+    - m_ComponentGlyphIDs: c50000004f070000u
+      m_LigatureGlyphID: 1881
+    - m_ComponentGlyphIDs: 87020000550a0000u
+      m_LigatureGlyphID: 656
+    - m_ComponentGlyphIDs: 16030000cd060000u
+      m_LigatureGlyphID: 795
+    - m_ComponentGlyphIDs: 16030000cc060000u
+      m_LigatureGlyphID: 796
+    - m_ComponentGlyphIDs: 16030000560a0000u
+      m_LigatureGlyphID: 797
+    - m_ComponentGlyphIDs: 16030000d0060000u
+      m_LigatureGlyphID: 792
+    - m_ComponentGlyphIDs: 16030000540a0000u
+      m_LigatureGlyphID: 791
+    - m_ComponentGlyphIDs: 16030000cf060000u
+      m_LigatureGlyphID: 798
+    - m_ComponentGlyphIDs: 16030000580a0000u
+      m_LigatureGlyphID: 799
+    - m_ComponentGlyphIDs: 16030000bd0a0000u
+      m_LigatureGlyphID: 800
+    - m_ComponentGlyphIDs: 16030000620a0000u
+      m_LigatureGlyphID: 793
+    - m_ComponentGlyphIDs: 16030000d1060000u
+      m_LigatureGlyphID: 814
+    - m_ComponentGlyphIDs: 160300005a0a0000u
+      m_LigatureGlyphID: 815
+    - m_ComponentGlyphIDs: 16030000570a0000u
+      m_LigatureGlyphID: 801
+    - m_ComponentGlyphIDs: 160300005f0a0000u
+      m_LigatureGlyphID: 802
+    - m_ComponentGlyphIDs: 16030000ce060000u
+      m_LigatureGlyphID: 804
+    - m_ComponentGlyphIDs: 16030000c10a0000u
+      m_LigatureGlyphID: 805
+    - m_ComponentGlyphIDs: 16030000b60a0000u
+      m_LigatureGlyphID: 806
+    - m_ComponentGlyphIDs: 16030000550a0000u
+      m_LigatureGlyphID: 808
+    - m_ComponentGlyphIDs: 16030000b80a0000u
+      m_LigatureGlyphID: 809
+    - m_ComponentGlyphIDs: 16030000ba0a0000u
+      m_LigatureGlyphID: 810
+    - m_ComponentGlyphIDs: 16030000e70a0000u
+      m_LigatureGlyphID: 811
+    - m_ComponentGlyphIDs: fb010000cd060000u
+      m_LigatureGlyphID: 528
+    - m_ComponentGlyphIDs: fb010000cc060000u
+      m_LigatureGlyphID: 508
+    - m_ComponentGlyphIDs: fb010000560a0000u
+      m_LigatureGlyphID: 516
+    - m_ComponentGlyphIDs: fb010000d0060000u
+      m_LigatureGlyphID: 538
+    - m_ComponentGlyphIDs: fb010000540a0000u
+      m_LigatureGlyphID: 523
+    - m_ComponentGlyphIDs: fb010000590a0000u
+      m_LigatureGlyphID: 534
+    - m_ComponentGlyphIDs: fb010000e40a0000u
+      m_LigatureGlyphID: 535
+    - m_ComponentGlyphIDs: fb010000cf060000u
+      m_LigatureGlyphID: 531
+    - m_ComponentGlyphIDs: fb010000580a0000u
+      m_LigatureGlyphID: 509
+    - m_ComponentGlyphIDs: fb0100005f0a0000u
+      m_LigatureGlyphID: 532
+    - m_ComponentGlyphIDs: fb010000d1060000u
+      m_LigatureGlyphID: 526
+    - m_ComponentGlyphIDs: fb0100005a0a0000u
+      m_LigatureGlyphID: 529
+    - m_ComponentGlyphIDs: fb010000130b0000u
+      m_LigatureGlyphID: 513
+    - m_ComponentGlyphIDs: fb010000570a0000u
+      m_LigatureGlyphID: 515
+    - m_ComponentGlyphIDs: fb010000b60a0000u
+      m_LigatureGlyphID: 524
+    - m_ComponentGlyphIDs: fb010000b80a0000u
+      m_LigatureGlyphID: 527
+    - m_ComponentGlyphIDs: fb010000ce060000u
+      m_LigatureGlyphID: 522
+    - m_ComponentGlyphIDs: fb010000c10a0000u
+      m_LigatureGlyphID: 530
+    - m_ComponentGlyphIDs: fb010000550a0000u
+      m_LigatureGlyphID: 525
+    - m_ComponentGlyphIDs: fb010000da0a0000u
+      m_LigatureGlyphID: 537
+    - m_ComponentGlyphIDs: e0020000570a0000u
+      m_LigatureGlyphID: 746
+    - m_ComponentGlyphIDs: e0020000cc060000u
+      m_LigatureGlyphID: 744
+    - m_ComponentGlyphIDs: e0020000cb060000u
+      m_LigatureGlyphID: 745
+    - m_ComponentGlyphIDs: e0020000550a0000u
+      m_LigatureGlyphID: 743
+    - m_ComponentGlyphIDs: e0020000620a0000u
+      m_LigatureGlyphID: 737
+    - m_ComponentGlyphIDs: e0020000d1060000u
+      m_LigatureGlyphID: 747
+    - m_ComponentGlyphIDs: e0020000d50a0000u
+      m_LigatureGlyphID: 749
+    - m_ComponentGlyphIDs: e0020000c70a0000u
+      m_LigatureGlyphID: 750
+    - m_ComponentGlyphIDs: e0020000e3050000u
+      m_LigatureGlyphID: 743
+    - m_ComponentGlyphIDs: d2030000d0060000u
+      m_LigatureGlyphID: 980
+    - m_ComponentGlyphIDs: d2030000d1060000u
+      m_LigatureGlyphID: 981
     m_GlyphPairAdjustmentRecords: []
     m_MarkToBaseAdjustmentRecords: []
     m_MarkToMarkAdjustmentRecords: []

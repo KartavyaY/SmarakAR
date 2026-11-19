@@ -1,0 +1,68 @@
+/* Guide's tips page (Stitch smarak_guide_s_tips_redesign). Sizes are points. All fills opaque (see Tokens.uss).
+   Bar and CTA are fixed; the head, cards and note scroll between them (Gemini can ignore the word limit). */
+
+/* ---- Top bar: back, centred "GUIDE'S TIPS" badge ---- */
+.tips-bar { padding: 8px 20px 8px 20px; flex-shrink: 0; }
+.tips-round-icon { font-size: 22px; color: var(--text-3); }
+.tips-bar-balance { width: 44px; height: 44px; } /* same width as the back button, so the badge sits centred */
+.tips-badge { height: 30px; padding: 0 14px; border-radius: 15px; }
+.tips-badge__label {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    color: var(--amber-text);
+}
+
+/* ---- Scrolling body ---- */
+.tips-scroll { flex-grow: 1; flex-shrink: 1; flex-basis: 0; } /* a long reply scrolls; it never squeezes the bar or the CTA */
+.tips-scroll #unity-content-container { padding: 4px 20px 24px 20px; }
+
+.tips-head { margin-top: 10px; }
+.tips-tag-row { align-items: flex-start; }
+.tips-tag__icon { font-size: 16px; margin-top: 0; }
+/* Sentence case, wraps: "Written by Gemini AI for a family visit" is the longest tag. */
+.tips-tag {
+    flex-shrink: 1;
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 13px;
+    letter-spacing: 0.2px;
+    color: var(--amber-text);
+    white-space: normal;
+}
+.tips-title-row { margin-top: 10px; align-items: flex-end; }
+.tips-title {
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 30px;
+    letter-spacing: -0.7px;
+    color: #FFFFFF;
+}
+.tips-title-dot { width: 7px; height: 7px; border-radius: 3.5px; margin: 0 0 8px 3px; background-color: var(--amber); }
+.tips-sub { margin-top: 6px; font-size: 13px; color: var(--muted); white-space: normal; }
+
+/* ---- Tip cards: a small amber "Tip N" and the tip behind an amber left bar (the design's quote box) ---- */
+.tips-card { margin-top: 16px; padding: 14px 16px 16px 16px; }
+.tips-card__num {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    color: var(--amber-light);
+}
+.tips-card__text {
+    margin-top: 8px;
+    padding: 6px 0 6px 12px;
+    border-left-width: 2px;
+    border-color: var(--amber);
+    background-color: var(--raised);
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+    font-size: 14px;
+    color: var(--text-2);
+    white-space: normal;
+}
+.tips-card--loading .tips-card__text { color: var(--muted); }
+
+.tips-note { margin-top: 18px; font-size: 12px; color: var(--subtle); white-space: normal; -unity-text-align: upper-center; }
+
+/* ---- Fixed CTA ---- */
+.tips-footer { padding: 8px 20px 12px 20px; flex-shrink: 0; }
+.tips-done__icon { font-size: 20px; }

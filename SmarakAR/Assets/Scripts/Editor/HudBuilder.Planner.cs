@@ -7,9 +7,8 @@ using UnityEngine.UI;
 namespace Smarak.Editor
 {
     /// <summary>
-    /// "Plan My Visit": the planner data checks, the uGUI Guide's tips panel (in a host inside the Home canvas, a sibling of
-    /// Home Main, until migration Phase 6) and the VisitPlanner wiring. The Form and Route pages are UI Toolkit
-    /// (UiToolkitBuilder checks them; HudBuilder wires their UIDocument). Part of HudBuilder, so one Build Demo HUD run
+    /// "Plan My Visit": the planner data checks and the VisitPlanner wiring. The Form, Route and Guide's tips pages are
+    /// UI Toolkit (UiToolkitBuilder checks them; HudBuilder wires their UIDocument). Part of HudBuilder, so one Build Demo HUD run
     /// builds Home, the planner, the HUD and AppFlow together.
     /// </summary>
     public static partial class HudBuilder
@@ -94,31 +93,7 @@ namespace Smarak.Editor
             // The form and route pages are UI Toolkit (Screens/PlannerForm.uxml + Route.uxml, migration Phases 4-5):
             // VisitPlanner binds them, and UiToolkitBuilder checks their elements against this data.
 
-            // ---- Guide's tips (uGUI until Phase 6) --------------------------------------------------------------
-            // A host over the Home safe area, active only while the tips are open (VisitPlanner hides the UI Toolkit
-            // route screen then, since the panel draws above every canvas). Close returns to the route.
-            var route = NewRect("Planner Tips Host", safe);
-            Stretch(route, Vector2.zero, Vector2.one);
-            var tips = Panel("Tips Panel", route);
-            tips.GetComponent<Image>().color = new Color(0.16f, 0.14f, 0.12f, 1f); // opaque: the route list is behind it
-            tips.anchorMin = new Vector2(0, 0); tips.anchorMax = new Vector2(1, 1);
-            tips.offsetMin = new Vector2(k_Margin, 200); tips.offsetMax = new Vector2(-k_Margin, -300);
-            var tipsTitle = Text("Tips Title", tips, "Guide's tips", 44, k_Accent);
-            tipsTitle.fontStyle = FontStyles.Bold; tipsTitle.alignment = TextAlignmentOptions.TopLeft;
-            Anchor(tipsTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(-2 * 32, 60));
-            var tipsTag = Text("Tips Tag", tips, "Offline tips", 24, new Color(1, 1, 1, 0.6f));
-            tipsTag.alignment = TextAlignmentOptions.TopLeft; tipsTag.fontStyle = FontStyles.Italic;
-            Anchor(tipsTag.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -92), new Vector2(-2 * 32, 40));
-            var tipsBody = Text("Tips Body", tips, "- Tip", k_BodyFont, Color.white);
-            tipsBody.alignment = TextAlignmentOptions.TopLeft;
-            tipsBody.paragraphSpacing = 24;
-            tipsBody.overflowMode = TextOverflowModes.Ellipsis; // never spill out of the panel
-            Stretch(tipsBody.rectTransform, Vector2.zero, Vector2.one);
-            tipsBody.rectTransform.offsetMin = new Vector2(32, 48 + k_Touch); tipsBody.rectTransform.offsetMax = new Vector2(-32, -156);
-            var tipsClose = Button("Tips Close Button", tips, res, "Close", false, out _);
-            Anchor((RectTransform)tipsClose.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(-2 * 32, k_Touch));
-            tips.gameObject.SetActive(false);
-            route.gameObject.SetActive(false);
+            // Guide's tips are UI Toolkit too (Screens/Tips.uxml, migration Phase 6): VisitPlanner binds them.
 
             // ---- Wiring -----------------------------------------------------------------------------------------
             var planner = homeRoot.gameObject.AddComponent<VisitPlanner>();
@@ -126,13 +101,8 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_Data").objectReferenceValue = dataAsset;
             plannerSo.FindProperty("m_Flow").objectReferenceValue = flow;
             plannerSo.FindProperty("m_MainPage").objectReferenceValue = main.gameObject;
-            plannerSo.FindProperty("m_TipsHost").objectReferenceValue = route.gameObject;
-            plannerSo.FindProperty("m_TipsPanel").objectReferenceValue = tips.gameObject;
-            plannerSo.FindProperty("m_TipsClose").objectReferenceValue = tipsClose;
-            plannerSo.FindProperty("m_TipsBody").objectReferenceValue = tipsBody;
-            plannerSo.FindProperty("m_TipsTag").objectReferenceValue = tipsTag;
             plannerSo.ApplyModifiedPropertiesWithoutUndo();
-            log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts, tips panel built\n");
+            log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts\n");
             return true;
         }
     }

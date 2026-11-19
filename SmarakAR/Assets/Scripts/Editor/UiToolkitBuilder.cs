@@ -12,7 +12,7 @@ namespace Smarak.Editor
     /// <summary>
     /// UI Toolkit migration, Phase 1: the shared theme assets (Inter + Material Symbols
     /// FontAssets, PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and the "Smarak UI"
-    /// UIDocument (Root.uxml: the AR HUD, Home and the planner form) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
+    /// UIDocument (Root.uxml: the AR HUD, Home and the planner form, route and tips) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
     /// screen is driven by <see cref="SmarakHUD"/> and its guide card by <see cref="GuideController"/>, both on the uGUI
     /// HUD root; HudBuilder wires them to this UIDocument.
     /// Not run on its own: HudBuilder calls <see cref="BuildUi"/> after it has built the uGUI HUD, the uGUI Home canvas
@@ -158,6 +158,23 @@ namespace Smarak.Editor
                 if (ch != ' ' && (inter == null || !inter.HasCharacter(ch, false, true)))
                 { log.Append($"FAIL: Inter Regular has no '{ch}' (U+{(int)ch:X4}) for the route page\n"); return null; }
             log.Append($"route page: {slots} stop slots, elements and glyphs checked\n");
+            // ...and the Guide's tips page (migration Phase 6): elements, types, hidden start, icons, and the tag glyphs.
+            foreach (var name in VisitPlanner.TipsRequired())
+                if (tree.Q(name) == null) { log.Append($"FAIL: Tips.uxml has no element '{name}'\n"); return null; }
+            foreach (var name in new[] { VisitPlanner.k_TipsBack, VisitPlanner.k_TipsDone })
+                if (tree.Q<Button>(name) == null) { log.Append($"FAIL: Tips.uxml '{name}' is not a Button\n"); return null; }
+            if (tree.Q<ScrollView>(VisitPlanner.k_TipsScroll) == null) { log.Append($"FAIL: Tips.uxml '{VisitPlanner.k_TipsScroll}' is not a ScrollView\n"); return null; }
+            if (tree.Q(VisitPlanner.TipCardName(VisitPlanner.k_TipCards)) != null) { log.Append("FAIL: Tips.uxml has more tip cards than VisitPlanner.k_TipCards\n"); return null; }
+            var tipsSrc = System.IO.File.ReadAllText("Assets/UI/Toolkit/Screens/Tips.uxml");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(tipsSrc, $"name=\"{VisitPlanner.k_TipsScreen}\"[^>]*style=\"display: none;\""))
+            { log.Append("FAIL: Tips.uxml tips-screen must start hidden (display: none), or it covers Home before VisitPlanner binds\n"); return null; }
+            try { VisitPlanner.PopulateTips(tree); }
+            catch (System.NullReferenceException) { log.Append("FAIL: Tips.uxml is missing an icon label VisitPlanner.PopulateTips sets\n"); return null; }
+            var semiBold = AssetDatabase.LoadAssetAtPath<FontAsset>($"{k_FontDir}/Inter SemiBold.asset");
+            foreach (var ch in VisitPlanner.k_TipsLoadingTag + VisitPlanner.LongestAiTag() + "'")
+                if (ch != ' ' && (semiBold == null || !semiBold.HasCharacter(ch, false, true)))
+                { log.Append($"FAIL: Inter SemiBold has no '{ch}' (U+{(int)ch:X4}) for the tips tag\n"); return null; }
+            log.Append($"tips page: {VisitPlanner.k_TipCards} cards, elements and glyphs checked\n");
             log.Append($"ui toolkit: '{k_UiName}' (UIDocument Root.uxml + SafeArea + HomeScreen) wired to AppFlow + VisitPlanner\n");
             return home;
         }

@@ -1,0 +1,65 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Guide's tips page, per UI Redesign/smarak_guide_s_tips_redesign, with real content only: one card per tip line
+         (Gemini's or the offline ones), no stop badges, titles, micro tips, audio, traffic alerts, Practicalities or Share.
+         Shown only while VisitPlanner is on its Route page with the tips open (it binds by name). Starts hidden. -->
+    <Style src="../Theme/Tokens.uss" />
+    <Style src="../Theme/Components.uss" />
+    <Style src="Tips.uss" />
+    <ui:VisualElement name="tips-screen" class="screen screen--opaque" style="display: none;">
+        <ui:VisualElement name="tips-safe" class="safe-area" picking-mode="Ignore">
+
+            <ui:VisualElement name="tips-bar" class="row tips-bar" picking-mode="Ignore">
+                <ui:Button name="tips-back" class="btn btn--round">
+                    <ui:Label name="tips-back-icon" class="icon tips-round-icon" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:VisualElement class="row pill pill--amber tips-badge" picking-mode="Ignore">
+                    <ui:VisualElement class="dot dot--amber" picking-mode="Ignore" />
+                    <ui:Label text="GUIDE'S TIPS" class="tips-badge__label gap-s" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:VisualElement class="tips-bar-balance" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:ScrollView name="tips-scroll" mode="Vertical" vertical-scroller-visibility="Hidden"
+                           horizontal-scroller-visibility="Hidden" touch-scroll-type="Elastic" class="tips-scroll">
+                <ui:VisualElement name="tips-head" class="tips-head" picking-mode="Ignore">
+                    <!-- Eyebrow = where the tips came from: "Written by Gemini AI for ..." / "Offline tips" / "Asking Gemini…". -->
+                    <ui:VisualElement class="row tips-tag-row" picking-mode="Ignore">
+                        <ui:Label name="tips-tag-icon" class="icon icon--amber tips-tag__icon" picking-mode="Ignore" />
+                        <ui:Label name="tips-tag" class="tips-tag gap-s" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row tips-title-row" picking-mode="Ignore">
+                        <ui:Label text="Guide's tips" class="tips-title" picking-mode="Ignore" />
+                        <ui:VisualElement class="tips-title-dot" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="tips-sub" class="tips-sub" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <!-- One card per tip line (at most VisitPlanner.k_TipCards); unused cards are hidden. -->
+                <ui:VisualElement name="tips-card-0" class="card tips-card" picking-mode="Ignore">
+                    <ui:Label name="tips-card-0-num" text="Tip 1" class="tips-card__num" picking-mode="Ignore" />
+                    <ui:Label name="tips-card-0-text" class="tips-card__text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tips-card-1" class="card tips-card" picking-mode="Ignore">
+                    <ui:Label name="tips-card-1-num" text="Tip 2" class="tips-card__num" picking-mode="Ignore" />
+                    <ui:Label name="tips-card-1-text" class="tips-card__text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tips-card-2" class="card tips-card" picking-mode="Ignore">
+                    <ui:Label name="tips-card-2-num" text="Tip 3" class="tips-card__num" picking-mode="Ignore" />
+                    <ui:Label name="tips-card-2-text" class="tips-card__text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label name="tips-note" class="tips-note" picking-mode="Ignore" />
+            </ui:ScrollView>
+
+            <ui:VisualElement name="tips-footer" class="tips-footer" picking-mode="Ignore">
+                <ui:Button name="tips-done" class="btn btn--primary">
+                    <ui:Label name="tips-done-icon" class="icon tips-done__icon" picking-mode="Ignore" />
+                    <ui:Label text="Back to route" class="btn__label gap" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -449,8 +449,8 @@ namespace Smarak.Editor
         /// <summary>
         /// The uGUI Home canvas: opaque full-bleed background (the AR camera keeps running behind it) and an empty main
         /// page in the safe area. Home itself is drawn on top by the UI Toolkit HomeScreen (UiToolkitBuilder); this canvas
-        /// stays as the host of the planner's uGUI Guide's tips panel until it moves too (Form and Route are UI Toolkit since Phases 4-5). Returns its CanvasGroup (AppFlow
-        /// fades it).
+        /// is now only an opaque backdrop (every planner page is UI Toolkit since Phase 6); Phase 7 removes it. Returns its
+        /// CanvasGroup (AppFlow fades it).
         /// </summary>
         static CanvasGroup BuildHome(Transform canvas, out RectTransform safe, out RectTransform main)
         {
@@ -463,8 +463,7 @@ namespace Smarak.Editor
             safe = NewRect("Home Safe Area", root);
             Stretch(safe, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
-            // Main page (empty: the UI Toolkit Home shows while it is up); the planner's tips host is a sibling
-            // (its Form and Route pages are UI Toolkit).
+            // Main page (empty: the UI Toolkit Home shows while it is up; the planner's pages are UI Toolkit).
             main = NewRect("Home Main", safe);
             Stretch(main, Vector2.zero, Vector2.one);
             return group;

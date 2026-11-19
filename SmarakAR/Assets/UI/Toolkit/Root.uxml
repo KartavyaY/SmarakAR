@@ -7,11 +7,14 @@
     <ui:Template name="Home" src="Screens/Home.uxml" />
     <ui:Template name="PlannerForm" src="Screens/PlannerForm.uxml" />
     <ui:Template name="Route" src="Screens/Route.uxml" />
+    <ui:Template name="Tips" src="Screens/Tips.uxml" />
     <!-- Later children draw on top: the opaque Home covers the HUD while it fades. -->
     <ui:Instance template="Hud" name="hud-host" class="screen" picking-mode="Ignore" />
     <ui:Instance template="Home" name="home-host" class="screen" picking-mode="Ignore" />
     <!-- Planner form: shown only on VisitPlanner's Form page (Home hides then). -->
     <ui:Instance template="PlannerForm" name="plan-form-host" class="screen" picking-mode="Ignore" />
-    <!-- Planner route: shown only on VisitPlanner's Route page (hidden while the uGUI Guide's tips panel is open). -->
+    <!-- Planner route: shown only on VisitPlanner's Route page (hidden while the Guide's tips are open). -->
     <ui:Instance template="Route" name="route-host" class="screen" picking-mode="Ignore" />
+    <!-- Guide's tips: shown only on the Route page with the tips open (the route hides then). -->
+    <ui:Instance template="Tips" name="tips-host" class="screen" picking-mode="Ignore" />
 </ui:UXML>

@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
-using UnityEngine.UIElements;       // for the Q<> extension methods (form and route)
-using Button = UnityEngine.UI.Button; // the uGUI Guide's tips Close button; the form's and route's are UIE.Button
+using UnityEngine.UIElements;       // for the Q<> extension methods (form, route and tips)
 using UIE = UnityEngine.UIElements;
 
 namespace Smarak.AR
@@ -20,10 +18,10 @@ namespace Smarak.AR
     /// arrival times, time to spend and travel between them. A stop with an AR reconstruction (the Taj) gets "View in AR",
     /// which goes to AR via AppFlow. "Directions" opens Google Maps with the whole route. Tapping a stop card opens it
     /// (one at a time) to show a short fact and a map-pin button that opens that place in Google Maps.
-    /// Guide's tips are still the uGUI panel on the old Home canvas this component sits on (migration Phase 6 moves them):
-    /// while it is open the route screen hides, since the UI Toolkit panel draws above every canvas.
-    /// AppFlow deactivates this object in AR, which unbinds both screens; the route on show is kept in fields and drawn
-    /// again on rebind, so it is still there when you come back.
+    /// Guide's tips: the UI Toolkit "tips-screen" (Screens/Tips.uxml), a sub-state of the Route page (the route hides
+    /// while it is open), bound the same way: one card per tip line, from Gemini or the offline tips.
+    /// AppFlow deactivates this object in AR, which unbinds every screen; the route and tips on show are kept in fields
+    /// and drawn again on rebind, so they are still there when you come back (a Gemini reply may land meanwhile).
     /// </summary>
     /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.</remarks>
     public class VisitPlanner : MonoBehaviour
@@ -107,6 +105,47 @@ namespace Smarak.AR
             return true;
         }
 
+        // Tips element names in Tips.uxml (checked by UiToolkitBuilder). Cards: TipCardName(i) + "-num", "-text".
+        public const string k_TipsScreen = "tips-screen", k_TipsBack = "tips-back", k_TipsDone = "tips-done",
+            k_TipsTag = "tips-tag", k_TipsSub = "tips-sub", k_TipsNote = "tips-note", k_TipsScroll = "tips-scroll",
+            k_TipLoadingClass = "tips-card--loading";
+        /// <summary>Tip cards in Tips.uxml: the most tip lines shown (Gemini's reply and the offline tips are cut to this).</summary>
+        public const int k_TipCards = 3;
+        public static string TipCardName(int i) => "tips-card-" + i;
+        static readonly string[] k_TipsIcons = { "tips-back-icon", "tips-tag-icon", "tips-done-icon" };
+        public const string k_TipsLoadingTag = "Asking Gemini…", k_TipsOfflineTag = "Offline tips";
+        const string k_TipsLoadingText = "Your guide is writing tips for this route.";
+        const string k_TipsAiNote = "Written by AI, so it can be wrong. Check anything important on site.";
+        /// <summary>The tag on AI tips for visitor type <paramref name="visitor"/> (index into <see cref="k_Visitors"/>).</summary>
+        public static string AiTag(int visitor) => $"Written by Gemini AI for {k_VisitorTag[Mathf.Clamp(visitor, 0, k_VisitorTag.Length - 1)]}";
+        /// <summary>The longest AI tag, for the render check's fit test.</summary>
+        public static string LongestAiTag()
+        {
+            var best = "";
+            for (var i = 0; i < k_VisitorTag.Length; i++) if (AiTag(i).Length > best.Length) best = AiTag(i);
+            return best;
+        }
+
+        public static IEnumerable<string> TipsRequired()
+        {
+            foreach (var n in new[] { k_TipsScreen, k_TipsBack, k_TipsDone, k_TipsTag, k_TipsSub, k_TipsNote, k_TipsScroll })
+                yield return n;
+            foreach (var n in k_TipsIcons) yield return n;
+            for (var i = 0; i < k_TipCards; i++) { yield return TipCardName(i); yield return TipCardName(i) + "-num"; yield return TipCardName(i) + "-text"; }
+        }
+
+        static bool TipsTypesOk(UIE.VisualElement root, out string bad)
+        {
+            bad = null;
+            foreach (var n in new[] { k_TipsBack, k_TipsDone }) if (!(root.Q(n) is UIE.Button)) { bad = n; return false; }
+            foreach (var n in new[] { k_TipsTag, k_TipsSub, k_TipsNote }) if (!(root.Q(n) is UIE.Label)) { bad = n; return false; }
+            foreach (var n in k_TipsIcons) if (!(root.Q(n) is UIE.Label)) { bad = n; return false; }
+            for (var i = 0; i < k_TipCards; i++)
+                foreach (var s in new[] { "-num", "-text" }) if (!(root.Q(TipCardName(i) + s) is UIE.Label)) { bad = TipCardName(i) + s; return false; }
+            if (!(root.Q(k_TipsScroll) is UIE.ScrollView)) { bad = k_TipsScroll; return false; }
+            return true;
+        }
+
         public static IEnumerable<string> FormRequired()
         {
             yield return k_FormScreen; yield return k_FormBack; yield return k_City; yield return k_MakeRoute;
@@ -124,8 +163,6 @@ namespace Smarak.AR
 
         [Header("uGUI, inside the Home canvas")]
         [SerializeField] GameObject m_MainPage;
-        [SerializeField, Tooltip("Hosts the uGUI Guide's tips panel; active only while the tips are open.")]
-        GameObject m_TipsHost;
 
         public PlannerData data => m_Parsed ??= m_Data != null ? PlannerData.Parse(m_Data.text) : null;
         /// <summary>False when the planner data is missing or invalid: Home hides Plan My Visit.</summary>
@@ -133,12 +170,6 @@ namespace Smarak.AR
         public Page page => m_Page;
         /// <summary>True on the main page, i.e. no planner page is up and the (UI Toolkit) Home shows.</summary>
         public bool onMainPage => m_Page == Page.Main;
-
-        [Header("Guide's tips (uGUI until Phase 6; AI, with offline fallback)")]
-        [SerializeField] GameObject m_TipsPanel;
-        [SerializeField] Button m_TipsClose;
-        [SerializeField] TMP_Text m_TipsBody;
-        [SerializeField] TMP_Text m_TipsTag;
 
         PlannerData m_Parsed;
         Page m_Page;
@@ -158,7 +189,11 @@ namespace Smarak.AR
         int m_OpenStop = -1;    // the stop card showing its details, or -1
 
         public enum TipsState { Loading, AI, Offline }
-        readonly List<(Button, UnityEngine.Events.UnityAction)> m_Listeners = new List<(Button, UnityEngine.Events.UnityAction)>();
+        // The tips on show (kept while unbound, drawn by RenderTips).
+        TipsState m_TipsState = TipsState.Offline;
+        string m_AiTips;        // cleaned Gemini reply ("- " lines) for TipsState.AI
+        string m_TipsSubText;
+        UnityEngine.TextCore.Text.FontAsset m_TipsFont; // the tip text font, cached once resolved (cleans replies that land while unbound)
 
         // Form view (null until BindForm succeeds; cleared on disable).
         UIE.VisualElement m_FormScreen;
@@ -176,6 +211,14 @@ namespace Smarak.AR
         readonly List<(UIE.Button, Action)> m_RouteHandlers = new List<(UIE.Button, Action)>();
         bool m_RouteErrorLogged;
         bool routeBound => m_RouteScreen != null;
+
+        // Tips view (null until BindTips succeeds; cleared on disable).
+        UIE.VisualElement m_TipsScreen;
+        UIE.ScrollView m_TipsScrollView;
+        ScrollInertia m_TipsInertia;
+        readonly List<(UIE.Button, Action)> m_TipsHandlers = new List<(UIE.Button, Action)>();
+        bool m_TipsErrorLogged;
+        bool tipsBound => m_TipsScreen != null;
         float m_ShownAlpha = -1f;
 
         void Awake()
@@ -190,19 +233,17 @@ namespace Smarak.AR
 
         void OnEnable()
         {
-            Listen(m_TipsClose, () => OpenTips(false));
             m_ShownAlpha = -1f;
             BindForm();
             BindRoute();
+            BindTips();
         }
 
         void OnDisable()
         {
-            foreach (var (b, a) in m_Listeners)
-                if (b != null) b.onClick.RemoveListener(a);
-            m_Listeners.Clear();
             UnbindForm();
             UnbindRoute();
+            UnbindTips();
         }
 
         void Update()
@@ -211,8 +252,12 @@ namespace Smarak.AR
                 BindForm(); // the UIDocument may build its tree after our OnEnable
             if (!routeBound)
                 BindRoute();
+            if (!tipsBound)
+                BindTips();
             if (m_Inertia != null && m_Page == Page.Route && !m_TipsOpen)
                 m_Inertia.Tick(ScrollInertia.PointerDown(), Time.unscaledDeltaTime);
+            if (m_TipsInertia != null && m_Page == Page.Route && m_TipsOpen)
+                m_TipsInertia.Tick(ScrollInertia.PointerDown(), Time.unscaledDeltaTime);
             // Fade with the Home canvas (View in AR fades it out before AppFlow deactivates this object), like HomeScreen.
             var alpha = currentAlpha;
             if (!Mathf.Approximately(alpha, m_ShownAlpha))
@@ -220,6 +265,7 @@ namespace Smarak.AR
                 m_ShownAlpha = alpha;
                 if (formBound) m_FormScreen.style.opacity = alpha;
                 if (routeBound) m_RouteScreen.style.opacity = alpha;
+                if (tipsBound) m_TipsScreen.style.opacity = alpha;
             }
         }
 
@@ -346,8 +392,8 @@ namespace Smarak.AR
         }
 
         /// <summary>
-        /// The form shows only on the Form page, the route only on the Route page with the tips closed (the UI Toolkit
-        /// panel draws above the uGUI tips panel).
+        /// The form shows only on the Form page, the route only on the Route page with the tips closed, the tips only on
+        /// the Route page with the tips open.
         /// </summary>
         void ApplyPage()
         {
@@ -355,6 +401,8 @@ namespace Smarak.AR
                 SetDisplay(m_FormScreen, m_Page == Page.Form);
             if (routeBound)
                 SetDisplay(m_RouteScreen, m_Page == Page.Route && !m_TipsOpen);
+            if (tipsBound)
+                SetDisplay(m_TipsScreen, m_Page == Page.Route && m_TipsOpen);
         }
 
         static void SetDisplay(UIE.VisualElement e, bool show)
@@ -396,14 +444,6 @@ namespace Smarak.AR
             return names.Count == 0 ? null : names.Count == 1 ? $"{names[0]} closed" : $"{names.Count} sights closed";
         }
 
-        void Listen(Button b, UnityEngine.Events.UnityAction a)
-        {
-            if (b == null)
-                return; // e.g. a scene built before that button existed
-            b.onClick.AddListener(a);
-            m_Listeners.Add((b, a));
-        }
-
         /// <summary>Plan My Visit (Home): the form page.</summary>
         public void OpenForm()
         {
@@ -422,14 +462,28 @@ namespace Smarak.AR
             ApplyPage();
         }
 
-        /// <summary>Opens / closes the uGUI Guide's tips panel; the route screen hides while it is open.</summary>
+        /// <summary>
+        /// Opens / closes the Guide's tips page; the route screen hides while it is open. Opening does nothing unless the
+        /// tips screen binds (the route would hide with nothing on top). Each open starts at the top.
+        /// </summary>
         public void OpenTips(bool open)
         {
+            if (open && !(tipsBound || BindTips()))
+                open = false;
+            var opening = open && m_Page == Page.Route && !m_TipsOpen;
             m_TipsOpen = open && m_Page == Page.Route;
-            if (m_TipsHost != null) m_TipsHost.SetActive(m_TipsOpen);
-            m_TipsPanel.SetActive(m_TipsOpen);
+            if (opening && m_TipsScrollView != null)
+            {
+                m_TipsScrollView.scrollOffset = Vector2.zero;
+                m_TipsInertia?.Stop();
+            }
+            if (!m_TipsOpen)
+                m_TipsInertia?.Stop();
             ApplyPage();
         }
+
+        /// <summary>True while the Guide's tips page is open. For the render check.</summary>
+        public bool tipsOpen => m_TipsOpen;
 
         /// <summary>Selects a "Visiting as" chip. Public so the editor render check can show a choice without tapping.</summary>
         public void SetVisitor(int index)
@@ -490,8 +544,12 @@ namespace Smarak.AR
             // Guide's tips: ask Gemini for this route (in play mode, with a key); the offline tips are always ready.
             m_TipsRequest++;
             m_RouteVisitor = Mathf.Clamp(m_Visitor, 0, k_Visitors.Length - 1);
+            m_TipsSubText = $"For your {hours}-hour route from {startName}, {date.ToString("dddd", inv)}.";
             OpenTips(false);
             m_OfflineTips = OfflineTips(route);
+            m_AiTips = null;
+            m_TipsState = TipsState.Offline;
+            RenderTips();
             if (route.stops.Count == 0)
                 return;
             if (Application.isPlaying && GeminiClient.HasKey)
@@ -519,33 +577,137 @@ namespace Smarak.AR
             catch (Exception e) { Debug.LogWarning($"VisitPlanner: showing tips failed: {e.Message}"); }
         }
 
-        /// <summary>Shows a tips state. Public so the editor render check can show each one.</summary>
+        /// <summary>
+        /// Sets the tips state (kept in fields, drawn now if bound, else on the next bind). AI with no text falls back to
+        /// the offline tips. Public so the editor render check can show each one.
+        /// </summary>
         public void SetTips(TipsState state, string aiText = null)
         {
-            switch (state)
-            {
-                case TipsState.Loading:
-                    m_TipsTag.text = "Asking Gemini\u2026";
-                    m_TipsBody.text = "Your guide is writing tips for this route.";
-                    break;
-                case TipsState.AI:
-                    m_TipsTag.text = $"Written by Gemini AI for {k_VisitorTag[m_RouteVisitor]}";
-                    m_TipsBody.text = aiText;
-                    break;
-                default:
-                    m_TipsTag.text = "Offline tips";
-                    m_TipsBody.text = m_OfflineTips;
-                    break;
-            }
+            if (state == TipsState.AI && string.IsNullOrWhiteSpace(aiText))
+                state = TipsState.Offline;
+            m_TipsState = state;
+            m_AiTips = state == TipsState.AI ? aiText : null;
+            RenderTips();
         }
+
+        /// <summary>The tags and text the tips page shows now. For the render check.</summary>
+        public TipsState tipsState => m_TipsState;
 
         static string OfflineTips(RoutePlanner.Route route)
         {
             var lines = new List<string>();
             foreach (var s in route.stops)
-                if (!string.IsNullOrWhiteSpace(s.place.tip) && lines.Count < 3)
+                if (!string.IsNullOrWhiteSpace(s.place.tip) && lines.Count < k_TipCards)
                     lines.Add("- " + s.place.tip.Trim());
             return string.Join("\n", lines);
+        }
+
+        /// <summary>The "- " lines of <paramref name="text"/> without their bullets, blank lines dropped, at most k_TipCards.</summary>
+        public static List<string> TipLines(string text)
+        {
+            var lines = new List<string>();
+            if (string.IsNullOrWhiteSpace(text))
+                return lines;
+            foreach (var raw in text.Replace("\r", "").Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.StartsWith("- ")) line = line.Substring(2).Trim();
+                else if (line.StartsWith("-")) line = line.Substring(1).Trim();
+                if (line.Length == 0) continue;
+                lines.Add(line);
+                if (lines.Count == k_TipCards) break;
+            }
+            return lines;
+        }
+
+        // ---- Guide's tips (UI Toolkit) --------------------------------------------------------------------
+
+        /// <summary>Icon glyphs that don't depend on data. Also called by the builder.</summary>
+        public static void PopulateTips(UIE.VisualElement root)
+        {
+            root.Q<UIE.Label>("tips-back-icon").text = Icons.Back;
+            root.Q<UIE.Label>("tips-tag-icon").text = Icons.Star;
+            root.Q<UIE.Label>("tips-done-icon").text = Icons.ArrowBack;
+        }
+
+        /// <summary>Finds the tips page, hooks up Back and the CTA, and draws the tips on show.</summary>
+        bool BindTips()
+        {
+            if (tipsBound)
+                return true;
+            var root = m_Ui != null ? m_Ui.rootVisualElement : null;
+            var screen = root?.Q(k_TipsScreen);
+            if (screen == null)
+                return false; // tree not built yet (BindForm logs a missing UIDocument)
+            foreach (var name in TipsRequired())
+                if (root.Q(name) == null)
+                {
+                    if (!m_TipsErrorLogged) { m_TipsErrorLogged = true; Debug.LogError($"VisitPlanner: Tips.uxml has no '{name}'", this); }
+                    return false;
+                }
+            if (!TipsTypesOk(root, out var wrongType))
+            {
+                if (!m_TipsErrorLogged) { m_TipsErrorLogged = true; Debug.LogError($"VisitPlanner: Tips.uxml '{wrongType}' has the wrong element type", this); }
+                return false;
+            }
+
+            PopulateTips(root);
+            for (var i = 0; i < k_TipCards; i++)
+                root.Q<UIE.Label>(TipCardName(i) + "-text").enableRichText = false; // Gemini text is shown as written
+            void Tap(string name) => On(m_TipsHandlers, root.Q<UIE.Button>(name), () => { if (!leavingHome) OpenTips(false); });
+            Tap(k_TipsBack);
+            Tap(k_TipsDone);
+            m_TipsScreen = screen;
+            m_TipsScrollView = root.Q<UIE.ScrollView>(k_TipsScroll);
+            m_TipsInertia = new ScrollInertia(m_TipsScrollView);
+            m_TipsScreen.style.opacity = currentAlpha;
+            RenderTips();
+            ApplyPage();
+            return true;
+        }
+
+        void UnbindTips()
+        {
+            if (!tipsBound)
+                return;
+            m_TipsScreen.style.display = UIE.DisplayStyle.None;
+            foreach (var (b, a) in m_TipsHandlers)
+                b.clicked -= a;
+            m_TipsHandlers.Clear();
+            m_TipsScreen = null;
+            m_TipsScrollView = null;
+            m_TipsInertia = null;
+        }
+
+        /// <summary>Draws the tips on show into the bound page (no-op while unbound; BindTips calls it again).</summary>
+        void RenderTips()
+        {
+            if (!tipsBound)
+                return;
+            var root = m_TipsScreen;
+            if (m_TipsFont == null) // resolved once the page has been laid out; kept for replies that land while unbound
+                m_TipsFont = root.Q<UIE.Label>(TipCardName(0) + "-text").resolvedStyle.unityFontDefinition.fontAsset;
+            var loading = m_TipsState == TipsState.Loading;
+            root.Q<UIE.Label>(k_TipsTag).text = m_TipsState switch
+            {
+                TipsState.Loading => k_TipsLoadingTag,
+                TipsState.AI => AiTag(m_RouteVisitor),
+                _ => k_TipsOfflineTag,
+            };
+            root.Q<UIE.Label>(k_TipsSub).text = m_TipsSubText ?? "";
+            var lines = loading ? new List<string> { k_TipsLoadingText } : TipLines(m_TipsState == TipsState.AI ? m_AiTips : m_OfflineTips);
+            for (var i = 0; i < k_TipCards; i++)
+            {
+                var card = root.Q(TipCardName(i));
+                var has = i < lines.Count;
+                card.style.display = has ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+                card.EnableInClassList(k_TipLoadingClass, loading);
+                root.Q(TipCardName(i) + "-num").style.display = loading ? UIE.DisplayStyle.None : UIE.DisplayStyle.Flex;
+                root.Q<UIE.Label>(TipCardName(i) + "-text").text = has ? lines[i] : "";
+            }
+            var note = root.Q<UIE.Label>(k_TipsNote);
+            note.text = m_TipsState == TipsState.AI ? k_TipsAiNote : "";
+            note.style.display = m_TipsState == TipsState.AI ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
         }
 
         string TipsPrompt(RoutePlanner.Route route, string startName, DateTime date)
@@ -573,8 +735,18 @@ namespace Smarak.AR
             return sb.ToString();
         }
 
-        /// <summary>Plain "- " lines, at most 3, with only characters the tips font can draw; null if nothing is left.</summary>
-        string CleanTips(string text) => GeminiClient.CleanText(text, m_TipsBody.font, 3, true);
+        /// <summary>
+        /// Plain "- " lines, at most k_TipCards, with only characters the tip font (Inter + its Material Symbols fallback)
+        /// can draw; null if nothing is left. Font not resolved yet: keep everything.
+        /// </summary>
+        string CleanTips(string text)
+        {
+            if (m_TipsFont == null && tipsBound)
+                m_TipsFont = m_TipsScreen.Q<UIE.Label>(TipCardName(0) + "-text").resolvedStyle.unityFontDefinition.fontAsset;
+            var font = m_TipsFont;
+            // tryAddCharacter: Inter is a dynamic atlas, so a glyph not drawn yet must be added, not dropped.
+            return GeminiClient.CleanText(text, c => font == null || font.HasCharacter(c, true, true), k_TipCards, true);
+        }
 
         // ---- Google Maps ----------------------------------------------------------------------------------
 
