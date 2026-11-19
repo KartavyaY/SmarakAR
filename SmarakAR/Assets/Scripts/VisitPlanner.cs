@@ -191,9 +191,10 @@ namespace Smarak.AR
         public enum TipsState { Loading, AI, Offline }
         // The tips on show (kept while unbound, drawn by RenderTips).
         TipsState m_TipsState = TipsState.Offline;
-        string m_AiTips;        // cleaned Gemini reply ("- " lines) for TipsState.AI
+        string m_AiTips;        // raw Gemini reply for TipsState.AI (cleaned when drawn, so a reply that lands in AR
+                                // is cleaned with the real font on rebind)
         string m_TipsSubText;
-        UnityEngine.TextCore.Text.FontAsset m_TipsFont; // the tip text font, cached once resolved (cleans replies that land while unbound)
+        bool m_TipsFontResolved; // false until a draw has cleaned AI tips with the resolved tip font (Update redraws until then)
 
         // Form view (null until BindForm succeeds; cleared on disable).
         UIE.VisualElement m_FormScreen;
@@ -254,6 +255,8 @@ namespace Smarak.AR
                 BindRoute();
             if (!tipsBound)
                 BindTips();
+            else if (!m_TipsFontResolved && m_TipsState == TipsState.AI)
+                RenderTips(); // first draw ran before the style pass: clean again with the real font
             if (m_Inertia != null && m_Page == Page.Route && !m_TipsOpen)
                 m_Inertia.Tick(ScrollInertia.PointerDown(), Time.unscaledDeltaTime);
             if (m_TipsInertia != null && m_Page == Page.Route && m_TipsOpen)
@@ -400,7 +403,7 @@ namespace Smarak.AR
             if (formBound)
                 SetDisplay(m_FormScreen, m_Page == Page.Form);
             if (routeBound)
-                SetDisplay(m_RouteScreen, m_Page == Page.Route && !m_TipsOpen);
+                SetDisplay(m_RouteScreen, m_Page == Page.Route && !(m_TipsOpen && tipsBound)); // never blank: unbound tips leave the route up
             if (tipsBound)
                 SetDisplay(m_TipsScreen, m_Page == Page.Route && m_TipsOpen);
         }
@@ -472,6 +475,8 @@ namespace Smarak.AR
                 open = false;
             var opening = open && m_Page == Page.Route && !m_TipsOpen;
             m_TipsOpen = open && m_Page == Page.Route;
+            if (opening)
+                m_Inertia?.Stop();
             if (opening && m_TipsScrollView != null)
             {
                 m_TipsScrollView.scrollOffset = Vector2.zero;
@@ -568,13 +573,12 @@ namespace Smarak.AR
             catch (Exception e) { Debug.LogWarning($"VisitPlanner: tips request failed: {e.Message}"); }
             if (this == null || request != m_TipsRequest)
                 return; // destroyed, or a newer route was made meanwhile
-            try
+            try { SetTips(TipsState.AI, text); } // raw: RenderTips cleans it with the tip font once the page is bound
+            catch (Exception e)
             {
-                text = CleanTips(text);
-                if (string.IsNullOrEmpty(text)) SetTips(TipsState.Offline);
-                else SetTips(TipsState.AI, text);
+                Debug.LogWarning($"VisitPlanner: showing tips failed: {e.Message}");
+                try { SetTips(TipsState.Offline); } catch (Exception) { /* never stay on "Asking Gemini…" for a draw error */ }
             }
-            catch (Exception e) { Debug.LogWarning($"VisitPlanner: showing tips failed: {e.Message}"); }
         }
 
         /// <summary>
@@ -598,7 +602,7 @@ namespace Smarak.AR
             var lines = new List<string>();
             foreach (var s in route.stops)
                 if (!string.IsNullOrWhiteSpace(s.place.tip) && lines.Count < k_TipCards)
-                    lines.Add("- " + s.place.tip.Trim());
+                    lines.Add("- " + s.place.tip.Replace("\r", " ").Replace("\n", " ").Trim());
             return string.Join("\n", lines);
         }
 
@@ -685,17 +689,19 @@ namespace Smarak.AR
             if (!tipsBound)
                 return;
             var root = m_TipsScreen;
-            if (m_TipsFont == null) // resolved once the page has been laid out; kept for replies that land while unbound
-                m_TipsFont = root.Q<UIE.Label>(TipCardName(0) + "-text").resolvedStyle.unityFontDefinition.fontAsset;
-            var loading = m_TipsState == TipsState.Loading;
-            root.Q<UIE.Label>(k_TipsTag).text = m_TipsState switch
+            var font = root.Q<UIE.Label>(TipCardName(0) + "-text").resolvedStyle.unityFontDefinition.fontAsset;
+            m_TipsFontResolved = font != null;
+            var aiLines = m_TipsState == TipsState.AI ? TipLines(CleanTips(m_AiTips, font)) : null;
+            var state = m_TipsState == TipsState.AI && aiLines.Count == 0 ? TipsState.Offline : m_TipsState; // nothing drawable left
+            var loading = state == TipsState.Loading;
+            root.Q<UIE.Label>(k_TipsTag).text = state switch
             {
                 TipsState.Loading => k_TipsLoadingTag,
                 TipsState.AI => AiTag(m_RouteVisitor),
                 _ => k_TipsOfflineTag,
             };
             root.Q<UIE.Label>(k_TipsSub).text = m_TipsSubText ?? "";
-            var lines = loading ? new List<string> { k_TipsLoadingText } : TipLines(m_TipsState == TipsState.AI ? m_AiTips : m_OfflineTips);
+            var lines = loading ? new List<string> { k_TipsLoadingText } : state == TipsState.AI ? aiLines : TipLines(m_OfflineTips);
             for (var i = 0; i < k_TipCards; i++)
             {
                 var card = root.Q(TipCardName(i));
@@ -706,8 +712,8 @@ namespace Smarak.AR
                 root.Q<UIE.Label>(TipCardName(i) + "-text").text = has ? lines[i] : "";
             }
             var note = root.Q<UIE.Label>(k_TipsNote);
-            note.text = m_TipsState == TipsState.AI ? k_TipsAiNote : "";
-            note.style.display = m_TipsState == TipsState.AI ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+            note.text = state == TipsState.AI ? k_TipsAiNote : "";
+            note.style.display = state == TipsState.AI ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
         }
 
         string TipsPrompt(RoutePlanner.Route route, string startName, DateTime date)
@@ -736,17 +742,12 @@ namespace Smarak.AR
         }
 
         /// <summary>
-        /// Plain "- " lines, at most k_TipCards, with only characters the tip font (Inter + its Material Symbols fallback)
-        /// can draw; null if nothing is left. Font not resolved yet: keep everything.
+        /// Plain "- " lines, at most k_TipCards, with only characters <paramref name="font"/> (Inter + its Material Symbols
+        /// fallback) can draw; null if nothing is left. No font (not resolved yet): keep everything; Update redraws later.
         /// </summary>
-        string CleanTips(string text)
-        {
-            if (m_TipsFont == null && tipsBound)
-                m_TipsFont = m_TipsScreen.Q<UIE.Label>(TipCardName(0) + "-text").resolvedStyle.unityFontDefinition.fontAsset;
-            var font = m_TipsFont;
+        static string CleanTips(string text, UnityEngine.TextCore.Text.FontAsset font) =>
             // tryAddCharacter: Inter is a dynamic atlas, so a glyph not drawn yet must be added, not dropped.
-            return GeminiClient.CleanText(text, c => font == null || font.HasCharacter(c, true, true), k_TipCards, true);
-        }
+            GeminiClient.CleanText(text, c => font == null || font.HasCharacter(c, true, true), k_TipCards, true);
 
         // ---- Google Maps ----------------------------------------------------------------------------------
 

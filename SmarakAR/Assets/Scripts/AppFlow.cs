@@ -9,8 +9,8 @@ namespace Smarak.AR
     /// Top-level screens in the single AR scene: Home (opaque, full screen) and AR (the HUD; its House button, drawn by
     /// <see cref="SmarakHUD"/>, calls <see cref="ShowHome"/>).
     /// Home is drawn by <see cref="HomeScreen"/> (UI Toolkit), which polls <see cref="homeAlpha"/> and
-    /// <see cref="homeFact"/>; <see cref="m_Home"/> is the old uGUI Home canvas, which still hosts the planner's Guide's tips
-    /// panel (Form and Route are UI Toolkit) and fades with the same alpha.
+    /// <see cref="homeFact"/>; <see cref="m_Home"/> is the old uGUI Home canvas, now only an opaque backdrop (every planner page is UI
+    /// Toolkit since migration Phase 6), and fades with the same alpha.
     /// The AR session keeps running behind Home so going back to AR is instant and ARKit is never
     /// reconfigured; only placement and touch interaction are paused while Home is up:
     /// <list type="bullet">
@@ -32,7 +32,7 @@ namespace Smarak.AR
     {
         public enum AppScreen { Home, AR }
 
-        [SerializeField, Tooltip("uGUI Home canvas: opaque backdrop + the planner's Guide's tips panel.")]
+        [SerializeField, Tooltip("uGUI Home canvas: opaque backdrop (removed in migration Phase 7).")]
         CanvasGroup m_Home;
         [SerializeField] GameObject m_Hud;
         [SerializeField] SmarakHUD m_HudScript;

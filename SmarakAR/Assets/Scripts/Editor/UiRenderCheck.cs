@@ -898,6 +898,12 @@ namespace Smarak.Editor
             ok &= CheckTips(root, panelHeight, "ai", log);
             ok &= LogTargets(root, log);
 
+            // Replies are cleaned when drawn: markdown, a preamble and emoji go, bullets are normalised.
+            planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, "Here are 3 tips:\n* **Go early** \U0001F600\n2. Take water");
+            Pump(root, log);
+            Expect(CardsShown() == 2 && Text(Smarak.AR.VisitPlanner.TipCardName(0) + "-text") == "Go early" && Text(Smarak.AR.VisitPlanner.TipCardName(1) + "-text") == "Take water",
+                $"cleaned reply: {CardsShown()} cards, '{Text(Smarak.AR.VisitPlanner.TipCardName(0) + "-text")}' / '{Text(Smarak.AR.VisitPlanner.TipCardName(1) + "-text")}'");
+
             // An empty AI reply falls back to the offline tips.
             planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, "  ");
             Expect(planner.tipsState == Smarak.AR.VisitPlanner.TipsState.Offline, "empty AI reply did not fall back to offline");
@@ -945,6 +951,7 @@ namespace Smarak.Editor
             Expect(tips.style.display == DisplayStyle.None, "tips still shown after UnbindTips");
             planner.SetTips(Smarak.AR.VisitPlanner.TipsState.AI, k_SampleAiTips);
             Call("BindRoute");
+            Expect(route.style.display == DisplayStyle.Flex, "route hidden for open tips that aren't bound (blank screen)");
             Call("BindTips");
             Expect(tips.style.display == DisplayStyle.Flex && route.style.display == DisplayStyle.None, "tips not shown on rebind while open");
             Expect(Text(Smarak.AR.VisitPlanner.TipCardName(0) + "-text").StartsWith("Traffic between") && Text(Smarak.AR.VisitPlanner.k_TipsTag) == Smarak.AR.VisitPlanner.LongestAiTag(),
