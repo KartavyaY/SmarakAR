@@ -1,11 +1,11 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Smarak.AR
 {
     /// <summary>
-    /// Time-of-day lighting presets for the HUD's "Time of day" chips: Live (ARKit light estimation, the default),
+    /// Time-of-day lighting presets, picked with the HUD's "Time of day" chips (SmarakHUD calls <see cref="Select"/> and
+    /// shows <see cref="preset"/>; this component has no UI of its own): Live (ARKit light estimation, the default),
     /// Dawn, Noon, Sunset and Moonlight. A preset sets the sun's direction, colour and intensity, the Trilight
     /// ambient, and a translucent screen tint that pushes the camera feed towards that time of day; changes blend
     /// over <see cref="k_BlendSeconds"/>.
@@ -37,14 +37,7 @@ namespace Smarak.AR
         const float k_BlendSeconds = 1.2f;
 
         [SerializeField] LightEstimator m_Estimator;
-        [SerializeField, Tooltip("One per Preset, in enum order.")] Button[] m_Chips;
         [SerializeField, Tooltip("Sky tint image on the far camera-space canvas (behind the Taj), raycast target off.")] Image m_Tint;
-
-        [Header("Chip colours (match the HUD)")]
-        [SerializeField] Color m_ChipOn = new Color(0.93f, 0.80f, 0.55f);
-        [SerializeField] Color m_ChipOff = new Color(1f, 1f, 1f, 0.16f);
-        [SerializeField] Color m_TextOn = new Color(0.16f, 0.12f, 0.06f);
-        [SerializeField] Color m_TextOff = Color.white;
 
         Light m_Light;
         float m_BaseIntensity;
@@ -55,7 +48,6 @@ namespace Smarak.AR
         Look m_From, m_To;
         float m_T = 1f;
         Preset m_Preset = Preset.Live;
-        UnityEngine.Events.UnityAction[] m_Handlers;
 
         public Preset preset => m_Preset;
 
@@ -82,22 +74,7 @@ namespace Smarak.AR
 
         void OnEnable()
         {
-            m_Handlers = new UnityEngine.Events.UnityAction[m_Chips.Length];
-            for (var i = 0; i < m_Chips.Length; i++)
-            {
-                var p = (Preset)i;
-                m_Handlers[i] = () => Select(p);
-                m_Chips[i].onClick.AddListener(m_Handlers[i]);
-            }
-            UpdateChips();
             ApplyTint(m_To.tint);
-        }
-
-        void OnDisable()
-        {
-            for (var i = 0; i < m_Chips.Length; i++)
-                if (m_Chips[i] != null)
-                    m_Chips[i].onClick.RemoveListener(m_Handlers[i]);
         }
 
         public void Select(Preset p)
@@ -119,7 +96,6 @@ namespace Smarak.AR
             m_To = LookFor(p);
             m_T = 0f;
             m_Light.useColorTemperature = false; // preset colours carry their own warmth
-            UpdateChips();
             Apply(); // no one-frame flash of the estimator's restored values
         }
 
@@ -180,20 +156,6 @@ namespace Smarak.AR
                 return;
             m_Tint.color = c;
             m_Tint.enabled = c.a > 0.001f;
-        }
-
-        void UpdateChips()
-        {
-            for (var i = 0; i < m_Chips.Length; i++)
-            {
-                if (m_Chips[i] == null)
-                    continue;
-                var on = i == (int)m_Preset;
-                m_Chips[i].image.color = on ? m_ChipOn : m_ChipOff;
-                var label = m_Chips[i].GetComponentInChildren<TMP_Text>(true);
-                if (label != null)
-                    label.color = on ? m_TextOn : m_TextOff;
-            }
         }
 
         /// <summary>

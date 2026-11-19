@@ -1,0 +1,84 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- AR HUD, per UI Redesign/smarak_ar_viewport_hud (no camera button, Taj label, 1:150 or tracking badge).
+         Shown while SmarakHUD is enabled (AppFlow turns it off on Home). Empty space ignores picking so AR taps reach
+         the scene; the instruction pill, buttons and the controls sheet swallow taps. Icons and live text are set by
+         SmarakHUD (Populate + Update). The guide card is still uGUI (migration Phase 3). -->
+    <Style src="../Theme/Tokens.uss" />
+    <Style src="../Theme/Components.uss" />
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="hud-screen" class="screen" picking-mode="Ignore" style="display: none;">
+        <ui:VisualElement name="hud-safe" class="safe-area" picking-mode="Ignore">
+
+            <ui:VisualElement name="hud-top" class="hud-top" picking-mode="Ignore">
+                <ui:VisualElement class="row hud-bar" picking-mode="Ignore">
+                    <ui:Button name="hud-home-button" class="btn btn--round">
+                        <ui:Label name="hud-home-icon" class="icon hud-round-icon" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:VisualElement class="row hud-mode" picking-mode="Ignore">
+                        <ui:VisualElement class="hud-mode__dot" picking-mode="Ignore" />
+                        <ui:Label text="AR VIEWPORT" class="hud-mode__label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="hud-bar__balance" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hud-instruction-pill" class="row hud-instruction">
+                    <ui:Label name="hud-hand-icon" class="icon icon--amber hud-instruction__icon" picking-mode="Ignore" />
+                    <ui:Label name="hud-instruction" class="hud-instruction__text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="spacer" picking-mode="Ignore" />
+
+            <ui:VisualElement name="hud-sheet" class="hud-sheet">
+                <ui:VisualElement class="row hud-sheet__header" picking-mode="Ignore">
+                    <ui:Label text="MODEL CONTROLS" class="hud-sheet__title" picking-mode="Ignore" />
+                    <ui:VisualElement class="dot dot--amber gap" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="hud-sliders" picking-mode="Ignore">
+                    <ui:VisualElement class="row hud-slider__labels" picking-mode="Ignore">
+                        <ui:Label text="Reconstruction" class="hud-label" picking-mode="Ignore" />
+                        <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                        <ui:Label name="hud-recon-value" text="100%" class="hud-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Slider name="hud-recon-slider" low-value="0" high-value="1" value="1" fill="true" class="slider hud-slider" />
+
+                    <ui:VisualElement class="row hud-slider__labels hud-block" picking-mode="Ignore">
+                        <ui:Label text="Shadows" class="hud-label" picking-mode="Ignore" />
+                        <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                        <ui:Label name="hud-shadow-value" text="60%" class="hud-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Slider name="hud-shadow-slider" low-value="0" high-value="1" value="0.6" fill="true" class="slider hud-slider" />
+
+                    <ui:Label text="Time of day" class="hud-label hud-block" picking-mode="Ignore" />
+                    <!-- One item per TimeOfDay.Preset, in enum order (names: "tod-" + preset, lower case). -->
+                    <ui:VisualElement name="hud-tod" class="row seg" picking-mode="Ignore">
+                        <ui:Button name="tod-live" class="seg__item"><ui:Label text="Live" class="seg__label" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="tod-dawn" class="seg__item seg__item--gap"><ui:Label text="Dawn" class="seg__label" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="tod-noon" class="seg__item seg__item--gap"><ui:Label text="Noon" class="seg__label" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="tod-sunset" class="seg__item seg__item--gap"><ui:Label text="Sunset" class="seg__label" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="tod-moon" class="seg__item seg__item--gap"><ui:Label text="Moon" class="seg__label" picking-mode="Ignore" /></ui:Button>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="hud-actions" class="row hud-actions" picking-mode="Ignore">
+                    <ui:Button name="hud-reset-button" class="btn btn--secondary hud-action hud-action--reset">
+                        <ui:Label text="Reset" class="btn__label hud-action__label" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="hud-planes-button" class="btn btn--secondary hud-action hud-action--planes hud-action--gap">
+                        <ui:Label name="hud-planes-icon" class="icon hud-action__icon" picking-mode="Ignore" />
+                        <ui:Label name="hud-planes-label" text="Hide planes" class="btn__label hud-action__label gap-xs" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="hud-lock-button" class="btn btn--primary hud-action hud-action--lock hud-action--gap">
+                        <ui:Label name="hud-lock-icon" class="icon hud-action__icon" picking-mode="Ignore" />
+                        <ui:Label name="hud-lock-label" text="Lock" class="btn__label hud-action__label gap-xs" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="hud-collapse-button" class="btn btn--secondary hud-action hud-collapse hud-action--gap">
+                        <ui:Label name="hud-collapse-icon" class="icon hud-collapse__icon" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label name="hud-disclaimer" text="Interpretation, not a survey-accurate model" class="hud-disclaimer" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

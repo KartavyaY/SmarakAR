@@ -12,7 +12,10 @@ namespace Smarak.Editor
     /// Headless UI Toolkit screenshots at iPhone 16 resolution (1179 x 2556 px, safe area 59 pt top / 34 pt bottom),
     /// through a PanelSettings targetTexture, plus a log of touch targets in points (Apple minimum 44 pt).
     /// Home: rendered with the longest and the shortest "Did you know?" fact; FAILS if the three blocks overlap, the
-    /// disclaimer runs into the home bar, or a button is under 44 pt. Never saves the scene.
+    /// disclaimer runs into the home bar, or a button is under 44 pt.
+    /// AR HUD: searching (longest instruction), controls, collapsed, and locked (longest button labels); FAILS if the
+    /// sheet leaves under <see cref="k_MinArRoomPt"/> of AR view under the top bar, runs into the disclaimer or the home
+    /// bar, a button label doesn't fit its button, or a target is under 44 pt. Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
     ///   -executeMethod Smarak.Editor.UiRenderCheck.Run   (output dir via env SMARAK_RENDER_DIR)
@@ -23,6 +26,7 @@ namespace Smarak.Editor
         const string k_ContentPath = "Assets/Guide/GuideContent.json";
         const int k_Width = 1179, k_Height = 2556;
         const float k_SafeTopPt = 59f, k_SafeBottomPt = 34f;
+        const float k_MinArRoomPt = 200f; // AR view left between the instruction pill and the expanded sheet
 
         public static void Run()
         {
@@ -81,7 +85,227 @@ namespace Smarak.Editor
                 ok &= CheckHome(root, panelBox.height, tag, log);
             }
             ok &= LogTargets(root, log);
+            ok &= SmokeHud(root, log);
+            ok &= RenderHud(root, rt, dir, panelBox.height, log);
             return ok;
+        }
+
+        /// <summary>The AR HUD states SmarakHUD can show, with Home hidden (as in AR).</summary>
+        static bool RenderHud(VisualElement root, RenderTexture rt, string dir, float panelHeight, System.Text.StringBuilder log)
+        {
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.Flex;
+            Smarak.AR.SmarakHUD.Populate(root);
+            var instruction = root.Q<Label>(Smarak.AR.SmarakHUD.k_Instruction);
+            var sheet = root.Q(Smarak.AR.SmarakHUD.k_Sheet);
+            var sliders = root.Q(Smarak.AR.SmarakHUD.k_Sliders);
+            void Tod(Smarak.AR.TimeOfDay.Preset on)
+            {
+                foreach (Smarak.AR.TimeOfDay.Preset p in System.Enum.GetValues(typeof(Smarak.AR.TimeOfDay.Preset)))
+                    root.Q<Button>(Smarak.AR.SmarakHUD.TodName(p)).EnableInClassList(Smarak.AR.SmarakHUD.k_TodOnClass, p == on);
+            }
+            var ok = true;
+
+            // Every instruction must fit the pill on one line (the shortest one sets the line height).
+            var texts = new[] { Smarak.AR.SmarakHUD.k_FindTable, Smarak.AR.SmarakHUD.k_TapToPlace, Smarak.AR.SmarakHUD.k_MarkerSeen,
+                Smarak.AR.SmarakHUD.k_Interact, Smarak.AR.SmarakHUD.k_Locked };
+            var pillEl = root.Q("hud-instruction-pill");
+            instruction.text = texts.OrderBy(t => t.Length).First();
+            Pump(root, log);
+            var oneLine = pillEl.worldBound.height;
+            foreach (var t in texts)
+            {
+                instruction.text = t;
+                Pump(root, log);
+                var h = pillEl.worldBound.height;
+                if (h > oneLine + 1f) { log.AppendLine($"FAIL: instruction wraps ({h:0} pt pill, one line is {oneLine:0}): '{t}'"); ok = false; }
+            }
+            log.AppendLine($"instruction pill: one line = {oneLine:0} pt, all {texts.Length} instructions checked");
+
+            // 1. Searching: no sheet, the longest "not placed yet" instruction.
+            sheet.style.display = DisplayStyle.None;
+            instruction.text = new[] { Smarak.AR.SmarakHUD.k_FindTable, Smarak.AR.SmarakHUD.k_TapToPlace, Smarak.AR.SmarakHUD.k_MarkerSeen }
+                .OrderByDescending(t => t.Length).First();
+            Pump(root, log);
+            Shot(rt, dir, "uitk_hud_1_searching", log);
+            ok &= CheckHud(root, panelHeight, "searching", false, log);
+
+            // 2. Placed: sheet expanded, values as SmarakHUD starts them.
+            sheet.style.display = DisplayStyle.Flex;
+            sliders.style.display = DisplayStyle.Flex;
+            instruction.text = Smarak.AR.SmarakHUD.k_Interact;
+            root.Q<Slider>(Smarak.AR.SmarakHUD.k_ReconSlider).SetValueWithoutNotify(1f);
+            root.Q<Slider>(Smarak.AR.SmarakHUD.k_ShadowSlider).SetValueWithoutNotify(0.6f);
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_ReconValue).text = "100%";
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_ShadowValue).text = "60%";
+            Tod(Smarak.AR.TimeOfDay.Preset.Live);
+            Pump(root, log);
+            Shot(rt, dir, "uitk_hud_2_controls", log);
+            ok &= CheckHud(root, panelHeight, "controls", true, log);
+            ok &= LogTargets(root, log);
+
+            // 3. Collapsed: header + buttons.
+            sliders.style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_CollapseIcon).style.rotate = new Rotate(180f);
+            Pump(root, log);
+            Shot(rt, dir, "uitk_hud_3_collapsed", log);
+            ok &= CheckHud(root, panelHeight, "collapsed", false, log);
+
+            // 4. Locked, planes hidden, Moon, a mid reconstruction value: the longest labels on every button.
+            sliders.style.display = DisplayStyle.Flex;
+            root.Q(Smarak.AR.SmarakHUD.k_CollapseIcon).style.rotate = new Rotate(0f);
+            instruction.text = Smarak.AR.SmarakHUD.k_Locked;
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_LockLabel).text = "Unlock";
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_LockIcon).text = Smarak.AR.Icons.LockOpen;
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_PlanesLabel).text = "Show planes";
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_PlanesIcon).text = Smarak.AR.Icons.Visible;
+            root.Q<Slider>(Smarak.AR.SmarakHUD.k_ReconSlider).SetValueWithoutNotify(0.45f);
+            root.Q<Slider>(Smarak.AR.SmarakHUD.k_ShadowSlider).SetValueWithoutNotify(0f);
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_ReconValue).text = "45%";
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_ShadowValue).text = "Off";
+            Tod(Smarak.AR.TimeOfDay.Preset.Moon);
+            Pump(root, log);
+            Shot(rt, dir, "uitk_hud_4_locked", log);
+            ok &= CheckHud(root, panelHeight, "locked", true, log);
+            ok &= LogTargets(root, log);
+            return ok;
+        }
+
+        /// <summary>
+        /// Runs the scene's real SmarakHUD view code (Bind, a collapse toggle, Unbind) against this UIDocument, so the
+        /// wiring (m_Ui, m_TimeOfDay, element names and types) is proven before a device test. Edit mode: nothing is
+        /// placed, no planes, no marker, so the sheet must be hidden and the instruction is the "find a table" one.
+        /// </summary>
+        static bool SmokeHud(VisualElement root, System.Text.StringBuilder log)
+        {
+            var hud = Object.FindAnyObjectByType<Smarak.AR.SmarakHUD>(FindObjectsInactive.Include);
+            if (hud == null) { log.AppendLine("FAIL: no SmarakHUD in the scene"); return false; }
+            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
+            void Call(string m) => typeof(Smarak.AR.SmarakHUD).GetMethod(m, inst).Invoke(hud, null);
+            var ok = true;
+            void Expect(bool cond, string what) { if (!cond) { log.AppendLine("FAIL: SmarakHUD smoke: " + what); ok = false; } }
+
+            var bound = (bool)typeof(Smarak.AR.SmarakHUD).GetMethod("Bind", inst).Invoke(hud, null);
+            Expect(bound, "Bind returned false (m_Ui unset or no hud-screen)");
+            if (!bound) return false;
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display == DisplayStyle.Flex, "hud-screen not shown after Bind");
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Sheet).style.display == DisplayStyle.None, "sheet shown with nothing placed");
+            Expect(root.Q<Label>(Smarak.AR.SmarakHUD.k_Instruction).text == Smarak.AR.SmarakHUD.k_FindTable, "instruction is not the find-a-table one");
+            Expect(root.Q<Label>(Smarak.AR.SmarakHUD.k_ReconValue).text == "100%", "reconstruction value not 100%");
+            Expect(root.Q<Label>(Smarak.AR.SmarakHUD.k_ShadowValue).text == "60%", "shadow value not 60%");
+            Expect(root.Q<Label>(Smarak.AR.SmarakHUD.k_LockLabel).text == "Lock", "lock label not Lock");
+            Expect(root.Q<Label>(Smarak.AR.SmarakHUD.k_PlanesLabel).text == "Hide planes", "planes label not Hide planes");
+            foreach (Smarak.AR.TimeOfDay.Preset p in System.Enum.GetValues(typeof(Smarak.AR.TimeOfDay.Preset)))
+                Expect(root.Q(Smarak.AR.SmarakHUD.TodName(p)).ClassListContains(Smarak.AR.SmarakHUD.k_TodOnClass) == (p == Smarak.AR.TimeOfDay.Preset.Live),
+                    $"time chip '{p}' highlight wrong");
+            Call("OnToggleCollapse");
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Sliders).style.display == DisplayStyle.None, "collapse did not hide the sliders");
+            Call("OnToggleCollapse");
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Sliders).style.display == DisplayStyle.Flex, "expand did not show the sliders");
+            // Picking: AR gaps must fall through (null), controls must catch taps. Needs layout, so pump first.
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Sheet).style.display = DisplayStyle.Flex;
+            Pump(root, log);
+            VisualElement PickCentre(VisualElement e) => root.panel.Pick(e.worldBound.center);
+            var sheetBox = root.Q(Smarak.AR.SmarakHUD.k_Sheet).worldBound;
+            var topBox = root.Q("hud-top").worldBound;
+            var gap = new Vector2(196f, (topBox.yMax + sheetBox.yMin) / 2f);
+            Expect(root.panel.Pick(gap) == null, $"AR gap at {gap} is picked by '{root.panel.Pick(gap)?.name}'");
+            var besideHome = new Vector2(150f, root.Q(Smarak.AR.SmarakHUD.k_HomeButton).worldBound.center.y);
+            Expect(root.panel.Pick(besideHome) == null, $"top bar gap is picked by '{root.panel.Pick(besideHome)?.name}'");
+            Expect(PickCentre(root.Q("hud-disclaimer")) == null, "disclaimer catches taps");
+            foreach (var n in new[] { Smarak.AR.SmarakHUD.k_HomeButton, Smarak.AR.SmarakHUD.k_LockButton, Smarak.AR.SmarakHUD.TodName(Smarak.AR.TimeOfDay.Preset.Dawn) })
+            {
+                var hit = PickCentre(root.Q(n));
+                var under = hit;
+                while (under != null && under.name != n) under = under.parent;
+                Expect(under != null, $"'{n}' does not catch taps (picked '{hit?.name}')");
+            }
+            Expect(PickCentre(root.Q("hud-instruction-pill")) != null, "instruction pill lets taps through");
+            Expect(root.panel.Pick(new Vector2(sheetBox.xMin + 6f, sheetBox.center.y)) != null, "sheet edge lets taps through");
+            root.Q(Smarak.AR.SmarakHUD.k_Sheet).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.Flex;
+
+            // Home -> AR -> Home cycle: unbind, collapse while hidden, bind again; state comes back, no double handlers.
+            Call("Unbind");
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display == DisplayStyle.None, "hud-screen still shown after Unbind");
+            Call("OnToggleCollapse");
+            typeof(Smarak.AR.SmarakHUD).GetMethod("Bind", inst).Invoke(hud, null);
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Sliders).style.display == DisplayStyle.None, "collapse not restored on rebind");
+            // Exactly one handler per button after the second Bind (Clickable.clicked's backing delegate).
+            foreach (var n in new[] { Smarak.AR.SmarakHUD.k_CollapseButton, Smarak.AR.SmarakHUD.k_ResetButton, Smarak.AR.SmarakHUD.TodName(Smarak.AR.TimeOfDay.Preset.Live) })
+            {
+                var clickable = root.Q<Button>(n).clickable;
+                var field = typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic);
+                var handlers = (field?.GetValue(clickable) as System.Delegate)?.GetInvocationList().Length ?? -1;
+                if (handlers < 0) log.AppendLine($"  (could not read handler count for '{n}')");
+                else Expect(handlers == 1, $"'{n}' has {handlers} click handlers after rebind");
+            }
+            Call("Unbind");
+            Expect(root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display == DisplayStyle.None, "hud-screen still shown after the second Unbind");
+            log.AppendLine(ok ? "SmarakHUD smoke: Bind / collapse / Unbind OK (wired to the scene's UIDocument)" : "SmarakHUD smoke FAILED");
+            return ok;
+        }
+
+        /// <summary>
+        /// Layout checks for one HUD state: AR room between the top block and the sheet (expanded only), sheet above the
+        /// disclaimer, disclaimer above the home bar, top block inside the screen, and every label inside its button.
+        /// </summary>
+        static bool CheckHud(VisualElement root, float panelHeight, string tag, bool expanded, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            var top = root.Q("hud-top").worldBound;
+            var pill = root.Q("hud-instruction-pill").worldBound;
+            var disclaimer = root.Q("hud-disclaimer").worldBound;
+            var sheetEl = root.Q(Smarak.AR.SmarakHUD.k_Sheet);
+            var bottomRoom = panelHeight - k_SafeBottomPt - disclaimer.yMax;
+            var line = $"hud ({tag}): top block {top.yMin:0}-{top.yMax:0} (pill {pill.width:0} x {pill.height:0} pt), " +
+                       $"disclaimer ends {disclaimer.yMax:0} ({bottomRoom:0} pt above the home bar)";
+            if (bottomRoom < -0.5f) { log.AppendLine($"FAIL: hud ({tag}) disclaimer runs into the home bar"); ok = false; }
+            if (pill.xMin < -0.5f || pill.xMax > 393.5f) { log.AppendLine($"FAIL: hud ({tag}) instruction pill wider than the screen"); ok = false; }
+            if (Shown(sheetEl))
+            {
+                var sheet = sheetEl.worldBound;
+                var room = sheet.yMin - top.yMax;
+                line += $", sheet {sheet.yMin:0}-{sheet.yMax:0} ({sheet.height:0} pt), AR room {room:0} pt";
+                if (sheet.yMax > disclaimer.yMin + 0.5f) { log.AppendLine($"FAIL: hud ({tag}) sheet overlaps the disclaimer"); ok = false; }
+                if (expanded && room < k_MinArRoomPt) { log.AppendLine($"FAIL: hud ({tag}) leaves only {room:0} pt of AR view (< {k_MinArRoomPt})"); ok = false; }
+                ok &= LabelsFit(root.Q("hud-actions"), tag, log);
+                if (Shown(root.Q(Smarak.AR.SmarakHUD.k_Sliders))) ok &= LabelsFit(root.Q("hud-tod"), tag, log);
+            }
+            log.AppendLine(line);
+            return ok;
+        }
+
+        /// <summary>Each button's children (text measured unwrapped) plus its padding must fit inside the button.</summary>
+        static bool LabelsFit(VisualElement row, string tag, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            foreach (var b in row.Query<Button>().ToList())
+            {
+                var s = b.resolvedStyle;
+                var need = s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth;
+                foreach (var c in b.Children())
+                {
+                    var cs = c.resolvedStyle;
+                    var w = c is TextElement t
+                        ? t.MeasureTextSize(t.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x
+                        : c.layout.width;
+                    if (c.ClassListContains("seg__label")) w += 8f; // the chip needs a little air around its word
+                    need += w + cs.marginLeft + cs.marginRight;
+                }
+                var have = b.worldBound.width;
+                if (need > have + 0.5f) { log.AppendLine($"FAIL: hud ({tag}) '{b.name}' needs {need:0} pt, has {have:0}"); ok = false; }
+                else log.AppendLine($"  fit {b.name,-20} {need:0} of {have:0} pt");
+            }
+            return ok;
+        }
+
+        static bool Shown(VisualElement e)
+        {
+            for (var x = e; x != null; x = x.parent)
+                if (x.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
         }
 
         /// <summary>Hero, steps and footer must not overlap, and the disclaimer must end above the home bar.</summary>
@@ -190,7 +414,7 @@ namespace Smarak.Editor
             var under = 0;
             root.Query<VisualElement>().Where(e => e is Button || e is Slider).ForEach(e =>
             {
-                if (e.resolvedStyle.display == DisplayStyle.None) return;
+                if (!Shown(e)) return;
                 var b = e.worldBound;
                 var small = b.width < 44f || b.height < 44f;
                 if (small) under++;

@@ -3,6 +3,9 @@
          Hosts ignore picking so empty space reaches the AR view; each screen decides what it swallows. -->
     <Style src="Theme/Tokens.uss" />
     <Style src="Theme/Components.uss" />
+    <ui:Template name="Hud" src="Screens/Hud.uxml" />
     <ui:Template name="Home" src="Screens/Home.uxml" />
+    <!-- Later children draw on top: the opaque Home covers the HUD while it fades. -->
+    <ui:Instance template="Hud" name="hud-host" class="screen" picking-mode="Ignore" />
     <ui:Instance template="Home" name="home-host" class="screen" picking-mode="Ignore" />
 </ui:UXML>

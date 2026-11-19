@@ -32,9 +32,6 @@ namespace Smarak.Editor
         const float k_Margin = 24f;       // screen edge -> panel
         const float k_Pad = 20f;          // panel edge -> content
         const float k_Touch = 96f;        // button height, ~47 pt
-        const float k_SliderHit = 90f;    // slider touch height, 44 pt; the visible track is thinner
-        const float k_Track = 14f;
-        const float k_Knob = 52f;
         const float k_ButtonFont = 30f;   // ~15 pt
         const float k_BodyFont = 32f;     // ~16 pt
         const float k_LabelFont = 28f;
@@ -42,7 +39,6 @@ namespace Smarak.Editor
         const int k_MaxQuestionChars = 20; // two chips share the card's row
         /// <summary>A long (50-word) Gemini answer, the most the prompt allows. Sizes the card body; rendered by HudRenderCheck.</summary>
         internal const string k_SampleAnswer = "The minarets tilt very slightly outward, a detail most visitors never notice. From the garden below they look perfectly upright, and if an earthquake ever toppled one, it would fall away from the tomb instead of onto it. The builders protected the mausoleum while keeping the whole composition beautifully balanced.";
-        const string k_Disclaimer = "Interpretation, not a survey-accurate model";
         const string k_SpriteDir = "Assets/UI/Generated";
 
         // "Heritage Lens" tokens (UI Redesign/, Google Stitch): zinc surfaces, 1 px borders, amber accent.
@@ -61,7 +57,6 @@ namespace Smarak.Editor
         // Older names, kept so every screen picks up the new look.
         static readonly Color k_Panel = new Color(k_Surface.r, k_Surface.g, k_Surface.b, 0.97f); // over the camera feed
         static readonly Color k_Secondary = k_BorderStrong; // outlined sprite: this rim, 25% of it as fill
-        static readonly Color k_Track_ = k_Border;
         static readonly Color k_HomeBg = k_Bg; // opaque: hides the camera feed
 
         static Sprite s_Rounded, s_Circle, s_Chevron, s_House, s_MapPin;
@@ -207,91 +202,8 @@ namespace Smarak.Editor
             hud.SetAsLastSibling();
             var inner = k_CanvasWidth - 2 * k_Margin - 2 * k_Pad; // content width inside a panel
 
-            // Top: instruction banner.
-            var banner = Panel("Instruction Panel", hud);
-            Anchor(banner, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(-2 * k_Margin, 124));
-            var homeBtn = Button("Home Button", banner, tmpRes, "", false, out var homeText);
-            Object.DestroyImmediate(homeText.gameObject);
-            Anchor((RectTransform)homeBtn.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(k_Touch, k_Touch));
-            var house = NewRect("House", homeBtn.transform);
-            Anchor(house, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48, 48));
-            var houseImg = house.gameObject.AddComponent<Image>();
-            houseImg.sprite = s_House; houseImg.color = Color.white; houseImg.raycastTarget = false;
-            var instruction = Text("Instruction", banner, "Move your phone slowly over a table", k_BodyFont, Color.white);
-            Stretch(instruction.rectTransform, Vector2.zero, Vector2.one, k_Pad);
-            instruction.rectTransform.offsetMin = new Vector2(14 + k_Touch + 12, k_Pad); // clear of the Home button
-
-            // Bottom: disclaimer, always visible.
-            var disclaimer = Text("Disclaimer", hud, k_Disclaimer, 22, new Color(1, 1, 1, 0.8f));
-            Anchor(disclaimer.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(-2 * k_Margin, 32));
-            disclaimer.fontStyle = FontStyles.Italic;
-
-            // Bottom: controls, shown once the monument is placed. Sizes itself to its content, so collapsing
-            // the slider group shrinks it to the button row.
-            var controls = Panel("Controls Panel", hud);
-            Anchor(controls, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-2 * k_Margin, 0));
-            var vl = controls.gameObject.AddComponent<VerticalLayoutGroup>();
-            vl.padding = new RectOffset((int)k_Pad, (int)k_Pad, 16, (int)k_Pad);
-            vl.spacing = 8;
-            vl.childControlWidth = vl.childControlHeight = true;
-            vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
-            var fit = controls.gameObject.AddComponent<ContentSizeFitter>();
-            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var sliderGroup = NewRect("Slider Group", controls);
-            var sgl = sliderGroup.gameObject.AddComponent<VerticalLayoutGroup>();
-            sgl.spacing = 0;
-            sgl.childControlWidth = sgl.childControlHeight = true;
-            sgl.childForceExpandWidth = true; sgl.childForceExpandHeight = false;
-            var slider = LabelledSlider(sliderGroup, "Reconstruction", 1f, out var reconValue);
-            var shadowSlider = LabelledSlider(sliderGroup, "Shadows", 0.6f, out var shadowValue);
-
-            // Time of day: one chip per TimeOfDay.Preset, in enum order. TimeOfDay colours the selected chip.
-            var todLabelRow = NewRect("Time Label Row", sliderGroup);
-            Fixed(todLabelRow.gameObject, 36);
-            var todLabel = Text("Time Label", todLabelRow, "Time of day", k_LabelFont, k_Accent);
-            todLabel.alignment = TextAlignmentOptions.MidlineLeft;
-            Stretch(todLabel.rectTransform, Vector2.zero, Vector2.one);
-            var chipRow = NewRect("Time Chips", sliderGroup);
-            Fixed(chipRow.gameObject, k_Touch);
-            var chipLayout = chipRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            chipLayout.spacing = 10;
-            chipLayout.childControlWidth = chipLayout.childControlHeight = true;
-            chipLayout.childForceExpandWidth = chipLayout.childForceExpandHeight = true;
-            var presetNames = System.Enum.GetNames(typeof(TimeOfDay.Preset));
-            var chips = new Button[presetNames.Length];
-            for (var i = 0; i < presetNames.Length; i++)
-            {
-                chips[i] = Button($"Time {presetNames[i]} Chip", chipRow, tmpRes, presetNames[i], false, out var chipLabel);
-                chips[i].image.sprite = s_Rounded; // filled amber when on, clear when off (TimeOfDay paints it; same start state here)
-                chips[i].image.color = i == 0 ? k_Accent : Color.clear;
-                chipLabel.color = i == 0 ? k_OnAccent : k_Muted;
-                chipLabel.fontSizeMax = 26; chipLabel.fontSizeMin = 20; chipLabel.fontSize = 26;
-            }
-
-            // Button row: Reset | Hide planes | Lock (primary) | collapse chevron.
-            var row = NewRect("Button Row", controls);
-            Fixed(row.gameObject, k_Touch);
-            var rowLayout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            rowLayout.spacing = 12;
-            rowLayout.childControlWidth = rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = false; // flexibleWidth shares the row; the chevron stays square
-            rowLayout.childForceExpandHeight = true;
-            var reset = Button("Reset Button", row, tmpRes, "Reset", false, out _);
-            var planesBtn = Button("Planes Button", row, tmpRes, "Hide planes", false, out var planesLabel);
-            var lockBtn = Button("Lock Button", row, tmpRes, "Lock", true, out var lockLabel);
-            var collapseBtn = Button("Collapse Button", row, tmpRes, "", false, out var collapseText);
-            Object.DestroyImmediate(collapseText.gameObject);
-            var chevron = NewRect("Chevron", collapseBtn.transform);
-            Anchor(chevron, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40));
-            var chevronImg = chevron.gameObject.AddComponent<Image>();
-            chevronImg.sprite = s_Chevron; chevronImg.color = Color.white; chevronImg.raycastTarget = false;
-            foreach (var b in new[] { reset, planesBtn, lockBtn })
-                b.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            var cle = collapseBtn.gameObject.AddComponent<LayoutElement>();
-            cle.minWidth = cle.preferredWidth = k_Touch; cle.flexibleWidth = 0;
-
-            controls.gameObject.SetActive(false);
+            // Top bar, instruction, controls sheet, time-of-day chips and disclaimer are UI Toolkit (Screens/Hud.uxml,
+            // migration Phase 2), driven by SmarakHUD. This uGUI root only keeps the guide card until Phase 3.
 
             // Bottom: guide card, replaces the controls panel while a part is open.
             // Body height comes from the longest fact at the real width, so nothing is hard-coded.
@@ -387,15 +299,6 @@ namespace Smarak.Editor
             // Wire the HUD script.
             var hudScript = hud.gameObject.AddComponent<SmarakHUD>();
             var so = new SerializedObject(hudScript);
-            so.FindProperty("m_Instruction").objectReferenceValue = instruction;
-            so.FindProperty("m_Slider").objectReferenceValue = slider;
-            so.FindProperty("m_ResetButton").objectReferenceValue = reset;
-            so.FindProperty("m_PlanesButton").objectReferenceValue = planesBtn;
-            so.FindProperty("m_PlanesLabel").objectReferenceValue = planesLabel;
-            so.FindProperty("m_ControlsPanel").objectReferenceValue = controls.gameObject;
-            so.FindProperty("m_ShadowSlider").objectReferenceValue = shadowSlider;
-            so.FindProperty("m_LockButton").objectReferenceValue = lockBtn;
-            so.FindProperty("m_LockLabel").objectReferenceValue = lockLabel;
             so.FindProperty("m_Guide").objectReferenceValue = guide;
             var estimator = Object.FindAnyObjectByType<LightEstimator>(FindObjectsInactive.Include);
             so.FindProperty("m_Sun").objectReferenceValue = estimator != null ? estimator.GetComponent<Light>() : null;
@@ -403,11 +306,6 @@ namespace Smarak.Editor
             so.FindProperty("m_PlaneManager").objectReferenceValue = planes;
             so.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             so.FindProperty("m_MenuManager").objectReferenceValue = menu;
-            so.FindProperty("m_SliderGroup").objectReferenceValue = sliderGroup.gameObject;
-            so.FindProperty("m_CollapseButton").objectReferenceValue = collapseBtn;
-            so.FindProperty("m_CollapseIcon").objectReferenceValue = chevron;
-            so.FindProperty("m_ReconstructionValue").objectReferenceValue = reconValue;
-            so.FindProperty("m_ShadowValue").objectReferenceValue = shadowValue;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var home = BuildHome(canvas, out var homeSafe, out var homeMain);
@@ -415,7 +313,6 @@ namespace Smarak.Editor
             var flow = app.gameObject.AddComponent<AppFlow>();
             var appSo = new SerializedObject(flow);
             appSo.FindProperty("m_Home").objectReferenceValue = home;
-            appSo.FindProperty("m_HomeButton").objectReferenceValue = homeBtn;
             appSo.FindProperty("m_Hud").objectReferenceValue = hud.gameObject;
             appSo.FindProperty("m_HudScript").objectReferenceValue = hudScript;
             appSo.FindProperty("m_Guide").objectReferenceValue = guide;
@@ -436,6 +333,8 @@ namespace Smarak.Editor
                 return false;
             }
             var homeScreenSo = new SerializedObject(homeScreen);
+            so.FindProperty("m_Ui").objectReferenceValue = homeScreen.GetComponent<UnityEngine.UIElements.UIDocument>();
+            so.FindProperty("m_Flow").objectReferenceValue = flow;
             home.transform.SetAsLastSibling(); // above the HUD and the template UI
 
             // Time of day: TimeOfDay on the sun, and a sky tint that darkens/warms only the camera feed. The tint is its
@@ -474,21 +373,13 @@ namespace Smarak.Editor
             var todSo = new SerializedObject(tod);
             todSo.FindProperty("m_Estimator").objectReferenceValue = estimator;
             todSo.FindProperty("m_Tint").objectReferenceValue = tintImg;
-            var chipsProp = todSo.FindProperty("m_Chips");
-            chipsProp.arraySize = chips.Length;
-            for (var i = 0; i < chips.Length; i++)
-                chipsProp.GetArrayElementAtIndex(i).objectReferenceValue = chips[i];
-            todSo.FindProperty("m_ChipOn").colorValue = k_Accent;   // segmented control: amber fill on,
-            todSo.FindProperty("m_ChipOff").colorValue = Color.clear; // nothing off (the track shows through)
-            todSo.FindProperty("m_TextOn").colorValue = k_OnAccent;
-            todSo.FindProperty("m_TextOff").colorValue = k_Muted;
             todSo.ApplyModifiedPropertiesWithoutUndo();
-            log.Append($"time of day: {chips.Length} chips, TimeOfDay on '{estimator.name}'\n");
+            so.FindProperty("m_TimeOfDay").objectReferenceValue = tod;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            log.Append($"time of day: TimeOfDay on '{estimator.name}', chips in Hud.uxml (SmarakHUD)\n");
             log.Append("home screen + AppFlow built (app opens on Home)\n");
 
             // Every reference must be set, on all six components (array elements included).
-            for (var i = 0; i < chips.Length; i++)
-                if (chips[i] == null) { log.Append($"FAIL: time chip {i} missing\n"); ok = false; }
             foreach (var target in new[] { so, guideSo, appSo, todSo, plannerSo, homeScreenSo })
             {
                 var it = target.GetIterator();
@@ -505,59 +396,6 @@ namespace Smarak.Editor
             if (!UiToolkitBuilder.CheckSaved(k_ScenePath, log)) { report = log.ToString(); return false; }
             report = log.Append("built Smarak HUD under '").Append(canvas.name).Append("', scene saved. OK").ToString();
             return true;
-        }
-
-        /// <summary>
-        /// One slider block: a label row (name left, value right) above a slider whose touch area is the full
-        /// 44 pt row while the visible track stays thin. A transparent image on the slider root catches touches.
-        /// </summary>
-        static Slider LabelledSlider(Transform parent, string label, float value, out TMP_Text valueText)
-        {
-            var labelRow = NewRect(label + " Label Row", parent);
-            Fixed(labelRow.gameObject, 36);
-            var name = Text(label + " Label", labelRow, label, k_LabelFont, k_Accent);
-            name.alignment = TextAlignmentOptions.MidlineLeft;
-            Stretch(name.rectTransform, Vector2.zero, Vector2.one);
-            valueText = Text(label + " Value", labelRow, "", k_LabelFont, Color.white);
-            valueText.alignment = TextAlignmentOptions.MidlineRight;
-            Stretch(valueText.rectTransform, Vector2.zero, Vector2.one);
-
-            var root = NewRect(label + " Slider", parent);
-            Fixed(root.gameObject, k_SliderHit);
-            var hit = root.gameObject.AddComponent<Image>();
-            hit.color = new Color(0, 0, 0, 0); // invisible touch area
-
-            var bg = NewRect("Background", root);
-            Anchor(bg, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-k_Knob, k_Track));
-            var bgImg = bg.gameObject.AddComponent<Image>();
-            bgImg.sprite = s_Rounded; bgImg.type = Image.Type.Sliced; bgImg.pixelsPerUnitMultiplier = 4f;
-            bgImg.color = k_Track_; bgImg.raycastTarget = false;
-
-            var fillArea = NewRect("Fill Area", root);
-            Anchor(fillArea, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-k_Knob, k_Track));
-            var fill = NewRect("Fill", fillArea);
-            Stretch(fill, Vector2.zero, new Vector2(0, 1));
-            var fillImg = fill.gameObject.AddComponent<Image>();
-            fillImg.sprite = s_Rounded; fillImg.type = Image.Type.Sliced; fillImg.pixelsPerUnitMultiplier = 4f;
-            fillImg.sprite = s_Gradient; fillImg.color = Color.white; fillImg.raycastTarget = false;
-
-            var handleArea = NewRect("Handle Slide Area", root);
-            Stretch(handleArea, Vector2.zero, Vector2.one);
-            handleArea.offsetMin = new Vector2(k_Knob / 2, 0); handleArea.offsetMax = new Vector2(-k_Knob / 2, 0);
-            var handle = NewRect("Handle", handleArea);
-            // The Slider stretches the handle to the slide area's height (anchors y 0..1), so the size is an offset.
-            Anchor(handle, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(k_Knob, k_Knob - k_SliderHit));
-            var handleImg = handle.gameObject.AddComponent<Image>();
-            handleImg.sprite = s_Knob; handleImg.color = Color.white; handleImg.raycastTarget = false;
-
-            var slider = root.gameObject.AddComponent<Slider>();
-            slider.fillRect = fill;
-            slider.handleRect = handle;
-            slider.targetGraphic = handleImg;
-            slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
-            slider.minValue = 0; slider.maxValue = 1; slider.value = value;
-            var colors = slider.colors; colors.pressedColor = new Color(0.9f, 0.9f, 0.9f); slider.colors = colors;
-            return slider;
         }
 
         static void Fixed(GameObject go, float height)

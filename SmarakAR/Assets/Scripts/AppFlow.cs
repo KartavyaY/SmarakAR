@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Samples.ARStarterAssets;
 using UnityEngine.XR.Interaction.Toolkit.Transformers;
@@ -7,14 +6,16 @@ using UnityEngine.XR.Interaction.Toolkit.Transformers;
 namespace Smarak.AR
 {
     /// <summary>
-    /// Top-level screens in the single AR scene: Home (opaque, full screen) and AR (the existing HUD).
+    /// Top-level screens in the single AR scene: Home (opaque, full screen) and AR (the HUD; its House button, drawn by
+    /// <see cref="SmarakHUD"/>, calls <see cref="ShowHome"/>).
     /// Home is drawn by <see cref="HomeScreen"/> (UI Toolkit), which polls <see cref="homeAlpha"/> and
     /// <see cref="homeFact"/>; <see cref="m_Home"/> is the old uGUI Home canvas, which still hosts the planner's Form
     /// and Route pages and fades with the same alpha.
     /// The AR session keeps running behind Home so going back to AR is instant and ARKit is never
     /// reconfigured; only placement and touch interaction are paused while Home is up:
     /// <list type="bullet">
-    /// <item>the HUD root is deactivated (SmarakHUD and GuideController stop; an open guide card is closed first),</item>
+    /// <item>the HUD root is deactivated (SmarakHUD and GuideController stop, which hides the UI Toolkit HUD screen; an
+    /// open guide card is closed first),</item>
     /// <item>the tap-to-place trigger is off and <see cref="MarkerPlacer.placementPaused"/> is set, so the marker
     /// can't place a Taj behind the menu,</item>
     /// <item>a placed monument can't be dragged, pinched or twisted (grab and transformer off).</item>
@@ -33,8 +34,6 @@ namespace Smarak.AR
 
         [SerializeField, Tooltip("uGUI Home canvas: opaque backdrop + the planner's Form/Route pages.")]
         CanvasGroup m_Home;
-        [SerializeField, Tooltip("House button on the uGUI HUD.")]
-        Button m_HomeButton;
         [SerializeField] GameObject m_Hud;
         [SerializeField] SmarakHUD m_HudScript;
         [SerializeField] GuideController m_Guide;
@@ -56,10 +55,6 @@ namespace Smarak.AR
         public float homeAlpha => m_Home.alpha;
         /// <summary>The "Did you know?" fact for this visit to Home (a new one on every EnterHome), or null.</summary>
         public string homeFact { get; private set; }
-
-        void OnEnable() => m_HomeButton.onClick.AddListener(ShowHome);
-
-        void OnDisable() => m_HomeButton.onClick.RemoveListener(ShowHome);
 
         void Awake()
         {
@@ -95,8 +90,8 @@ namespace Smarak.AR
 
         /// <summary>
         /// Home has faded out: unpause placement and bring the HUD back. Waiting for the fade (not just a frame) also
-        /// means the Explore tap's release is long gone, so the spawn trigger, which SmarakHUD re-enables on its next
-        /// Update when nothing is placed, can't turn that tap into a Taj at the bottom of the screen.
+        /// means the Explore tap's release is long gone, so the spawn trigger, which SmarakHUD re-enables as soon as the
+        /// HUD comes back (OnEnable -> Bind -> Refresh) when nothing is placed, can't turn that tap into a Taj at the bottom of the screen.
         /// </summary>
         void FinishAR()
         {

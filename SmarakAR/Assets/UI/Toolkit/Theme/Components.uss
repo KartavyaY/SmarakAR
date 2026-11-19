@@ -103,17 +103,19 @@ Label { padding: 0; margin: 0; }
 }
 .btn--round:hover { background-color: var(--raised); }
 
+/* Stitch slider: 6 pt zinc track, amber fill, white knob with an amber rim and glow. 44 pt touch height. */
 .slider { height: 44px; margin: 0; padding: 0; }
 .slider #unity-drag-container { height: 44px; }
 .slider #unity-tracker {
-    height: 4px; top: 50%; margin-top: -2px;
-    background-color: var(--border-strong);
-    border-width: 0; border-radius: 2px;
+    height: 6px; top: 50%; margin-top: -3px;
+    background-color: var(--border);
+    border-width: 0; border-radius: 3px;
 }
-.slider #unity-fill { background-color: var(--amber); border-radius: 2px; }
+.slider #unity-fill { background-color: var(--amber); border-radius: 3px; }
 .slider #unity-dragger {
     width: 22px; height: 22px; top: 50%; margin-top: -11px;
-    background-color: var(--amber-light);
-    border-width: 2px; border-color: #FFFFFF; border-radius: 11px;
+    background-color: #FFFFFF;
+    border-width: 2px; border-color: var(--amber); border-radius: 11px;
+    filter: drop-shadow(0px 0px 6px rgba(245, 158, 11, 0.7));
 }
 .slider #unity-dragger-border { display: none; }

@@ -10,8 +10,8 @@ namespace Smarak.Editor
     /// <summary>
     /// Headless HUD screenshots at iPhone 16 resolution (1179 x 2556 px, safe area 59 pt top / 34 pt bottom),
     /// plus a log of every button and slider's size in points (Apple's minimum touch target is 44 pt).
-    /// Renders the HUD states the scene cannot show in edit mode: searching, controls (and collapsed, if the
-    /// HUD has a "Slider Group"), and the guide card with the longest fact. Never saves the scene.
+    /// Renders what the uGUI canvas still draws: the guide card (longest fact, question answers) and the planner pages.
+    /// The HUD's top bar and controls are UI Toolkit (UiRenderCheck). Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
     ///   -executeMethod Smarak.Editor.HudRenderCheck.Run   (output dir via env SMARAK_RENDER_DIR)
@@ -93,38 +93,12 @@ namespace Smarak.Editor
             log.AppendLine($"canvas {canvasRect.width:0.0} x {canvasRect.height:0.0} units, scale {scale:0.000} px/unit, " +
                            $"1 unit = {scale / k_PxPerPt:0.000} pt, 44 pt = {44f * k_PxPerPt / scale:0} units");
 
-            var instruction = Find<TMP_Text>(hud, "Instruction");
-            var controls = FindGo(hud, "Controls Panel");
+            // The top bar, controls sheet and disclaimer are UI Toolkit since migration Phase 2 (UiRenderCheck renders
+            // them); this uGUI HUD only has the guide card left.
             var card = FindGo(hud, "Guide Card");
-            var sliderGroup = FindGo(hud, "Slider Group");
-
-            // 1. Searching: banner only.
-            SetActive(controls, false); SetActive(card, false);
-            if (instruction != null) instruction.text = "Point at the Smarak marker, or tap the table";
-            Shot(cam, rt, dir, "hud_1_searching", log);
-
-            // 2. Placed: controls expanded.
-            SetActive(controls, true);
-            if (instruction != null) instruction.text = "Pinch to scale · twist to rotate · drag to move";
-            if (sliderGroup != null) sliderGroup.SetActive(true);
-            // Value labels are filled by SmarakHUD at runtime; show what Start would.
-            var recon = Find<TMP_Text>(hud, "Reconstruction Value"); if (recon != null) recon.text = "100%";
-            var shadow = Find<TMP_Text>(hud, "Shadows Value"); if (shadow != null) shadow.text = "60%";
-            Shot(cam, rt, dir, "hud_2_controls", log);
-            LogTargets(hud, scale, log);
-
-            // 3. Collapsed (new HUD only).
-            if (sliderGroup != null)
-            {
-                sliderGroup.SetActive(false);
-                Shot(cam, rt, dir, "hud_3_collapsed", log);
-                sliderGroup.SetActive(true);
-            }
 
             // 4. Guide card with the longest fact.
-            SetActive(controls, false);
             SetActive(card, true);
-            if (instruction != null) instruction.text = "Tap a part of the Taj to learn about it";
             var content = Smarak.AR.GuideContent.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(k_ContentPath).text);
             string longest = "", title = "";
             Smarak.AR.GuidePart longestPart = null;

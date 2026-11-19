@@ -12,7 +12,8 @@ namespace Smarak.Editor
     /// <summary>
     /// UI Toolkit migration, Phase 1: the shared theme assets (Inter + Material Symbols
     /// FontAssets, PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and the "Smarak UI"
-    /// UIDocument (Root.uxml: Home for now) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>.
+    /// UIDocument (Root.uxml: the AR HUD and Home) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
+    /// screen is driven by <see cref="SmarakHUD"/> on the uGUI HUD root; HudBuilder wires it to this UIDocument.
     /// Not run on its own: HudBuilder calls <see cref="BuildUi"/> after it has built the uGUI HUD, the uGUI Home canvas
     /// (now only the planner pages' host) and AppFlow, so one "Build Demo HUD" run builds everything, in order.
     /// </summary>
@@ -68,6 +69,17 @@ namespace Smarak.Editor
                 if (tree.Q(name) == null) { log.Append($"FAIL: Root.uxml has no element '{name}'\n"); return null; }
             try { HomeScreen.Populate(tree); }
             catch (System.NullReferenceException) { log.Append("FAIL: Home.uxml is missing an icon label HomeScreen.Populate sets\n"); return null; }
+            // ...and every element SmarakHUD binds, with the right types, plus one time-of-day chip per preset.
+            foreach (var name in SmarakHUD.k_Required)
+                if (tree.Q(name) == null) { log.Append($"FAIL: Hud.uxml has no element '{name}'\n"); return null; }
+            foreach (var name in new[] { SmarakHUD.k_ReconSlider, SmarakHUD.k_ShadowSlider })
+                if (tree.Q<Slider>(name) == null) { log.Append($"FAIL: Hud.uxml '{name}' is not a Slider\n"); return null; }
+            foreach (var name in new[] { SmarakHUD.k_HomeButton, SmarakHUD.k_ResetButton, SmarakHUD.k_PlanesButton, SmarakHUD.k_LockButton, SmarakHUD.k_CollapseButton })
+                if (tree.Q<Button>(name) == null) { log.Append($"FAIL: Hud.uxml '{name}' is not a Button\n"); return null; }
+            foreach (TimeOfDay.Preset p in System.Enum.GetValues(typeof(TimeOfDay.Preset)))
+                if (tree.Q<Button>(SmarakHUD.TodName(p)) == null) { log.Append($"FAIL: Hud.uxml has no time-of-day button '{SmarakHUD.TodName(p)}'\n"); return null; }
+            try { SmarakHUD.Populate(tree); }
+            catch (System.NullReferenceException) { log.Append("FAIL: Hud.uxml is missing an icon label SmarakHUD.Populate sets\n"); return null; }
             log.Append($"ui toolkit: '{k_UiName}' (UIDocument Root.uxml + SafeArea + HomeScreen) wired to AppFlow + VisitPlanner\n");
             return home;
         }

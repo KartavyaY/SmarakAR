@@ -1,0 +1,146 @@
+/* AR HUD layout (Stitch smarak_ar_viewport_hud). Sizes are points. All fills opaque (see Tokens.uss). */
+
+/* ---- Top: home button + mode pill, instruction pill under it ---- */
+.hud-top { padding: 8px 20px 0 20px; align-items: center; }
+.hud-bar { align-self: stretch; justify-content: space-between; }
+.hud-round-icon { font-size: 22px; color: var(--text-3); }
+.hud-bar__balance { width: 44px; height: 44px; } /* keeps the pill centred where Stitch had the camera button */
+
+.hud-mode {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: #5A4016;          /* amber-500 30% over --raised */
+    background-color: var(--raised);
+}
+.hud-mode__dot {
+    width: 8px; height: 8px;
+    border-radius: 4px;
+    background-color: var(--amber-light);
+    filter: drop-shadow(0px 0px 4px rgba(245, 158, 11, 0.9));
+}
+.hud-mode__label {
+    margin-left: 8px;
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    letter-spacing: 1.4px;
+    color: var(--amber-text);
+}
+
+.hud-instruction {
+    margin-top: 12px;
+    max-width: 100%;
+    padding: 8px 16px;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--bg);
+}
+.hud-instruction__icon { font-size: 17px; flex-shrink: 0; }
+.hud-instruction__text {
+    margin-left: 8px;
+    flex-shrink: 1;
+    font-size: 12px;              /* Stitch size; every instruction fits on one line (UiRenderCheck) */
+    color: var(--text-2);
+    white-space: normal;
+}
+
+/* ---- Bottom: controls sheet ---- */
+.hud-sheet {
+    margin: 0 14px;
+    padding: 18px 16px 16px 16px; /* 16 not Stitch's 20 at the sides: room for "Show planes" + "Unlock" */
+    border-radius: 28px;
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--bg);
+}
+.hud-sheet__header {
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-color: var(--raised);    /* zinc-800 50% over --bg */
+}
+.hud-sheet__title {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    letter-spacing: 1.4px;
+    color: var(--text-3);
+}
+
+#hud-sliders { margin-top: 12px; }
+.hud-block { margin-top: 8px; }
+.hud-label { font-size: 13px; color: var(--text-2); }
+.hud-value {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 13px;
+    color: var(--amber-light);
+}
+/* 44 pt touch height, pulled up under its label row so the visible gap stays Stitch-tight. */
+.hud-slider { margin-top: -10px; }
+
+/* Time of day: segmented control. Each item is a 44 pt tall button; its label is the visible 36 pt chip. */
+.seg {
+    margin-top: 6px;
+    padding: 0 3px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--raised);
+}
+.seg__item {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 44px;
+    margin: 0;
+    padding: 4px 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.seg__item:hover, .seg__item:active, .seg__item:focus { background-color: rgba(0, 0, 0, 0); }
+.seg__item--gap { margin-left: 2px; }
+.seg__label {
+    flex-grow: 1;
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+.seg__item--on .seg__label {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    background-color: var(--amber);
+    color: var(--on-amber);
+}
+
+/* Action row: Reset and planes size to their text, Lock takes the rest, chevron is square. */
+.hud-actions { margin-top: 16px; }
+.hud-action {
+    height: 48px;
+    padding: 0 10px;
+    border-radius: var(--radius-l);
+    flex-shrink: 0;
+}
+.hud-action--gap { margin-left: 5px; }
+.hud-action--planes { min-width: 118px; } /* "Show planes" width, so Lock doesn't jump when the label flips */
+.hud-action--lock {
+    flex-grow: 1; flex-shrink: 1;
+    -unity-slice-scale: 0.5px;
+    filter: drop-shadow(0px 3px 8px rgba(245, 158, 11, 0.3)); /* Stitch shadow-lg amber/25, smaller than the CTA glow */
+}
+.hud-action__label { font-size: 12px; }
+/* Overrides Components' .btn--primary .btn__label (16 px, for the full-width CTA): same specificity, Hud.uss loads later. */
+.hud-action--lock .hud-action__label { -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset"); font-size: 12px; }
+.hud-action__icon { font-size: 16px; }
+.btn--secondary .hud-action__label { color: var(--text-3); }
+.btn--secondary .hud-action__icon { color: var(--muted); }
+.gap-xs { margin-left: 5px; }
+.hud-collapse { width: 44px; padding: 0; }
+.hud-collapse__icon { font-size: 22px; }
+
+.hud-disclaimer {
+    margin: 8px 0 4px 0;
+    font-size: 11px;
+    -unity-font-style: italic;
+    color: var(--subtle);
+    -unity-text-align: middle-center;
+}
