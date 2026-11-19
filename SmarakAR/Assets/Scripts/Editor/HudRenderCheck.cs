@@ -10,7 +10,7 @@ namespace Smarak.Editor
     /// <summary>
     /// Headless HUD screenshots at iPhone 16 resolution (1179 x 2556 px, safe area 59 pt top / 34 pt bottom),
     /// plus a log of every button and slider's size in points (Apple's minimum touch target is 44 pt).
-    /// Renders what the uGUI canvas still draws: the planner pages (the guide card moved to UI Toolkit, see UiRenderCheck).
+    /// Renders what the uGUI canvas still draws: the planner's Guide's tips panel (everything else is UI Toolkit, see UiRenderCheck).
     /// The HUD's top bar and controls are UI Toolkit (UiRenderCheck). Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
@@ -94,9 +94,9 @@ namespace Smarak.Editor
                            $"1 unit = {scale / k_PxPerPt:0.000} pt, 44 pt = {44f * k_PxPerPt / scale:0} units");
 
             // The whole AR HUD (top bar, controls sheet, guide card, disclaimer) is UI Toolkit since migration Phase 3;
-            // UiRenderCheck renders it. Only the planner pages are left here.
+            // UiRenderCheck renders it. Only the planner's Guide's tips panel is left here.
 
-            // 5. The uGUI Home canvas (planner pages host), if this scene has one.
+            // 5. The uGUI Home canvas (Guide's tips host), if this scene has one.
             Transform home = null;
             foreach (Transform child in canvas.transform)
                 if (child.name == "Smarak Home") home = child;
@@ -120,38 +120,15 @@ namespace Smarak.Editor
                 // Home itself (title, fact, steps, buttons) is UI Toolkit now: UiRenderCheck renders it (uitk_home_*.png).
                 // This canvas only hosts the planner pages below.
 
-                // Planner route page: a 4-hour Saturday route from the Taj East Gate (demo day).
+                // Guide's tips (still uGUI until migration Phase 6) for an 8-hour Saturday route. The route page itself is
+                // UI Toolkit since Phase 5: UiRenderCheck renders it (uitk_route_*.png).
                 if (planner != null && planner.data != null)
                 {
-                    // The form is UI Toolkit (Phase 4): UiRenderCheck renders it (uitk_planner_form_*.png).
                     planner.SetVisitor(2); // "History fan": the tips tag below names the visitor type the route was made for
                     var demoDay = new System.DateTime(2026, 11, 21);
-                    foreach (var (start, hours, tag) in new[] { ("taj_east_gate", 4, "4h"), ("agra_cantt", 8, "8h") })
-                    {
-                        var startName = System.Array.Find(planner.data.starts, x => x.id == start).name;
-                        var route = Smarak.AR.RoutePlanner.Plan(planner.data, start, hours * 60, demoDay.DayOfWeek);
-                        planner.Show(route, startName, hours, demoDay);
-                        planner.ShowPage(Smarak.AR.VisitPlanner.Page.Route);
-                        Shot(cam, rt, dir, $"hud_6_planner_route_{tag}", log);
-                    }
-                    // 8-hour route (the longest list) with the AR (Taj) row open: fact + map pin + View in AR, and the
-                    // list must still fit. The route on show is the last one of the loop above.
-                    var openRoute = Smarak.AR.RoutePlanner.Plan(planner.data, "agra_cantt", 480, demoDay.DayOfWeek);
-                    var openIndex = openRoute.stops.FindIndex(st => st.place.ar);
-                    if (openRoute.stops.Count < 2 || openIndex < 0) { log.AppendLine("FAIL: 8h sample route too short or has no AR stop to open"); return false; }
-                    planner.ToggleStop(openIndex);
-                    var routeList = FindGo(home, "Route List");
-                    if (routeList != null)
-                    {
-                        var listRt = (RectTransform)routeList.transform;
-                        UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
-                        var needH = UnityEngine.UI.LayoutUtility.GetPreferredHeight(listRt);
-                        log.AppendLine($"route list with a stop open: needs {needH:0} of {listRt.rect.height:0} units");
-                        if (needH > listRt.rect.height + 0.5f) { log.AppendLine("FAIL: route list overflows with a stop open"); return false; }
-                    }
-                    Shot(cam, rt, dir, "hud_6_planner_route_8h_open", log);
-                    LogTargets(home, scale, log);
-                    planner.ToggleStop(openIndex);
+                    var startName = System.Array.Find(planner.data.starts, x => x.id == "agra_cantt").name;
+                    planner.Show(Smarak.AR.RoutePlanner.Plan(planner.data, "agra_cantt", 480, demoDay.DayOfWeek), startName, 8, demoDay);
+                    planner.ShowPage(Smarak.AR.VisitPlanner.Page.Route);
 
                     // Guide's tips panel over the 8-hour route: offline, loading and a sample AI reply (longest case).
                     planner.OpenTips(true);
@@ -166,11 +143,7 @@ namespace Smarak.Editor
                         "- Akbar's Tomb is a long drive north, so agree the waiting time with your driver before you go in.");
                     Shot(cam, rt, dir, "hud_8_tips_ai", log); // tag names the visitor type the route was made for (History fan)
                     planner.OpenTips(false);
-                    // Friday: the Taj is closed, and the footnote says so.
-                    var friday = new System.DateTime(2026, 11, 20);
-                    planner.Show(Smarak.AR.RoutePlanner.Plan(planner.data, "taj_east_gate", 240, friday.DayOfWeek), "Taj East Gate", 4, friday);
-                    Shot(cam, rt, dir, "hud_7_planner_route_friday", log);
-                    LogTargets(home, scale, log);
+                    planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
                 }
                 else
                     log.AppendLine("no VisitPlanner / planner data on Home");

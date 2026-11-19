@@ -1,0 +1,158 @@
+/* Planner route page (Stitch smarak_route_itinerary_redesign). Sizes are points. All fills opaque (see Tokens.uss).
+   Stop cards and travel rows are built by VisitPlanner (BuildRouteSlots) with the classes below. Inside a card the
+   summary button, "View in AR" and the map pin are SIBLINGS (no button inside a button). */
+
+/* ---- Top bar: back, Directions, Guide's tips (fixed; the rest scrolls) ---- */
+.route-bar { padding: 8px 20px 8px 20px; }
+.route-round-icon { font-size: 22px; color: var(--text-3); }
+.route-head-btn { height: 44px; padding: 0 14px; border-radius: 22px; }
+.route-head-btn__icon { font-size: 18px; }
+.route-head-btn__label { -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset"); font-size: 14px; color: var(--text-2); }
+.route-tips-btn {
+    margin-left: 8px; /* .btn's margin: 0 beats .gap, so the gap lives here */
+    border-width: 1px;
+    border-color: var(--amber-tint-border);
+    background-color: var(--amber-tint);
+}
+.route-tips-btn:hover { background-color: var(--amber-tint); }
+.route-tips-btn .route-head-btn__icon, .route-tips-btn .route-head-btn__label { color: var(--amber-light); }
+
+/* ---- Scrolling body ---- */
+.route-scroll { flex-grow: 1; }
+.route-scroll #unity-content-container { padding: 4px 20px 24px 20px; }
+
+.route-head { margin-top: 10px; }
+.route-title-row { align-items: flex-end; }
+.route-title {
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 26px;
+    letter-spacing: -0.6px;
+    color: #FFFFFF;
+}
+.route-title-dot { width: 6px; height: 6px; border-radius: 3px; margin: 0 0 7px 3px; background-color: var(--amber); }
+.route-sub-row { margin-top: 6px; align-items: flex-start; }
+.route-sub__icon { font-size: 15px; margin-top: 1px; }
+.route-sub { flex-shrink: 1; font-size: 13px; color: var(--text-3); white-space: normal; }
+.route-chip { margin-top: 12px; align-self: flex-start; height: 26px; padding: 0 12px; }
+.route-chip__label { -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset"); font-size: 12px; color: var(--amber-text); }
+
+.route-notice {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: var(--radius-m);
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--raised);
+    font-size: 13px;
+    color: var(--text-3);
+    white-space: normal;
+}
+
+/* ---- Timeline ---- */
+.route-list { margin-top: 18px; padding-left: 30px; }
+.route-line { position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background-color: var(--amber-line); }
+
+.route-travel { height: 40px; }
+.route-travel__dot {
+    position: absolute; left: -23px; /* centred on .route-line (list x 11 = card x -19) */
+    width: 8px; height: 8px; border-radius: 4px;
+    background-color: var(--border-strong);
+}
+.route-travel__pill {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--surface);
+}
+.route-travel__icon { font-size: 15px; color: var(--muted); }
+.route-travel__text { font-size: 12px; color: var(--muted); }
+
+.route-stop {
+    border-radius: var(--radius-l);
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--surface);
+}
+.route-stop--ar { border-color: var(--amber-tint-border); }
+.route-stop__dot {
+    position: absolute; left: -26px; top: 15px; /* centred on .route-line and the time row */
+    width: 14px; height: 14px; border-radius: 7px;
+    border-width: 2px;
+    border-color: var(--border-strong);
+    background-color: var(--bg);
+}
+.route-stop--ar .route-stop__dot { border-color: var(--amber); background-color: var(--amber-tint); }
+
+/* Summary: the whole upper card is one button (opens / closes the details). */
+.route-stop__open {
+    height: auto;
+    padding: 0 14px 12px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    border-radius: var(--radius-l);
+}
+.route-stop__open:active { scale: 1 1; opacity: 0.85; }
+.route-stop__time {
+    height: 44px;
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 14px;
+    color: var(--amber-light);
+    -unity-text-align: middle-left;
+}
+.route-stop__name {
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 19px;
+    color: #FFFFFF;
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+.route-stop__detail {
+    margin-top: 6px;
+    -unity-font-definition: url("../Theme/Fonts/Inter Regular.asset"); /* the button's SemiBold would cascade */
+    font-size: 13px;
+    color: var(--text-3);
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+.route-stop__more {
+    margin-top: 8px;
+    align-self: flex-end;
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* View in AR: amber, top right of the card, over the time row's empty right side. */
+.route-ar {
+    position: absolute; top: 3px; right: 8px;
+    height: 46px; /* 44 lands at 43.9 pt after scaling */
+    padding: 0 12px;
+    border-radius: var(--radius-m);
+    background-color: var(--amber);
+}
+.route-ar:hover { background-color: var(--amber); }
+.route-ar__icon { font-size: 18px; color: var(--on-amber); }
+.route-ar__label { -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset"); font-size: 14px; color: var(--on-amber); }
+
+/* Details (open card): the fact and a map pin that opens the place in Google Maps. */
+.route-stop__details {
+    margin: 0 14px;
+    padding: 12px 0 14px 0;
+    border-top-width: 1px;
+    border-color: var(--border);
+    align-items: flex-start;
+}
+.route-stop__fact { flex-grow: 1; flex-shrink: 1; font-size: 13px; color: var(--text-2); white-space: normal; }
+.route-map {
+    margin-left: 12px;
+    flex-shrink: 0;
+    border-color: var(--amber-tint-border);
+    background-color: var(--amber-tint);
+}
+.route-map:hover { background-color: var(--amber-tint); }
+.route-map__icon { font-size: 22px; color: var(--amber-light); }
+
+.route-footnote { margin-top: 18px; font-size: 12px; color: var(--subtle); white-space: normal; -unity-text-align: upper-center; }

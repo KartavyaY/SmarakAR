@@ -24,6 +24,11 @@ namespace Smarak.Editor
     /// labels for a Thursday and a Friday / Back / Make my route / unbind + rebind, then shots on Saturday (demo day) and
     /// on a Thursday (Tomorrow = Friday, Taj closed: the tallest day cards). FAILS if a row runs into the CTA, the CTA into
     /// the home bar, the top bar items overlap, a label doesn't fit, or a target is under 44 pt.
+    /// Route page (Phase 5): the real VisitPlanner through BindRoute / Show / page switching (exactly one planner screen
+    /// per page) / taps on a stop / Guide's tips (route hides) / Back / unbind + rebind, then shots of a 4 h and an 8 h
+    /// Saturday route (top, one stop open, scrolled to the end), a Friday and an empty route. FAILS if the header items
+    /// overlap, "View in AR" covers the time, the footnote can't be scrolled into view, a card doesn't catch its own taps,
+    /// a label doesn't fit, or a target is under 44 pt. Never taps Directions, map pins or View in AR (they leave the app).
     /// Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
@@ -99,6 +104,7 @@ namespace Smarak.Editor
             ok &= SmokeGuide(root, content, log);
             ok &= RenderCard(root, rt, dir, panelBox.height, content, log);
             ok &= FormChecks(root, rt, dir, panelBox.height, log);
+            ok &= RouteChecks(root, rt, dir, panelBox.height, log);
             return ok;
         }
 
@@ -604,6 +610,213 @@ namespace Smarak.Editor
             return ok;
         }
 
+        // ---- route page (Phase 5) ----------------------------------------------------------------------------
+
+        static bool RouteChecks(VisualElement root, RenderTexture rt, string dir, float panelHeight, System.Text.StringBuilder log)
+        {
+            var planner = Object.FindAnyObjectByType<Smarak.AR.VisitPlanner>(FindObjectsInactive.Include);
+            if (planner == null || planner.data == null) { log.AppendLine("FAIL: no VisitPlanner / planner data in the scene"); return false; }
+            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
+            bool Call(string m) => (typeof(Smarak.AR.VisitPlanner).GetMethod(m, inst).Invoke(planner, null) as bool?) ?? true;
+            var clickedField = typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic);
+            System.Delegate Handlers(string n) => clickedField?.GetValue(root.Q<Button>(n).clickable) as System.Delegate;
+            void Click(string n) => (Handlers(n) as System.Action)?.Invoke();
+            var ok = true;
+            void Expect(bool cond, string what) { if (!cond) { log.AppendLine("FAIL: route smoke: " + what); ok = false; } }
+            string Text(string n) => root.Q<Label>(n).text;
+            bool Displayed(string n) => root.Q(n).style.display != DisplayStyle.None;
+            var form = root.Q(Smarak.AR.VisitPlanner.k_FormScreen);
+            var screen = root.Q(Smarak.AR.VisitPlanner.k_RouteScreen);
+            var scroll = root.Q<ScrollView>(Smarak.AR.VisitPlanner.k_Scroll);
+            var demoDay = k_DemoDay;
+            Smarak.AR.RoutePlanner.Route Plan(string start, int hours, System.DateTime day, int startMinute = -1) =>
+                startMinute < 0 ? Smarak.AR.RoutePlanner.Plan(planner.data, start, hours * 60, day.DayOfWeek)
+                                : Smarak.AR.RoutePlanner.Plan(planner.data, start, hours * 60, day.DayOfWeek, startMinute);
+            string StartName(string id) => System.Array.Find(planner.data.starts, x => x.id == id).name;
+            int StopsShown() => Enumerable.Range(0, planner.data.places.Length).Count(i => Displayed(Smarak.AR.VisitPlanner.RouteStopName(i)));
+
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.None;
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
+            Call("BindForm");
+            Expect(Call("BindRoute"), "BindRoute returned false (m_Ui unset or no route-screen)");
+            if (!ok) return false;
+
+            // Exactly one planner screen per page (Home is HomeScreen's: it shows only on Main).
+            foreach (Smarak.AR.VisitPlanner.Page page in System.Enum.GetValues(typeof(Smarak.AR.VisitPlanner.Page)))
+            {
+                planner.ShowPage(page);
+                Expect((form.style.display == DisplayStyle.Flex) == (page == Smarak.AR.VisitPlanner.Page.Form) &&
+                       (screen.style.display == DisplayStyle.Flex) == (page == Smarak.AR.VisitPlanner.Page.Route),
+                    $"page {page}: form {form.style.display}, route {screen.style.display}");
+                Expect(planner.onMainPage == (page == Smarak.AR.VisitPlanner.Page.Main), $"onMainPage wrong on {page}");
+            }
+
+            // 4 h Saturday from the Taj East Gate (demo day).
+            var r4 = Plan("taj_east_gate", 4, demoDay);
+            planner.Show(r4, StartName("taj_east_gate"), 4, demoDay);
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Route);
+            Expect(Text(Smarak.AR.VisitPlanner.k_RouteTitle) == "Your 4-hour route", $"title '{Text(Smarak.AR.VisitPlanner.k_RouteTitle)}'");
+            Expect(StopsShown() == r4.stops.Count, $"{StopsShown()} stop cards shown for {r4.stops.Count} stops");
+            Expect(Text(Smarak.AR.VisitPlanner.k_RouteChipLabel) == $"{r4.stops.Count} stops" || (r4.stops.Count == 1 && Text(Smarak.AR.VisitPlanner.k_RouteChipLabel) == "1 stop"), "stops chip");
+            Expect(Displayed(Smarak.AR.VisitPlanner.k_Directions) && Displayed(Smarak.AR.VisitPlanner.k_TipsOpen), "Directions / Guide's tips hidden on a route with stops");
+            for (var i = 0; i < r4.stops.Count; i++)
+            {
+                var n = Smarak.AR.VisitPlanner.RouteStopName(i);
+                Expect(Text(n + "-name") == r4.stops[i].place.name, $"stop {i} name");
+                Expect(Displayed(n + "-ar") == r4.stops[i].place.ar, $"stop {i} View in AR shown = {Displayed(n + "-ar")}, place ar = {r4.stops[i].place.ar}");
+                Expect(!Displayed(n + "-details"), $"stop {i} open on a new route");
+            }
+            Expect(!Displayed(Smarak.AR.VisitPlanner.RouteTravelName(0)) || r4.stops[0].travelBefore > 0, "travel row before a first stop with no travel");
+            Pump(root, log);
+            Shot(rt, dir, "uitk_route_4h", log);
+            ok &= CheckRoute(root, panelHeight, "4h", log);
+            ok &= LogTargets(root, log);
+
+            // Taps: open / close a stop, Guide's tips (route hides, comes back), Back to the form.
+            if (clickedField == null) { log.AppendLine("FAIL: Clickable.clicked not found: taps and handler counts can't be checked"); ok = false; }
+            else
+            {
+                var open0 = Smarak.AR.VisitPlanner.RouteStopName(0) + "-open";
+                Click(open0);
+                Expect(planner.openStop == 0 && Displayed(Smarak.AR.VisitPlanner.RouteStopName(0) + "-details") &&
+                       Text(Smarak.AR.VisitPlanner.RouteStopName(0) + "-more") == Smarak.AR.VisitPlanner.k_Less, "tap did not open stop 0");
+                Click(open0);
+                Expect(planner.openStop == -1 && !Displayed(Smarak.AR.VisitPlanner.RouteStopName(0) + "-details"), "second tap did not close stop 0");
+                Click(Smarak.AR.VisitPlanner.k_TipsOpen);
+                Expect(screen.style.display == DisplayStyle.None, "route still shown with the Guide's tips open (they draw under it)");
+                planner.OpenTips(false);
+                Expect(screen.style.display == DisplayStyle.Flex, "route not back after closing the tips");
+                Click(Smarak.AR.VisitPlanner.k_RouteBack);
+                Expect(planner.page == Smarak.AR.VisitPlanner.Page.Form && screen.style.display == DisplayStyle.None && form.style.display == DisplayStyle.Flex,
+                    "Back did not return to the form");
+                planner.ShowPage(Smarak.AR.VisitPlanner.Page.Route);
+            }
+
+            // 8 h Saturday from Agra Cantt (the longest list): top, an AR stop open, then scrolled to the end.
+            var r8 = Plan("agra_cantt", 8, demoDay);
+            planner.Show(r8, StartName("agra_cantt"), 8, demoDay);
+            Pump(root, log);
+            Shot(rt, dir, "uitk_route_8h", log);
+            ok &= CheckRoute(root, panelHeight, "8h", log);
+            var arIndex = r8.stops.FindIndex(st => st.place.ar);
+            if (r8.stops.Count < 2 || arIndex < 0) { log.AppendLine("FAIL: 8h sample route too short or has no AR stop to open"); ok = false; }
+            else
+            {
+                planner.ToggleStop(arIndex);
+                Pump(root, log);
+                Shot(rt, dir, "uitk_route_8h_open", log);
+                ok &= CheckRoute(root, panelHeight, "8h open", log);
+                ok &= LogTargets(root, log);
+                // The open AR card: the map pin and View in AR catch their own taps, the summary the rest.
+                var n = Smarak.AR.VisitPlanner.RouteStopName(arIndex);
+                foreach (var (target, at) in new[] { (n + "-ar", root.Q(n + "-ar").worldBound.center), (n + "-map", root.Q(n + "-map").worldBound.center),
+                             (n + "-open", new Vector2(root.Q(n + "-open").worldBound.xMin + 30f, root.Q(n + "-name").worldBound.center.y)) })
+                {
+                    var hit = root.panel.Pick(at);
+                    var under = hit;
+                    while (under != null && under.name != target) under = under.parent;
+                    Expect(under != null, $"'{target}' does not catch taps at ({at.x:0},{at.y:0}) (picked '{hit?.name}')");
+                }
+                var footnote = root.Q(Smarak.AR.VisitPlanner.k_Footnote);
+                // To the end (headless, the setter doesn't clamp, so compute the range).
+                scroll.scrollOffset = new Vector2(0f, Mathf.Max(0f, scroll.contentContainer.layout.height - scroll.contentViewport.layout.height));
+                Pump(root, log);
+                var view = scroll.contentViewport.worldBound;
+                var fn = footnote.worldBound;
+                log.AppendLine($"route (8h open, scrolled {scroll.scrollOffset.y:0} pt): footnote {fn.yMin:0}-{fn.yMax:0}, viewport {view.yMin:0}-{view.yMax:0}");
+                Expect(fn.yMax <= view.yMax + 0.5f && fn.yMin >= view.yMin - 0.5f && fn.height > 1f, "footnote can't be scrolled into view");
+                Shot(rt, dir, "uitk_route_8h_end", log);
+                planner.ToggleStop(arIndex);
+            }
+
+            // Home -> AR -> Home: unbind, make a Friday route while unbound, bind again; it draws, one handler per button.
+            Call("UnbindRoute");
+            Expect(screen.style.display == DisplayStyle.None, "route still shown after UnbindRoute");
+            var friday = k_Friday;
+            var rf = Plan("taj_east_gate", 4, friday);
+            planner.Show(rf, StartName("taj_east_gate"), 4, friday);
+            Call("BindRoute");
+            Expect(screen.style.display == DisplayStyle.Flex, "route not shown on rebind while on the Route page");
+            Expect(!rf.stops.Exists(st => st.place.id == "taj") && Text(Smarak.AR.VisitPlanner.k_Footnote).Contains("Taj Mahal is closed on Fridays"),
+                $"Friday route: footnote '{Text(Smarak.AR.VisitPlanner.k_Footnote)}'");
+            Expect(StopsShown() == rf.stops.Count, "Friday route drawn on rebind");
+            if (clickedField != null)
+                foreach (var n in new[] { Smarak.AR.VisitPlanner.k_RouteBack, Smarak.AR.VisitPlanner.k_Directions, Smarak.AR.VisitPlanner.k_TipsOpen,
+                             Smarak.AR.VisitPlanner.RouteStopName(0) + "-open", Smarak.AR.VisitPlanner.RouteStopName(0) + "-ar", Smarak.AR.VisitPlanner.RouteStopName(0) + "-map" })
+                {
+                    var count = Handlers(n)?.GetInvocationList().Length ?? 0;
+                    Expect(count == 1, $"'{n}' has {count} click handlers after rebind");
+                }
+            Pump(root, log);
+            Shot(rt, dir, "uitk_route_friday", log);
+            ok &= CheckRoute(root, panelHeight, "friday", log);
+
+            // Empty: 30 min before closing. Notice shown; no chip, Directions or Guide's tips.
+            var empty = Plan("taj_east_gate", 8, demoDay, planner.data.dayEndMinutes - 30);
+            planner.Show(empty, StartName("taj_east_gate"), 8, demoDay);
+            Expect(empty.stops.Count == 0 && StopsShown() == 0, "late route should be empty");
+            Expect(Displayed(Smarak.AR.VisitPlanner.k_Notice) && Text(Smarak.AR.VisitPlanner.k_Notice).StartsWith("Too late"), $"empty notice '{Text(Smarak.AR.VisitPlanner.k_Notice)}'");
+            Expect(!Displayed(Smarak.AR.VisitPlanner.k_RouteChip) && !Displayed(Smarak.AR.VisitPlanner.k_Directions) && !Displayed(Smarak.AR.VisitPlanner.k_TipsOpen),
+                "chip / Directions / Guide's tips shown on an empty route");
+            Pump(root, log);
+            Shot(rt, dir, "uitk_route_empty", log);
+            ok &= CheckRoute(root, panelHeight, "empty", log);
+
+            // Picking: the opaque route swallows taps on its title.
+            Expect(root.panel.Pick(new Vector2(196f, root.Q("route-head").worldBound.center.y)) != null, "the route lets a tap on its title through");
+
+            Call("UnbindRoute");
+            Call("UnbindForm");
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.Flex;
+            log.AppendLine(ok ? "route page smoke + layout OK (wired to the scene's UIDocument)" : "route page FAILED");
+            return ok;
+        }
+
+        /// <summary>Header items apart and inside the screen, labels inside their buttons, View in AR clear of the time.</summary>
+        static bool CheckRoute(VisualElement root, float panelHeight, string tag, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            var back = root.Q(Smarak.AR.VisitPlanner.k_RouteBack).worldBound;
+            var dirEl = root.Q(Smarak.AR.VisitPlanner.k_Directions);
+            var tipsEl = root.Q(Smarak.AR.VisitPlanner.k_TipsOpen);
+            var scroll = root.Q(Smarak.AR.VisitPlanner.k_Scroll).worldBound;
+            var line = $"route ({tag}): back ends {back.xMax:0}";
+            var left = back.xMax;
+            foreach (var e in new[] { dirEl, tipsEl })
+            {
+                if (!Shown(e)) continue;
+                var b = e.worldBound;
+                line += $" | {e.name} {b.xMin:0}-{b.xMax:0}";
+                if (b.xMin < left + 4f - 0.5f) { log.AppendLine($"FAIL: route ({tag}) header '{e.name}' overlaps the item before it"); ok = false; }
+                left = b.xMax;
+            }
+            if (left > 393.5f - 20f) { log.AppendLine($"FAIL: route ({tag}) header runs past the margin ({left:0} pt)"); ok = false; }
+            var bottomRoom = panelHeight - k_SafeBottomPt - scroll.yMax;
+            line += $", list {scroll.yMin:0}-{scroll.yMax:0} ({bottomRoom:0} pt above the home bar)";
+            if (bottomRoom < -0.5f) { log.AppendLine($"FAIL: route ({tag}) list runs into the home bar"); ok = false; }
+            log.AppendLine(line);
+            ok &= LabelsFit(root.Q("route-bar"), "route " + tag, log);
+            var planner = Object.FindAnyObjectByType<Smarak.AR.VisitPlanner>(FindObjectsInactive.Include);
+            for (var i = 0; i < planner.data.places.Length; i++)
+            {
+                var n = Smarak.AR.VisitPlanner.RouteStopName(i);
+                if (!Shown(root.Q(n))) continue;
+                var time = root.Q<Label>(n + "-time");
+                var timeEnd = time.worldBound.xMin + time.MeasureTextSize(time.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                var ar = root.Q(n + "-ar");
+                if (Shown(ar))
+                {
+                    ok &= ButtonFits((Button)ar, "route " + tag, log);
+                    if (ar.worldBound.xMin < timeEnd + 8f) { log.AppendLine($"FAIL: route ({tag}) View in AR covers the time on stop {i}"); ok = false; }
+                }
+                var travel = root.Q<Label>(Smarak.AR.VisitPlanner.RouteTravelName(i) + "-text");
+                if (Shown(travel) && travel.worldBound.height > 20f) { log.AppendLine($"FAIL: route ({tag}) travel line wraps: '{travel.text}'"); ok = false; }
+            }
+            return ok;
+        }
+
         /// <summary>Top bar items apart, every row above the CTA, the CTA above the home bar, labels inside their buttons.</summary>
         static bool CheckForm(VisualElement root, float panelHeight, string tag, System.Text.StringBuilder log)
         {
@@ -674,6 +887,14 @@ namespace Smarak.Editor
         {
             var ok = true;
             foreach (var b in row.Query<Button>().ToList())
+                ok &= ButtonFits(b, tag, log);
+            return ok;
+        }
+
+        static bool ButtonFits(Button b, string tag, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            if (!Shown(b)) return true; // hidden (e.g. Directions on an empty route): nothing to fit
             {
                 var s = b.resolvedStyle;
                 var need = s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth;

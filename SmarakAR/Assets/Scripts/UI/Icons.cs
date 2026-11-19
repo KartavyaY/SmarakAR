@@ -12,10 +12,10 @@ namespace Smarak.AR
             Lock = "\ue899", LockOpen = "\ue898", Visible = "\ue8f4", Hidden = "\ue8f5", ExpandMore = "\ue5cf",
             Forward = "\ue5cc", Mosque = "\ueab2", Fort = "\ueaad", Train = "\ue570", Place = "\ue0c8",
             TripOrigin = "\ue57b", Schedule = "\ue8b5", Calendar = "\ue935", Event = "\ue878", Sunny = "\ue430",
-            Group = "\ue7ef", ArrowForward = "\ue5c8";
+            Group = "\ue7ef", ArrowForward = "\ue5c8", Star = "\ue838", Car = "\ue531";
 
         public static readonly string[] All = { Home, Scan, Info, Map, Layers, Touch, ViewAR, Hand, Back, Close,
             Lock, LockOpen, Visible, Hidden, ExpandMore, Forward, Mosque, Fort, Train, Place, TripOrigin, Schedule, Calendar,
-            Event, Sunny, Group, ArrowForward };
+            Event, Sunny, Group, ArrowForward, Star, Car };
     }
 }

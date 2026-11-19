@@ -124,6 +124,39 @@ namespace Smarak.Editor
             { log.Append("FAIL: PlannerForm.uxml plan-form-screen must start hidden (display: none), or it covers Home and the Route page before VisitPlanner binds\n"); return null; }
             try { VisitPlanner.PopulateForm(tree); }
             catch (System.NullReferenceException) { log.Append("FAIL: PlannerForm.uxml is missing an icon label VisitPlanner.PopulateForm sets\n"); return null; }
+            // ...and the route page (migration Phase 5): fixed elements, types, hidden start, and the slots VisitPlanner builds.
+            foreach (var name in VisitPlanner.RouteRequired())
+                if (tree.Q(name) == null) { log.Append($"FAIL: Route.uxml has no element '{name}'\n"); return null; }
+            foreach (var name in new[] { VisitPlanner.k_RouteBack, VisitPlanner.k_Directions, VisitPlanner.k_TipsOpen })
+                if (tree.Q<Button>(name) == null) { log.Append($"FAIL: Route.uxml '{name}' is not a Button\n"); return null; }
+            foreach (var name in new[] { VisitPlanner.k_RouteTitle, VisitPlanner.k_RouteSub, VisitPlanner.k_RouteChipLabel, VisitPlanner.k_Notice, VisitPlanner.k_Footnote })
+                if (tree.Q<Label>(name) == null) { log.Append($"FAIL: Route.uxml '{name}' is not a Label\n"); return null; }
+            if (tree.Q<ScrollView>(VisitPlanner.k_Scroll) == null) { log.Append($"FAIL: Route.uxml '{VisitPlanner.k_Scroll}' is not a ScrollView\n"); return null; }
+            var routeSrc = System.IO.File.ReadAllText("Assets/UI/Toolkit/Screens/Route.uxml");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(routeSrc, $"name=\"{VisitPlanner.k_RouteScreen}\"[^>]*style=\"display: none;\""))
+            { log.Append("FAIL: Route.uxml route-screen must start hidden (display: none), or it covers Home before VisitPlanner binds\n"); return null; }
+            try { VisitPlanner.PopulateRoute(tree); }
+            catch (System.NullReferenceException) { log.Append("FAIL: Route.uxml is missing an icon label VisitPlanner.PopulateRoute sets\n"); return null; }
+            var slots = planner.data.places.Length;
+            VisitPlanner.BuildRouteSlots(tree.Q(VisitPlanner.k_RouteList), slots);
+            VisitPlanner.BuildRouteSlots(tree.Q(VisitPlanner.k_RouteList), slots); // a rebind must not double the slots
+            if (tree.Q(VisitPlanner.RouteStopName(slots)) != null || tree.Query(VisitPlanner.RouteStopName(0)).ToList().Count != 1 || tree.Q(VisitPlanner.k_RouteLine) == null)
+            { log.Append("FAIL: BuildRouteSlots built the wrong number of slots or removed the timeline line\n"); return null; }
+            for (var i = 0; i < slots; i++)
+            {
+                var n = VisitPlanner.RouteStopName(i);
+                foreach (var b in new[] { n + "-open", n + "-ar", n + "-map" })
+                    if (tree.Q<Button>(b) == null) { log.Append($"FAIL: route slot '{b}' is not a Button\n"); return null; }
+                if (tree.Q<Button>(n + "-open").Query<Button>().ToList().Count != 1) // Query includes the root { log.Append($"FAIL: route slot {i} nests a button in the summary button\n"); return null; }
+                foreach (var l in new[] { n + "-time", n + "-name", n + "-detail", n + "-more", n + "-fact", VisitPlanner.RouteTravelName(i) + "-text" })
+                    if (tree.Q<Label>(l) == null) { log.Append($"FAIL: route slot label '{l}' missing\n"); return null; }
+            }
+            // Route text glyphs the Inter FontAsset must draw (the stop hint arrows and the middle dot).
+            var inter = AssetDatabase.LoadAssetAtPath<FontAsset>($"{k_FontDir}/Inter Regular.asset");
+            foreach (var ch in VisitPlanner.k_More + VisitPlanner.k_Less + "·")
+                if (ch != ' ' && (inter == null || !inter.HasCharacter(ch, false, true)))
+                { log.Append($"FAIL: Inter Regular has no '{ch}' (U+{(int)ch:X4}) for the route page\n"); return null; }
+            log.Append($"route page: {slots} stop slots, elements and glyphs checked\n");
             log.Append($"ui toolkit: '{k_UiName}' (UIDocument Root.uxml + SafeArea + HomeScreen) wired to AppFlow + VisitPlanner\n");
             return home;
         }

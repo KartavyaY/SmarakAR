@@ -4,9 +4,8 @@ using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
-using UnityEngine.UI;
-using UnityEngine.UIElements;       // for the Q<> extension methods (the form)
-using Button = UnityEngine.UI.Button; // the uGUI route page's buttons; the form's are UIE.Button
+using UnityEngine.UIElements;       // for the Q<> extension methods (form and route)
+using Button = UnityEngine.UI.Button; // the uGUI Guide's tips Close button; the form's and route's are UIE.Button
 using UIE = UnityEngine.UIElements;
 
 namespace Smarak.AR
@@ -16,13 +15,15 @@ namespace Smarak.AR
     /// <see cref="HomeScreen"/> draws Home, and its Plan My Visit button calls <see cref="OpenForm"/>. Form: the UI Toolkit
     /// "plan-form-screen" (Screens/PlannerForm.uxml), bound by name like SmarakHUD (on enable, retried from Update,
     /// unbound on disable); it picks a start point, the time available, the day (Today / Tomorrow, with the weekday and
-    /// any closure from <see cref="PlannerData.Place.closedOn"/>) and who is visiting. Route: still uGUI, a page inside
-    /// the old Home canvas this component sits on (AppFlow deactivates it in AR, which unbinds the form). It
-    /// lists the stops <see cref="RoutePlanner"/> picks, with arrival times, time to spend and travel
-    /// between them. A stop with an AR reconstruction (the Taj) gets "View in AR", which goes to AR via AppFlow.
-    /// "Directions" opens Google Maps with the whole route. Tapping a stop row opens it (one at a time) to show a short
-    /// fact and a map-pin button that opens that place in Google Maps; tapping it again closes it.
-    /// The page shown is kept across Home -> AR -> Home, so the route is still there when you come back.
+    /// any closure from <see cref="PlannerData.Place.closedOn"/>) and who is visiting. Route: the UI Toolkit "route-screen"
+    /// (Screens/Route.uxml), bound the same way; a scrolling timeline of the stops <see cref="RoutePlanner"/> picks, with
+    /// arrival times, time to spend and travel between them. A stop with an AR reconstruction (the Taj) gets "View in AR",
+    /// which goes to AR via AppFlow. "Directions" opens Google Maps with the whole route. Tapping a stop card opens it
+    /// (one at a time) to show a short fact and a map-pin button that opens that place in Google Maps.
+    /// Guide's tips are still the uGUI panel on the old Home canvas this component sits on (migration Phase 6 moves them):
+    /// while it is open the route screen hides, since the UI Toolkit panel draws above every canvas.
+    /// AppFlow deactivates this object in AR, which unbinds both screens; the route on show is kept in fields and drawn
+    /// again on rebind, so it is still there when you come back.
     /// </summary>
     /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.</remarks>
     public class VisitPlanner : MonoBehaviour
@@ -45,7 +46,6 @@ namespace Smarak.AR
             k_VisitorPrompt.Length == k_Visitors.Length && k_VisitorTag.Length == k_Visitors.Length && k_VisitorPrompt[0] == null;
         /// <summary>Hint under a stop's time, closed / open. Public so the builder checks the font has the glyphs.</summary>
         public const string k_More = "More \u203A", k_Less = "Less \u2039";
-        const float k_TextRightPad = 20f; // matches HudBuilder's panel padding
 
         public enum Page { Main, Form, Route } // Main = 0: edit-mode render checks never run Awake
 
@@ -80,6 +80,33 @@ namespace Smarak.AR
             return true;
         }
 
+        // Route element names in Route.uxml (checked by UiToolkitBuilder). Stop slots are built in C#: see BuildRouteSlots.
+        public const string k_RouteScreen = "route-screen", k_RouteBack = "route-back", k_Directions = "route-directions",
+            k_TipsOpen = "route-tips", k_RouteTitle = "route-title", k_RouteSub = "route-sub", k_RouteChip = "route-chip",
+            k_RouteChipLabel = "route-chip-label", k_Notice = "route-notice", k_RouteList = "route-list",
+            k_RouteLine = "route-line", k_Footnote = "route-footnote", k_Scroll = "route-scroll";
+        static readonly string[] k_RouteIcons = { "route-back-icon", "route-dir-icon", "route-tips-icon", "route-sub-icon" };
+        public static string RouteStopName(int i) => "route-stop-" + i;     // + "-open", "-ar", "-map", "-details", "-time", ...
+        public static string RouteTravelName(int i) => "route-travel-" + i; // + "-text"
+
+        public static IEnumerable<string> RouteRequired()
+        {
+            foreach (var n in new[] { k_RouteScreen, k_RouteBack, k_Directions, k_TipsOpen, k_RouteTitle, k_RouteSub, k_RouteChip,
+                         k_RouteChipLabel, k_Notice, k_RouteList, k_RouteLine, k_Footnote, k_Scroll })
+                yield return n;
+            foreach (var n in k_RouteIcons) yield return n;
+        }
+
+        static bool RouteTypesOk(UIE.VisualElement root, out string bad)
+        {
+            bad = null;
+            foreach (var n in new[] { k_RouteBack, k_Directions, k_TipsOpen }) if (!(root.Q(n) is UIE.Button)) { bad = n; return false; }
+            foreach (var n in new[] { k_RouteTitle, k_RouteSub, k_RouteChipLabel, k_Notice, k_Footnote }) if (!(root.Q(n) is UIE.Label)) { bad = n; return false; }
+            foreach (var n in k_RouteIcons) if (!(root.Q(n) is UIE.Label)) { bad = n; return false; }
+            if (!(root.Q(k_Scroll) is UIE.ScrollView)) { bad = k_Scroll; return false; }
+            return true;
+        }
+
         public static IEnumerable<string> FormRequired()
         {
             yield return k_FormScreen; yield return k_FormBack; yield return k_City; yield return k_MakeRoute;
@@ -95,9 +122,10 @@ namespace Smarak.AR
         [SerializeField, Tooltip("The \"Smarak UI\" UIDocument (Root.uxml), which holds the planner form.")]
         UIE.UIDocument m_Ui;
 
-        [Header("Pages (uGUI, inside the Home canvas)")]
+        [Header("uGUI, inside the Home canvas")]
         [SerializeField] GameObject m_MainPage;
-        [SerializeField] GameObject m_RoutePage;
+        [SerializeField, Tooltip("Hosts the uGUI Guide's tips panel; active only while the tips are open.")]
+        GameObject m_TipsHost;
 
         public PlannerData data => m_Parsed ??= m_Data != null ? PlannerData.Parse(m_Data.text) : null;
         /// <summary>False when the planner data is missing or invalid: Home hides Plan My Visit.</summary>
@@ -106,18 +134,7 @@ namespace Smarak.AR
         /// <summary>True on the main page, i.e. no planner page is up and the (UI Toolkit) Home shows.</summary>
         public bool onMainPage => m_Page == Page.Main;
 
-        [Header("Route")]
-        [SerializeField] Button m_RouteBack;
-        [SerializeField] TMP_Text m_RouteTitle;
-        [SerializeField] TMP_Text m_RouteSubtitle;
-        [SerializeField] Transform m_List;
-        [SerializeField] GameObject m_StopTemplate;
-        [SerializeField] GameObject m_TravelTemplate;
-        [SerializeField] TMP_Text m_Footnote;
-        [SerializeField] Button m_DirectionsButton;
-
-        [Header("Guide's tips (AI, with offline fallback)")]
-        [SerializeField] Button m_TipsButton;
+        [Header("Guide's tips (uGUI until Phase 6; AI, with offline fallback)")]
         [SerializeField] GameObject m_TipsPanel;
         [SerializeField] Button m_TipsClose;
         [SerializeField] TMP_Text m_TipsBody;
@@ -130,12 +147,15 @@ namespace Smarak.AR
         int m_Day;      // 0 = today, 1 = tomorrow
         int m_Visitor;  // index into k_Visitors, chosen on the form
         int m_RouteVisitor; // the visitor type the route on show (and its tips) was made for
-        readonly List<GameObject> m_Rows = new List<GameObject>();
-        readonly List<GameObject> m_StopRows = new List<GameObject>();
-        GameObject m_OpenStop;  // the stop row showing its details, if any
         int m_TipsRequest;      // bumped per route: a late reply for an older route is dropped
         string m_OfflineTips;
         string m_RouteUrl;      // Google Maps directions for the route on show; null when it has no stops
+        bool m_TipsOpen;
+
+        // The route on show (kept while unbound, drawn by RenderRoute).
+        RoutePlanner.Route m_Route;
+        string m_RouteTitleText, m_RouteSubText, m_NoticeText, m_FootnoteText;
+        int m_OpenStop = -1;    // the stop card showing its details, or -1
 
         public enum TipsState { Loading, AI, Offline }
         readonly List<(Button, UnityEngine.Events.UnityAction)> m_Listeners = new List<(Button, UnityEngine.Events.UnityAction)>();
@@ -148,6 +168,15 @@ namespace Smarak.AR
         bool m_BindErrorLogged;
         bool formBound => m_FormScreen != null;
 
+        // Route view (null until BindRoute succeeds; cleared on disable).
+        UIE.VisualElement m_RouteScreen;
+        UIE.ScrollView m_Scroll;
+        int m_SlotCount;
+        readonly List<(UIE.Button, Action)> m_RouteHandlers = new List<(UIE.Button, Action)>();
+        bool m_RouteErrorLogged;
+        bool routeBound => m_RouteScreen != null;
+        float m_ShownAlpha = -1f;
+
         void Awake()
         {
             m_Parsed = m_Data != null ? PlannerData.Parse(m_Data.text) : null;
@@ -155,18 +184,15 @@ namespace Smarak.AR
             {
                 Debug.LogWarning("VisitPlanner: planner data missing or invalid; Plan My Visit is hidden.", this);
             }
-            m_StopTemplate.SetActive(false);
-            m_TravelTemplate.SetActive(false);
             ShowPage(Page.Main);
         }
 
         void OnEnable()
         {
-            Listen(m_RouteBack, () => ShowPage(Page.Form));
-            Listen(m_TipsButton, () => OpenTips(true));
             Listen(m_TipsClose, () => OpenTips(false));
-            Listen(m_DirectionsButton, () => OpenUrl(m_RouteUrl));
+            m_ShownAlpha = -1f;
             BindForm();
+            BindRoute();
         }
 
         void OnDisable()
@@ -175,12 +201,23 @@ namespace Smarak.AR
                 if (b != null) b.onClick.RemoveListener(a);
             m_Listeners.Clear();
             UnbindForm();
+            UnbindRoute();
         }
 
         void Update()
         {
             if (!formBound)
                 BindForm(); // the UIDocument may build its tree after our OnEnable
+            if (!routeBound)
+                BindRoute();
+            // Fade with the Home canvas (View in AR fades it out before AppFlow deactivates this object), like HomeScreen.
+            var alpha = m_Flow != null ? m_Flow.homeAlpha : 1f;
+            if (!Mathf.Approximately(alpha, m_ShownAlpha))
+            {
+                m_ShownAlpha = alpha;
+                if (formBound) m_FormScreen.style.opacity = alpha;
+                if (routeBound) m_RouteScreen.style.opacity = alpha;
+            }
         }
 
         // ---- Form (UI Toolkit) ----------------------------------------------------------------------------
@@ -253,7 +290,7 @@ namespace Smarak.AR
                 root.Q<UIE.Label>(StartName(i) + "-name").text = starts[i].name;
                 root.Q<UIE.Label>(StartName(i) + "-icon").text = StartIcon(starts[i].id);
                 var k = i;
-                On(b, () => { m_Start = k; UpdateChips(); });
+                On(m_FormHandlers, b, () => { m_Start = k; UpdateChips(); });
             }
             m_HourButtons = new UIE.Button[k_Hours.Length];
             for (var i = 0; i < k_Hours.Length; i++)
@@ -262,10 +299,10 @@ namespace Smarak.AR
                 var label = b.Q<UIE.Label>();
                 if (label != null) label.text = HourLabel(i);
                 var k = i;
-                On(b, () => { m_Hour = k; UpdateChips(); });
+                On(m_FormHandlers, b, () => { m_Hour = k; UpdateChips(); });
             }
             m_DayButtons = new UIE.Button[k_DayCount];
-            for (var i = 0; i < k_DayCount; i++) { var k = i; On(m_DayButtons[i] = root.Q<UIE.Button>(DayName(i)), () => { m_Day = k; UpdateChips(); }); }
+            for (var i = 0; i < k_DayCount; i++) { var k = i; On(m_FormHandlers, m_DayButtons[i] = root.Q<UIE.Button>(DayName(i)), () => { m_Day = k; UpdateChips(); }); }
             m_VisitorButtons = new UIE.Button[k_Visitors.Length];
             for (var i = 0; i < k_Visitors.Length; i++)
             {
@@ -273,10 +310,10 @@ namespace Smarak.AR
                 var label = b.Q<UIE.Label>();
                 if (label != null) label.text = k_Visitors[i];
                 var k = i;
-                On(b, () => SetVisitor(k));
+                On(m_FormHandlers, b, () => SetVisitor(k));
             }
-            On(m_FormBackButton = root.Q<UIE.Button>(k_FormBack), () => ShowPage(Page.Main));
-            On(m_MakeRouteButton = root.Q<UIE.Button>(k_MakeRoute), MakeRoute);
+            On(m_FormHandlers, m_FormBackButton = root.Q<UIE.Button>(k_FormBack), () => ShowPage(Page.Main));
+            On(m_FormHandlers, m_MakeRouteButton = root.Q<UIE.Button>(k_MakeRoute), MakeRoute);
 
             m_FormScreen = screen;
             RefreshDays(DateTime.Now);
@@ -285,10 +322,10 @@ namespace Smarak.AR
             return true;
         }
 
-        void On(UIE.Button b, Action a)
+        static void On(List<(UIE.Button, Action)> handlers, UIE.Button b, Action a)
         {
             b.clicked += a;
-            m_FormHandlers.Add((b, a));
+            handlers.Add((b, a));
         }
 
         void UnbindForm()
@@ -304,14 +341,23 @@ namespace Smarak.AR
             m_StartButtons = m_HourButtons = m_DayButtons = m_VisitorButtons = null;
         }
 
-        /// <summary>The form shows only on the Form page (the panel draws above the uGUI Route page).</summary>
+        /// <summary>
+        /// The form shows only on the Form page, the route only on the Route page with the tips closed (the UI Toolkit
+        /// panel draws above the uGUI tips panel).
+        /// </summary>
         void ApplyPage()
         {
-            if (!formBound)
-                return;
-            var display = m_Page == Page.Form ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
-            if (m_FormScreen.style.display != display)
-                m_FormScreen.style.display = display;
+            if (formBound)
+                SetDisplay(m_FormScreen, m_Page == Page.Form);
+            if (routeBound)
+                SetDisplay(m_RouteScreen, m_Page == Page.Route && !m_TipsOpen);
+        }
+
+        static void SetDisplay(UIE.VisualElement e, bool show)
+        {
+            var display = show ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+            if (e.style.display != display)
+                e.style.display = display;
         }
 
         /// <summary>
@@ -366,14 +412,20 @@ namespace Smarak.AR
         {
             m_Page = page;
             m_MainPage.SetActive(page == Page.Main);
-            m_RoutePage.SetActive(page == Page.Route);
-            OpenTips(false);
+            OpenTips(false); // also applies the page
             if (page == Page.Form)
                 RefreshDays(DateTime.Now); // the app may have been open since yesterday
             ApplyPage();
         }
 
-        public void OpenTips(bool open) => m_TipsPanel.SetActive(open);
+        /// <summary>Opens / closes the uGUI Guide's tips panel; the route screen hides while it is open.</summary>
+        public void OpenTips(bool open)
+        {
+            m_TipsOpen = open && m_Page == Page.Route;
+            if (m_TipsHost != null) m_TipsHost.SetActive(m_TipsOpen);
+            m_TipsPanel.SetActive(m_TipsOpen);
+            ApplyPage();
+        }
 
         /// <summary>Selects a "Visiting as" chip. Public so the editor render check can show a choice without tapping.</summary>
         public void SetVisitor(int index)
@@ -402,52 +454,38 @@ namespace Smarak.AR
         {
             if (m_Parsed == null && m_Data != null)
                 m_Parsed = PlannerData.Parse(m_Data.text); // editor render check calls this without Awake
-            foreach (var r in m_Rows)
-            {
-                if (Application.isPlaying) Destroy(r);
-                else DestroyImmediate(r);
-            }
-            m_Rows.Clear();
-            m_StopRows.Clear();
-            m_OpenStop = null;
-
-            m_RouteTitle.text = $"Your {hours}-hour route";
+            m_Route = route;
+            m_OpenStop = -1;
+            m_RouteTitleText = $"Your {hours}-hour route";
             var inv = CultureInfo.InvariantCulture; // English day names whatever the phone's language
-            m_RouteSubtitle.text = $"From {startName} · {date.ToString("ddd d MMM", inv)} · starts {RoutePlanner.Clock(route.startMinute)}";
+            m_RouteSubText = $"From {startName} \u00B7 {date.ToString("ddd d MMM", inv)} \u00B7 starts {RoutePlanner.Clock(route.startMinute)}";
 
-            if (route.stops.Count == 0)
-                AddTravel(route.budgetMinutes < 60
-                    ? "Too late to start today. Try Tomorrow."
-                    : "No stop fits in this time. Try more hours.");
-            else if (route.budgetMinutes < hours * 60)
-                AddTravel($"Sights close around {RoutePlanner.Clock(m_Parsed.dayEndMinutes)}, so this plan uses {RoutePlanner.Duration(route.budgetMinutes)}.");
-            for (var i = 0; i < route.stops.Count; i++)
-            {
-                var s = route.stops[i];
-                if (i > 0 || s.travelBefore > 0)
-                    AddTravel(s.travelBefore > 0 ? $"{RoutePlanner.Duration(s.travelBefore)} by road" : "right there");
-                AddStop(s);
-            }
+            m_NoticeText = route.stops.Count == 0
+                ? (route.budgetMinutes < 60 ? "Too late to start today. Try Tomorrow." : "No stop fits in this time. Try more hours.")
+                : route.budgetMinutes < hours * 60
+                    ? $"Sights close around {RoutePlanner.Clock(m_Parsed.dayEndMinutes)}, so this plan uses {RoutePlanner.Duration(route.budgetMinutes)}."
+                    : null;
 
             var notes = new List<string>();
             foreach (var c in route.closed)
                 notes.Add($"{c.name} is closed on {date.ToString("dddd", inv)}s.");
             notes.Add(m_Parsed.travelNote);
-            m_Footnote.text = string.Join(" ", notes);
+            m_FootnoteText = string.Join(" ", notes);
 
             // Google Maps: directions through every stop in order, from the chosen start.
             var start = Array.Find(m_Parsed.starts, x => x.id == route.startId);
             var stopQueries = new List<string>();
             foreach (var s in route.stops) stopQueries.Add(s.place.maps);
             m_RouteUrl = route.stops.Count > 0 ? RouteUrl(start != null ? start.maps : null, stopQueries) : null;
-            if (m_DirectionsButton != null)
-                m_DirectionsButton.gameObject.SetActive(m_RouteUrl != null);
+
+            RenderRoute();
+            if (m_Scroll != null)
+                m_Scroll.scrollOffset = Vector2.zero; // a new route starts at the top
 
             // Guide's tips: ask Gemini for this route (in play mode, with a key); the offline tips are always ready.
             m_TipsRequest++;
             m_RouteVisitor = Mathf.Clamp(m_Visitor, 0, k_Visitors.Length - 1);
             OpenTips(false);
-            m_TipsButton.gameObject.SetActive(route.stops.Count > 0);
             m_OfflineTips = OfflineTips(route);
             if (route.stops.Count == 0)
                 return;
@@ -582,87 +620,204 @@ namespace Smarak.AR
                 Application.OpenURL(url);
         }
 
-        void AddStop(RoutePlanner.Stop s)
+        // ---- Route (UI Toolkit) ---------------------------------------------------------------------------
+
+        /// <summary>Icon glyphs that don't depend on data. Also called by the builder.</summary>
+        public static void PopulateRoute(UIE.VisualElement root)
         {
-            var row = Instantiate(m_StopTemplate, m_List);
-            row.SetActive(true);
-            // Tapping the row opens / closes its details. "View in AR" and the map pin are child buttons, so they
-            // take their own taps. Listeners die with the row (rows are destroyed on every Show).
-            if (row.TryGetComponent<Button>(out var rowButton))
-                rowButton.onClick.AddListener(() => ToggleStop(row));
-            var mapButton = row.transform.Find("Details/Map Button");
-            if (mapButton != null && !string.IsNullOrWhiteSpace(s.place.maps))
+            root.Q<UIE.Label>("route-back-icon").text = Icons.Back;
+            root.Q<UIE.Label>("route-dir-icon").text = Icons.Map;
+            root.Q<UIE.Label>("route-tips-icon").text = Icons.Star;
+            root.Q<UIE.Label>("route-sub-icon").text = Icons.Place;
+        }
+
+        static UIE.Label NewLabel(string name, string classes, string text = null)
+        {
+            var l = new UIE.Label(text) { name = name, pickingMode = UIE.PickingMode.Ignore };
+            foreach (var c in classes.Split(' ')) l.AddToClassList(c);
+            return l;
+        }
+
+        static UIE.VisualElement NewBox(string name, string classes)
+        {
+            var e = new UIE.VisualElement { name = name, pickingMode = UIE.PickingMode.Ignore };
+            foreach (var c in classes.Split(' ')) e.AddToClassList(c);
+            return e;
+        }
+
+        static UIE.Button NewButton(string name, string classes)
+        {
+            var b = new UIE.Button { name = name, text = "" };
+            foreach (var c in classes.Split(' ')) b.AddToClassList(c);
+            return b;
+        }
+
+        /// <summary>
+        /// Fills <paramref name="list"/> (route-list) with <paramref name="count"/> slots: a travel row then a stop card
+        /// each, all hidden. Anything but the timeline line from an earlier bind is removed first. In a card the summary
+        /// button (tap: open / close), "View in AR" and the map pin are siblings, never nested. Public for the builder.
+        /// </summary>
+        public static void BuildRouteSlots(UIE.VisualElement list, int count)
+        {
+            for (var i = list.childCount - 1; i >= 0; i--)
+                if (list[i].name != k_RouteLine) list.RemoveAt(i);
+            for (var i = 0; i < count; i++)
             {
-                var url = PlaceUrl(s.place.maps);
-                mapButton.GetComponent<Button>().onClick.AddListener(() => OpenUrl(url));
+                var travel = NewBox(RouteTravelName(i), "row route-travel");
+                travel.Add(NewBox("", "route-travel__dot"));
+                var pill = NewBox("", "row route-travel__pill");
+                pill.Add(NewLabel("", "icon route-travel__icon", Icons.Car));
+                pill.Add(NewLabel(RouteTravelName(i) + "-text", "route-travel__text gap-s"));
+                travel.Add(pill);
+                travel.style.display = UIE.DisplayStyle.None;
+                list.Add(travel);
+
+                var n = RouteStopName(i);
+                var stop = NewBox(n, "route-stop");
+                stop.Add(NewBox("", "route-stop__dot"));
+                var open = NewButton(n + "-open", "btn route-stop__open");
+                open.Add(NewLabel(n + "-time", "route-stop__time"));
+                open.Add(NewLabel(n + "-name", "route-stop__name"));
+                var detail = NewLabel(n + "-detail", "route-stop__detail");
+                detail.enableRichText = true; // amber "Spend ..." then the blurb
+                open.Add(detail);
+                open.Add(NewLabel(n + "-more", "route-stop__more", k_More));
+                stop.Add(open);
+                var ar = NewButton(n + "-ar", "btn row route-ar"); // after the summary: drawn and picked on top of it
+                ar.Add(NewLabel("", "icon route-ar__icon", Icons.ViewAR));
+                ar.Add(NewLabel("", "route-ar__label gap-s", "View in AR"));
+                stop.Add(ar);
+                var details = NewBox(n + "-details", "row route-stop__details");
+                details.Add(NewLabel(n + "-fact", "route-stop__fact"));
+                var map = NewButton(n + "-map", "btn btn--round route-map");
+                map.Add(NewLabel("", "icon route-map__icon", Icons.Place));
+                details.Add(map);
+                stop.Add(details);
+                stop.style.display = UIE.DisplayStyle.None;
+                list.Add(stop);
             }
-            Set(row, "Details/Fact", s.place.fact);
-            SetStopOpen(row, false);
-            Set(row, "Summary/Time", RoutePlanner.Clock(s.arrive));
-            Set(row, "Summary/Name", s.place.name);
-            Set(row, "Summary/Detail", $"Spend {RoutePlanner.Duration(s.place.minutes)} · {s.place.blurb}");
-            var ar = row.transform.Find("Summary/AR Button");
-            if (ar != null)
-            {
-                ar.gameObject.SetActive(s.place.ar);
-                if (!s.place.ar)
+        }
+
+        /// <summary>Finds the route page, builds its slots, hooks it up and draws the route on show (if any).</summary>
+        bool BindRoute()
+        {
+            if (routeBound)
+                return true;
+            var root = m_Ui != null ? m_Ui.rootVisualElement : null;
+            var screen = root?.Q(k_RouteScreen);
+            if (screen == null)
+                return false; // tree not built yet (BindForm logs a missing UIDocument)
+            foreach (var name in RouteRequired())
+                if (root.Q(name) == null)
                 {
-                    // No button: name and detail use the row's full width.
-                    foreach (var child in new[] { "Summary/Name", "Summary/Detail" })
-                        if (row.transform.Find(child) is RectTransform rt)
-                            rt.offsetMax = new Vector2(-k_TextRightPad, rt.offsetMax.y);
+                    if (!m_RouteErrorLogged) { m_RouteErrorLogged = true; Debug.LogError($"VisitPlanner: Route.uxml has no '{name}'", this); }
+                    return false;
                 }
-                if (s.place.ar && m_Flow != null)
-                    ar.GetComponent<Button>().onClick.AddListener(m_Flow.ShowAR); // row is destroyed with its listener
+            if (!RouteTypesOk(root, out var wrongType))
+            {
+                if (!m_RouteErrorLogged) { m_RouteErrorLogged = true; Debug.LogError($"VisitPlanner: Route.uxml '{wrongType}' has the wrong element type", this); }
+                return false;
             }
-            m_Rows.Add(row);
-            m_StopRows.Add(row);
+
+            PopulateRoute(root);
+            m_SlotCount = data != null ? data.places.Length : 0; // a route never has more stops than places
+            BuildRouteSlots(root.Q(k_RouteList), m_SlotCount);
+            On(m_RouteHandlers, root.Q<UIE.Button>(k_RouteBack), () => ShowPage(Page.Form));
+            On(m_RouteHandlers, root.Q<UIE.Button>(k_Directions), () => OpenUrl(m_RouteUrl));
+            On(m_RouteHandlers, root.Q<UIE.Button>(k_TipsOpen), () => OpenTips(true));
+            for (var i = 0; i < m_SlotCount; i++)
+            {
+                var k = i;
+                On(m_RouteHandlers, root.Q<UIE.Button>(RouteStopName(i) + "-open"), () => ToggleStop(k));
+                On(m_RouteHandlers, root.Q<UIE.Button>(RouteStopName(i) + "-ar"), () => { if (m_Flow != null) m_Flow.ShowAR(); });
+                On(m_RouteHandlers, root.Q<UIE.Button>(RouteStopName(i) + "-map"), () => OpenStopMap(k));
+            }
+            m_RouteScreen = screen;
+            m_Scroll = root.Q<UIE.ScrollView>(k_Scroll);
+            RenderRoute();
+            ApplyPage();
+            return true;
+        }
+
+        void UnbindRoute()
+        {
+            if (!routeBound)
+                return;
+            m_RouteScreen.style.display = UIE.DisplayStyle.None;
+            foreach (var (b, a) in m_RouteHandlers)
+                b.clicked -= a;
+            m_RouteHandlers.Clear();
+            m_RouteScreen = null;
+            m_Scroll = null;
+        }
+
+        void OpenStopMap(int index)
+        {
+            if (m_Route == null || index < 0 || index >= m_Route.stops.Count)
+                return;
+            var maps = m_Route.stops[index].place.maps;
+            if (!string.IsNullOrWhiteSpace(maps))
+                OpenUrl(PlaceUrl(maps));
+        }
+
+        /// <summary>Draws the route on show into the bound page (no-op while unbound; BindRoute calls it again).</summary>
+        void RenderRoute()
+        {
+            if (!routeBound)
+                return;
+            var root = m_RouteScreen;
+            var stops = m_Route != null ? m_Route.stops : new List<RoutePlanner.Stop>();
+            var n = stops.Count;
+            root.Q<UIE.Label>(k_RouteTitle).text = m_RouteTitleText ?? "";
+            root.Q<UIE.Label>(k_RouteSub).text = m_RouteSubText ?? "";
+            root.Q(k_RouteChip).style.display = n > 0 ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+            root.Q<UIE.Label>(k_RouteChipLabel).text = n == 1 ? "1 stop" : $"{n} stops";
+            var notice = root.Q<UIE.Label>(k_Notice);
+            notice.text = m_NoticeText ?? "";
+            notice.style.display = string.IsNullOrEmpty(m_NoticeText) ? UIE.DisplayStyle.None : UIE.DisplayStyle.Flex;
+
+            for (var i = 0; i < m_SlotCount; i++)
+            {
+                var travel = root.Q(RouteTravelName(i));
+                var stopEl = root.Q(RouteStopName(i));
+                var has = i < n;
+                var showTravel = has && (i > 0 || stops[i].travelBefore > 0);
+                travel.style.display = showTravel ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+                stopEl.style.display = has ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+                if (!has)
+                    continue;
+                var s = stops[i];
+                if (showTravel)
+                    root.Q<UIE.Label>(RouteTravelName(i) + "-text").text =
+                        s.travelBefore > 0 ? $"{RoutePlanner.Duration(s.travelBefore)} by road" : "right there";
+                var name = RouteStopName(i);
+                root.Q<UIE.Label>(name + "-time").text = RoutePlanner.Clock(s.arrive);
+                root.Q<UIE.Label>(name + "-name").text = s.place.name;
+                root.Q<UIE.Label>(name + "-detail").text = $"<color=#FBBF24>Spend {RoutePlanner.Duration(s.place.minutes)}</color> · {s.place.blurb}";
+                root.Q<UIE.Label>(name + "-fact").text = s.place.fact ?? "";
+                var open = i == m_OpenStop;
+                root.Q<UIE.Label>(name + "-more").text = open ? k_Less : k_More;
+                root.Q(name + "-details").style.display = open ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+                root.Q(name + "-ar").style.display = s.place.ar ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+                root.Q(name + "-map").style.display = string.IsNullOrWhiteSpace(s.place.maps) ? UIE.DisplayStyle.None : UIE.DisplayStyle.Flex;
+                stopEl.EnableInClassList("route-stop--ar", s.place.ar);
+            }
+            root.Q<UIE.Label>(k_Footnote).text = m_FootnoteText ?? "";
+            root.Q(k_Directions).style.display = m_RouteUrl != null ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+            root.Q(k_TipsOpen).style.display = n > 0 ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
         }
 
         /// <summary>Opens stop <paramref name="index"/> (closing any other), or closes it if open. Public for the render check.</summary>
         public void ToggleStop(int index)
         {
-            if (index >= 0 && index < m_StopRows.Count)
-                ToggleStop(m_StopRows[index]);
-        }
-
-        void ToggleStop(GameObject row)
-        {
-            if (row == null)
+            if (m_Route == null || index < 0 || index >= m_Route.stops.Count)
                 return;
-            var open = m_OpenStop != row;
-            if (m_OpenStop != null)
-                SetStopOpen(m_OpenStop, false);
-            SetStopOpen(row, open);
-            m_OpenStop = open ? row : null;
+            m_OpenStop = m_OpenStop == index ? -1 : index;
+            RenderRoute();
         }
 
-        /// <summary>Shows or hides a stop row's details and grows the row by their height (the list re-lays itself out).</summary>
-        void SetStopOpen(GameObject row, bool open)
-        {
-            var details = row.transform.Find("Details") as RectTransform;
-            var collapsed = m_StopTemplate.TryGetComponent<LayoutElement>(out var tle) ? tle.preferredHeight : 0f;
-            if (details != null)
-                details.gameObject.SetActive(open);
-            if (row.TryGetComponent<LayoutElement>(out var le) && details != null)
-                le.minHeight = le.preferredHeight = collapsed + (open ? details.sizeDelta.y : 0f);
-            Set(row, "Summary/More Hint", open ? k_Less : k_More);
-        }
-
-        void AddTravel(string text)
-        {
-            var row = Instantiate(m_TravelTemplate, m_List);
-            row.SetActive(true);
-            Set(row, "Text", text);
-            m_Rows.Add(row);
-        }
-
-        static void Set(GameObject row, string child, string text)
-        {
-            var t = row.transform.Find(child);
-            if (t != null && t.TryGetComponent<TMP_Text>(out var tmp))
-                tmp.text = text;
-        }
+        /// <summary>Index of the open stop, or -1. For the render check.</summary>
+        public int openStop => m_OpenStop;
 
         /// <summary>.plan-on on the chosen item of each form row (no-op while the form is unbound).</summary>
         void UpdateChips()

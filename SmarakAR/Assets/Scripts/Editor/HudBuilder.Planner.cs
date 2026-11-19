@@ -7,15 +7,14 @@ using UnityEngine.UI;
 namespace Smarak.Editor
 {
     /// <summary>
-    /// "Plan My Visit": the uGUI Route page inside the Home canvas (a sibling of Home Main), the planner data checks and
-    /// the VisitPlanner wiring. The Form page is UI Toolkit (UiToolkitBuilder checks it; HudBuilder wires its UIDocument). Part of HudBuilder, so one Build Demo HUD run builds Home, the planner, the HUD and AppFlow together.
+    /// "Plan My Visit": the planner data checks, the uGUI Guide's tips panel (in a host inside the Home canvas, a sibling of
+    /// Home Main, until migration Phase 6) and the VisitPlanner wiring. The Form and Route pages are UI Toolkit
+    /// (UiToolkitBuilder checks them; HudBuilder wires their UIDocument). Part of HudBuilder, so one Build Demo HUD run
+    /// builds Home, the planner, the HUD and AppFlow together.
     /// </summary>
     public static partial class HudBuilder
     {
         const string k_PlannerDataPath = "Assets/Planner/AgraPlaces.json";
-        const float k_StopRow = 128f;   // stop row height (its AR button is 96 = 47 pt)
-        const float k_StopDetail = k_Touch + 16f; // extra height when a stop row is open (fact + "Get directions")
-        const float k_TravelRow = 44f;
 
         /// <summary>Builds the pages and wires VisitPlanner on the Home root. False (with a log line) on any problem.</summary>
         static bool BuildPlanner(RectTransform homeRoot, RectTransform safe, RectTransform main, AppFlow flow,
@@ -92,107 +91,14 @@ namespace Smarak.Editor
                 log.Append("  maps url checks passed\n");
             }
 
-            // The form page is UI Toolkit (Screens/PlannerForm.uxml, migration Phase 4): VisitPlanner binds it, and
-            // UiToolkitBuilder checks its elements against this data.
+            // The form and route pages are UI Toolkit (Screens/PlannerForm.uxml + Route.uxml, migration Phases 4-5):
+            // VisitPlanner binds them, and UiToolkitBuilder checks their elements against this data.
 
-            // ---- Route page -------------------------------------------------------------------------------------
-            var route = NewRect("Planner Route", safe);
+            // ---- Guide's tips (uGUI until Phase 6) --------------------------------------------------------------
+            // A host over the Home safe area, active only while the tips are open (VisitPlanner hides the UI Toolkit
+            // route screen then, since the panel draws above every canvas). Close returns to the route.
+            var route = NewRect("Planner Tips Host", safe);
             Stretch(route, Vector2.zero, Vector2.one);
-            var routeBack = BackButton(route, res);
-            PageTitle(route, "Your route", "From …", out var routeTitle, out var routeSub);
-
-            var list = NewRect("Route List", route);
-            list.anchorMin = new Vector2(0, 0); list.anchorMax = new Vector2(1, 1);
-            list.offsetMin = new Vector2(k_Margin, 200); list.offsetMax = new Vector2(-k_Margin, -300);
-            var vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
-            vl.spacing = 6;
-            vl.childAlignment = TextAnchor.UpperCenter;
-            vl.childControlWidth = vl.childControlHeight = true;
-            vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
-
-            // Stop row template: a fixed Summary (time | name + detail | optional "View in AR") and, under it, Details
-            // (a short fact and "Get directions"), hidden until the row is tapped. VisitPlanner grows the row to show it.
-            var stop = Panel("Stop Row Template", list);
-            stop.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.07f);
-            Fixed(stop.gameObject, k_StopRow);
-            var stopButton = stop.gameObject.AddComponent<Button>(); // tap: open / close the details
-            stopButton.transition = Selectable.Transition.None;
-            stopButton.targetGraphic = stop.GetComponent<Image>();
-            var summary = NewRect("Summary", stop);
-            Anchor(summary, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, k_StopRow));
-
-            var time = Text("Time", summary, "9:00 AM", 28, k_Accent);
-            time.fontStyle = FontStyles.Bold; time.alignment = TextAlignmentOptions.MidlineLeft;
-            Anchor(time.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(k_Pad, 0), new Vector2(150, 0));
-            // Under the time: "More ›" / "Less ‹", so people know the row opens.
-            var moreHint = Text("More Hint", summary, VisitPlanner.k_More, 22, new Color(1, 1, 1, 0.55f));
-            moreHint.alignment = TextAlignmentOptions.BottomLeft;
-            Anchor(moreHint.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(k_Pad, 10), new Vector2(150, 30));
-            foreach (var hint in new[] { VisitPlanner.k_More, VisitPlanner.k_Less })
-                foreach (var ch in hint)
-                    if (ch != ' ' && !moreHint.font.HasCharacter(ch, true))
-                    { log.Append($"FAIL: the font has no '{ch}' for the stop row hint\n"); return false; }
-            var name = Text("Name", summary, "Place", 34, Color.white);
-            name.fontStyle = FontStyles.Bold; name.alignment = TextAlignmentOptions.BottomLeft;
-            name.textWrappingMode = TextWrappingModes.NoWrap; name.overflowMode = TextOverflowModes.Ellipsis;
-            Anchor(name.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
-            name.rectTransform.offsetMin = new Vector2(180, 0); name.rectTransform.offsetMax = new Vector2(-k_Pad, -14);
-            var detail = Text("Detail", summary, "Spend 1 h", 22, new Color(1, 1, 1, 0.7f));
-            detail.alignment = TextAlignmentOptions.TopLeft;
-            detail.overflowMode = TextOverflowModes.Ellipsis; // never spill out of the row
-            Anchor(detail.rectTransform, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
-            detail.rectTransform.offsetMin = new Vector2(180, 8); detail.rectTransform.offsetMax = new Vector2(-k_Pad, -4);
-            var arBtn = Button("AR Button", summary, res, "View in AR", true, out var arLabel);
-            arLabel.fontSizeMax = 24; arLabel.fontSize = 24;
-            Anchor((RectTransform)arBtn.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(200, k_Touch));
-            // With the AR button showing, name and detail stop short of it (VisitPlanner toggles the button per stop).
-            name.rectTransform.offsetMax = new Vector2(-k_Pad - 210, -14);
-            detail.rectTransform.offsetMax = new Vector2(-k_Pad - 210, -4);
-
-            // Details: fact on the left, a map-pin button on the right that opens this place in Google Maps.
-            var details = NewRect("Details", stop);
-            Anchor(details, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -k_StopRow), new Vector2(0, k_StopDetail));
-            var mapBtn = Button("Map Button", details, res, "", false, out var mapText);
-            Object.DestroyImmediate(mapText.gameObject);
-            Anchor((RectTransform)mapBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, 0), new Vector2(k_Touch, k_Touch));
-            var pin = NewRect("Pin", mapBtn.transform);
-            Anchor(pin, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52, 52));
-            var pinImg = pin.gameObject.AddComponent<Image>();
-            pinImg.sprite = s_MapPin; pinImg.color = k_Accent; pinImg.raycastTarget = false;
-            var fact = Text("Fact", details, "Fact", 22, new Color(1, 1, 1, 0.85f));
-            fact.alignment = TextAlignmentOptions.TopLeft;
-            fact.overflowMode = TextOverflowModes.Ellipsis;
-            Anchor(fact.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            fact.rectTransform.offsetMin = new Vector2(k_Pad, 12); fact.rectTransform.offsetMax = new Vector2(-16 - k_Touch - 16, 0);
-            // Every fact must fit beside the button (width: list 752 minus the button column).
-            var factWidth = (k_CanvasWidth - 2 * k_Margin) - k_Pad - (16 + k_Touch + 16);
-            foreach (var pl in data.places)
-            {
-                var h = fact.GetPreferredValues(pl.fact, factWidth, 0f).y;
-                if (h > k_StopDetail - 12 + 0.5f) { log.Append($"FAIL: fact for {pl.id} needs {h:0} of {k_StopDetail - 12} units: shorten it\n"); return false; }
-            }
-            details.gameObject.SetActive(false);
-
-            var travel = NewRect("Travel Row Template", list);
-            Fixed(travel.gameObject, k_TravelRow);
-            var travelText = Text("Text", travel, "20 min by road", 24, new Color(1, 1, 1, 0.55f));
-            travelText.alignment = TextAlignmentOptions.MidlineLeft; travelText.fontStyle = FontStyles.Italic;
-            Stretch(travelText.rectTransform, Vector2.zero, Vector2.one);
-            travelText.rectTransform.offsetMin = new Vector2(180, 0);
-
-            var foot = Text("Route Footnote", route, "", 22, new Color(1, 1, 1, 0.6f));
-            foot.alignment = TextAlignmentOptions.BottomLeft;
-            stop.gameObject.SetActive(false);   // templates: VisitPlanner clones them
-            travel.gameObject.SetActive(false);
-            Anchor(foot.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(-2 * k_Margin, 160));
-
-            // Guide's tips: gold button opposite Back; it opens a panel over the route list (the list has no room
-            // for a card on long routes). VisitPlanner fills it with Gemini's tips, or the offline ones.
-            // Directions (Google Maps) between Back (24..194) and Guide's tips (516..776).
-            var dirBtn = Button("Directions Button", route, res, "Directions", false, out _);
-            Anchor((RectTransform)dirBtn.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(k_Margin + 170 + 16, -24), new Vector2(230, k_Touch));
-            var tipsBtn = Button("Tips Button", route, res, "Guide's tips", true, out _);
-            Anchor((RectTransform)tipsBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-k_Margin, -24), new Vector2(260, k_Touch));
             var tips = Panel("Tips Panel", route);
             tips.GetComponent<Image>().color = new Color(0.16f, 0.14f, 0.12f, 1f); // opaque: the route list is behind it
             tips.anchorMin = new Vector2(0, 0); tips.anchorMax = new Vector2(1, 1);
@@ -220,40 +126,14 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_Data").objectReferenceValue = dataAsset;
             plannerSo.FindProperty("m_Flow").objectReferenceValue = flow;
             plannerSo.FindProperty("m_MainPage").objectReferenceValue = main.gameObject;
-            plannerSo.FindProperty("m_RoutePage").objectReferenceValue = route.gameObject;
-            plannerSo.FindProperty("m_RouteBack").objectReferenceValue = routeBack;
-            plannerSo.FindProperty("m_RouteTitle").objectReferenceValue = routeTitle;
-            plannerSo.FindProperty("m_RouteSubtitle").objectReferenceValue = routeSub;
-            plannerSo.FindProperty("m_List").objectReferenceValue = list;
-            plannerSo.FindProperty("m_StopTemplate").objectReferenceValue = stop.gameObject;
-            plannerSo.FindProperty("m_TravelTemplate").objectReferenceValue = travel.gameObject;
-            plannerSo.FindProperty("m_Footnote").objectReferenceValue = foot;
-            plannerSo.FindProperty("m_DirectionsButton").objectReferenceValue = dirBtn;
-            plannerSo.FindProperty("m_TipsButton").objectReferenceValue = tipsBtn;
+            plannerSo.FindProperty("m_TipsHost").objectReferenceValue = route.gameObject;
             plannerSo.FindProperty("m_TipsPanel").objectReferenceValue = tips.gameObject;
             plannerSo.FindProperty("m_TipsClose").objectReferenceValue = tipsClose;
             plannerSo.FindProperty("m_TipsBody").objectReferenceValue = tipsBody;
             plannerSo.FindProperty("m_TipsTag").objectReferenceValue = tipsTag;
             plannerSo.ApplyModifiedPropertiesWithoutUndo();
-            log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts, pages built\n");
+            log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts, tips panel built\n");
             return true;
-        }
-
-        static Button BackButton(RectTransform page, TMP_DefaultControls.Resources res)
-        {
-            var b = Button("Back Button", page, res, "Back", false, out _);
-            Anchor((RectTransform)b.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(k_Margin, -24), new Vector2(170, k_Touch));
-            return b;
-        }
-
-        static void PageTitle(RectTransform page, string title, string subtitle, out TMP_Text titleText, out TMP_Text subText)
-        {
-            titleText = Text("Page Title", page, title, 56, Color.white);
-            titleText.fontStyle = FontStyles.Bold; titleText.alignment = TextAlignmentOptions.MidlineLeft;
-            Anchor(titleText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(-2 * k_Margin, 80));
-            subText = Text("Page Subtitle", page, subtitle, 28, new Color(1, 1, 1, 0.7f));
-            subText.alignment = TextAlignmentOptions.TopLeft;
-            Anchor(subText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(-2 * k_Margin, 60));
         }
     }
 }

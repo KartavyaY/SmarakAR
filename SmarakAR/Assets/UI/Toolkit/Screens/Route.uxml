@@ -1,0 +1,56 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Planner route page, per UI Redesign/smarak_route_itinerary_redesign (no invented eyebrow, pace / km chips, crowd
+         badges, tips teaser card, share or "Start Guided Tour"). Shown only while VisitPlanner is on its Route page (it
+         binds by name and builds one stop slot + travel row per planner place inside route-list). Starts hidden. -->
+    <Style src="../Theme/Tokens.uss" />
+    <Style src="../Theme/Components.uss" />
+    <Style src="Route.uss" />
+    <ui:VisualElement name="route-screen" class="screen screen--opaque" style="display: none;">
+        <ui:VisualElement name="route-safe" class="safe-area" picking-mode="Ignore">
+
+            <ui:VisualElement name="route-bar" class="row route-bar" picking-mode="Ignore">
+                <ui:Button name="route-back" class="btn btn--round">
+                    <ui:Label name="route-back-icon" class="icon route-round-icon" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+                <ui:Button name="route-directions" class="btn btn--secondary route-head-btn">
+                    <ui:Label name="route-dir-icon" class="icon route-head-btn__icon" picking-mode="Ignore" />
+                    <ui:Label text="Directions" class="route-head-btn__label gap-s" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="route-tips" class="btn route-head-btn route-tips-btn gap">
+                    <ui:Label name="route-tips-icon" class="icon route-head-btn__icon" picking-mode="Ignore" />
+                    <ui:Label text="Guide's tips" class="route-head-btn__label gap-s" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:ScrollView name="route-scroll" mode="Vertical" vertical-scroller-visibility="Hidden"
+                           horizontal-scroller-visibility="Hidden" touch-scroll-type="Elastic" class="route-scroll">
+                <ui:VisualElement name="route-head" class="route-head" picking-mode="Ignore">
+                    <ui:VisualElement class="row route-title-row" picking-mode="Ignore">
+                        <ui:Label name="route-title" class="route-title" picking-mode="Ignore" />
+                        <ui:VisualElement class="route-title-dot" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row route-sub-row" picking-mode="Ignore">
+                        <ui:Label name="route-sub-icon" class="icon icon--amber route-sub__icon" picking-mode="Ignore" />
+                        <ui:Label name="route-sub" class="route-sub gap-s" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="route-chip" class="row pill pill--amber route-chip" picking-mode="Ignore">
+                        <ui:VisualElement class="dot dot--amber" picking-mode="Ignore" />
+                        <ui:Label name="route-chip-label" class="route-chip__label gap-s" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- "Too late to start today" / "Sights close around ..." (hidden when there is nothing to say). -->
+                <ui:Label name="route-notice" class="route-notice" picking-mode="Ignore" />
+
+                <!-- Timeline: VisitPlanner adds a travel row + stop card per slot (one slot per planner place). -->
+                <ui:VisualElement name="route-list" class="route-list" picking-mode="Ignore">
+                    <ui:VisualElement name="route-line" class="route-line" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label name="route-footnote" class="route-footnote" picking-mode="Ignore" />
+            </ui:ScrollView>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
