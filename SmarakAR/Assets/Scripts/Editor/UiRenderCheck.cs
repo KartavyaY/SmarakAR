@@ -764,7 +764,10 @@ namespace Smarak.Editor
             ok &= CheckRoute(root, panelHeight, "empty", log);
 
             // Picking: the opaque route swallows taps on its title.
-            Expect(root.panel.Pick(new Vector2(196f, root.Q("route-head").worldBound.center.y)) != null, "the route lets a tap on its title through");
+            var titleHit = root.panel.Pick(new Vector2(196f, root.Q("route-head").worldBound.center.y));
+            var inRoute = titleHit;
+            while (inRoute != null && inRoute != screen) inRoute = inRoute.parent;
+            Expect(inRoute != null, $"a tap on the route title is not caught by the route screen (picked '{titleHit?.name}')");
 
             Call("UnbindRoute");
             Call("UnbindForm");

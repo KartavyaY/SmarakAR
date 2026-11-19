@@ -211,7 +211,7 @@ namespace Smarak.AR
             if (!routeBound)
                 BindRoute();
             // Fade with the Home canvas (View in AR fades it out before AppFlow deactivates this object), like HomeScreen.
-            var alpha = m_Flow != null ? m_Flow.homeAlpha : 1f;
+            var alpha = currentAlpha;
             if (!Mathf.Approximately(alpha, m_ShownAlpha))
             {
                 m_ShownAlpha = alpha;
@@ -316,6 +316,7 @@ namespace Smarak.AR
             On(m_FormHandlers, m_MakeRouteButton = root.Q<UIE.Button>(k_MakeRoute), MakeRoute);
 
             m_FormScreen = screen;
+            m_FormScreen.style.opacity = currentAlpha;
             RefreshDays(DateTime.Now);
             UpdateChips();
             ApplyPage();
@@ -722,22 +723,29 @@ namespace Smarak.AR
             PopulateRoute(root);
             m_SlotCount = data != null ? data.places.Length : 0; // a route never has more stops than places
             BuildRouteSlots(root.Q(k_RouteList), m_SlotCount);
-            On(m_RouteHandlers, root.Q<UIE.Button>(k_RouteBack), () => ShowPage(Page.Form));
-            On(m_RouteHandlers, root.Q<UIE.Button>(k_Directions), () => OpenUrl(m_RouteUrl));
-            On(m_RouteHandlers, root.Q<UIE.Button>(k_TipsOpen), () => OpenTips(true));
+            // Taps are ignored once View in AR has started the fade (AppFlow's interactable = false only gates uGUI).
+            void Tap(string name, Action a) => On(m_RouteHandlers, root.Q<UIE.Button>(name), () => { if (!leavingHome) a(); });
+            Tap(k_RouteBack, () => ShowPage(Page.Form));
+            Tap(k_Directions, () => OpenUrl(m_RouteUrl));
+            Tap(k_TipsOpen, () => OpenTips(true));
             for (var i = 0; i < m_SlotCount; i++)
             {
                 var k = i;
-                On(m_RouteHandlers, root.Q<UIE.Button>(RouteStopName(i) + "-open"), () => ToggleStop(k));
-                On(m_RouteHandlers, root.Q<UIE.Button>(RouteStopName(i) + "-ar"), () => { if (m_Flow != null) m_Flow.ShowAR(); });
-                On(m_RouteHandlers, root.Q<UIE.Button>(RouteStopName(i) + "-map"), () => OpenStopMap(k));
+                Tap(RouteStopName(i) + "-open", () => ToggleStop(k));
+                Tap(RouteStopName(i) + "-ar", () => { if (m_Flow != null) m_Flow.ShowAR(); });
+                Tap(RouteStopName(i) + "-map", () => OpenStopMap(k));
             }
             m_RouteScreen = screen;
             m_Scroll = root.Q<UIE.ScrollView>(k_Scroll);
+            m_OpenStop = -1; // the slots are new and the list starts at the top, so start with every card closed
+            m_RouteScreen.style.opacity = currentAlpha; // no opaque frame over the camera before Update runs
             RenderRoute();
             ApplyPage();
             return true;
         }
+
+        bool leavingHome => m_Flow != null && m_Flow.current == AppFlow.AppScreen.AR;
+        float currentAlpha => m_Flow != null ? m_Flow.homeAlpha : 1f;
 
         void UnbindRoute()
         {

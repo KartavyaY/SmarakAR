@@ -147,7 +147,8 @@ namespace Smarak.Editor
                 var n = VisitPlanner.RouteStopName(i);
                 foreach (var b in new[] { n + "-open", n + "-ar", n + "-map" })
                     if (tree.Q<Button>(b) == null) { log.Append($"FAIL: route slot '{b}' is not a Button\n"); return null; }
-                if (tree.Q<Button>(n + "-open").Query<Button>().ToList().Count != 1) // Query includes the root { log.Append($"FAIL: route slot {i} nests a button in the summary button\n"); return null; }
+                if (tree.Q<Button>(n + "-open").Query<Button>().ToList().Count != 1)
+                    { log.Append($"FAIL: route slot {i} nests a button in the summary button\n"); return null; } // Query includes the root itself (Q<Button>() on it returns it)
                 foreach (var l in new[] { n + "-time", n + "-name", n + "-detail", n + "-more", n + "-fact", VisitPlanner.RouteTravelName(i) + "-text" })
                     if (tree.Q<Label>(l) == null) { log.Append($"FAIL: route slot label '{l}' missing\n"); return null; }
             }
