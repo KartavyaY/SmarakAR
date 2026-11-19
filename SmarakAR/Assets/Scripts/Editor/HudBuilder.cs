@@ -35,9 +35,8 @@ namespace Smarak.Editor
         const float k_ButtonFont = 30f;   // ~15 pt
         const float k_BodyFont = 32f;     // ~16 pt
         const float k_LabelFont = 28f;
-        const float k_CardBodyFont = 32f;
         const int k_MaxQuestionChars = 20; // two chips share the card's row
-        /// <summary>A long (50-word) Gemini answer, the most the prompt allows. Sizes the card body; rendered by HudRenderCheck.</summary>
+        /// <summary>A long (50-word) Gemini answer, the most the prompt allows. UiRenderCheck sizes the card body against it.</summary>
         internal const string k_SampleAnswer = "The minarets tilt very slightly outward, a detail most visitors never notice. From the garden below they look perfectly upright, and if an earthquake ever toppled one, it would fall away from the tomb instead of onto it. The builders protected the mausoleum while keeping the whole composition beautifully balanced.";
         const string k_SpriteDir = "Assets/UI/Generated";
 
@@ -200,100 +199,16 @@ namespace Smarak.Editor
             Stretch(hud, Vector2.zero, Vector2.one);
             hud.gameObject.AddComponent<SafeAreaFitter>();
             hud.SetAsLastSibling();
-            var inner = k_CanvasWidth - 2 * k_Margin - 2 * k_Pad; // content width inside a panel
 
-            // Top bar, instruction, controls sheet, time-of-day chips and disclaimer are UI Toolkit (Screens/Hud.uxml,
-            // migration Phase 2), driven by SmarakHUD. This uGUI root only keeps the guide card until Phase 3.
-
-            // Bottom: guide card, replaces the controls panel while a part is open.
-            // Body height comes from the longest fact at the real width, so nothing is hard-coded.
-            var card = Panel("Guide Card", hud);
-            var cardTitle = Text("Card Title", card, "Title", 40, k_Accent);
-            cardTitle.fontStyle = FontStyles.Bold;
-            cardTitle.alignment = TextAlignmentOptions.MidlineLeft;
-            Anchor(cardTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(k_Pad, -12), new Vector2(-2 * k_Pad - k_Touch - 8, k_Touch));
-            var closeBtn = Button("Card Close Button", card, tmpRes, "\u00d7", false, out var closeLabel);
-            closeLabel.enableAutoSizing = false;
-            closeLabel.fontSize = 64; closeLabel.fontStyle = FontStyles.Normal;
-            Anchor((RectTransform)closeBtn.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-k_Pad + 8, -12), new Vector2(k_Touch, k_Touch));
-
-            var cardBody = Text("Card Body", card, "Fact", k_CardBodyFont, Color.white);
-            cardBody.alignment = TextAlignmentOptions.TopLeft;
-            cardBody.overflowMode = TextOverflowModes.Ellipsis; // a Gemini answer longer than asked for is cut, never spills
-            // Tallest rendered fact or answer (offline ones, and the longest question with a 50-word Gemini answer),
-            // not the most characters: long words can wrap to more lines.
-            var tallest = 0f;
-            var longestQ = "";
-            foreach (var part in content.parts)
-            {
-                foreach (var f in part.facts)
-                    tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(f, inner, 0f).y);
-                foreach (var q in part.questions)
-                {
-                    tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(GuideController.AnswerText(q.q, q.answer), inner, 0f).y);
-                    if (q.q.Length > longestQ.Length) longestQ = q.q;
-                }
-            }
-            tallest = Mathf.Max(tallest, cardBody.GetPreferredValues(GuideController.AnswerText(longestQ, k_SampleAnswer), inner, 0f).y);
-            var bodyHeight = Mathf.Ceil(tallest) + 8f;
-            var bodyTop = 12 + k_Touch + 4;
-            Anchor(cardBody.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -bodyTop), new Vector2(-2 * k_Pad, bodyHeight));
-
-            // Question chips: two secondary buttons above the nav row; labels are set per part at runtime.
-            var qRow = NewRect("Card Question Row", card);
-            Anchor(qRow, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, k_Pad + k_Touch + 12), new Vector2(-2 * k_Pad, k_Touch));
-            var qLayout = qRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            qLayout.spacing = 12;
-            qLayout.childControlWidth = qLayout.childControlHeight = true;
-            qLayout.childForceExpandWidth = qLayout.childForceExpandHeight = true;
-            var questionChips = new Button[2];
-            for (var i = 0; i < questionChips.Length; i++)
-            {
-                questionChips[i] = Button($"Card Question {i + 1}", qRow, tmpRes, content.parts[0].questions[i].q, false, out var qLabel);
-                qLabel.fontSizeMax = 28; qLabel.fontSize = 28; qLabel.fontSizeMin = 20;
-            }
-
-            var nav = NewRect("Card Nav Row", card);
-            Anchor(nav, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, k_Pad), new Vector2(-2 * k_Pad, k_Touch));
-            var navLayout = nav.gameObject.AddComponent<HorizontalLayoutGroup>();
-            navLayout.spacing = 12;
-            navLayout.childControlWidth = navLayout.childControlHeight = true;
-            navLayout.childForceExpandWidth = false; // Back/Next flex, the page label keeps its 120
-            navLayout.childForceExpandHeight = true;
-            var backBtn = Button("Card Back Button", nav, tmpRes, "Back", false, out _);
-            var pageText = Text("Card Page", nav, "1 / 1", k_LabelFont, new Color(1, 1, 1, 0.8f));
-            var nextBtn = Button("Card Next Button", nav, tmpRes, "Next", true, out _);
-            pageText.transform.SetSiblingIndex(1);
-            pageText.textWrappingMode = TextWrappingModes.NoWrap; // "Guide AI" / "Offline" while an answer shows
-            pageText.enableAutoSizing = true; pageText.fontSizeMin = 20; pageText.fontSizeMax = k_LabelFont;
-            var pageLe = pageText.gameObject.AddComponent<LayoutElement>();
-            pageLe.minWidth = 120; pageLe.preferredWidth = 120; pageLe.flexibleWidth = 0;
-            foreach (var b in new[] { backBtn, nextBtn })
-                b.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-
-            var cardHeight = bodyTop + bodyHeight + 16 + k_Touch + 12 + k_Touch + k_Pad;
-            Anchor(card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-2 * k_Margin, cardHeight));
-            card.gameObject.SetActive(false);
-            log.Append($"card: body {k_CardBodyFont} units at width {inner}, longest fact {longest.Length} chars, answers incl. 50-word sample -> body {bodyHeight}, card {cardHeight} units\n");
+            // Top bar, instruction, controls sheet, time-of-day chips, disclaimer (migration Phase 2) and the guide card
+            // (Phase 3) are UI Toolkit (Screens/Hud.uxml). This uGUI root only hosts SmarakHUD + GuideController, so
+            // AppFlow can switch both off on Home; UiRenderCheck checks the card's size against every fact and answer.
             var ok = true;
-            if (bodyHeight <= 8f)
-            { log.Append("FAIL: could not measure the card body\n"); ok = false; }
 
-            // Guide controller on the HUD root.
+            // Guide controller on the HUD root (its UIDocument is wired after UiToolkitBuilder.BuildUi below).
             var guide = hud.gameObject.AddComponent<GuideController>();
             var guideSo = new SerializedObject(guide);
             guideSo.FindProperty("m_Content").objectReferenceValue = contentAsset;
-            guideSo.FindProperty("m_CardPanel").objectReferenceValue = card.gameObject;
-            guideSo.FindProperty("m_Title").objectReferenceValue = cardTitle;
-            guideSo.FindProperty("m_Body").objectReferenceValue = cardBody;
-            guideSo.FindProperty("m_Page").objectReferenceValue = pageText;
-            guideSo.FindProperty("m_NextButton").objectReferenceValue = nextBtn;
-            guideSo.FindProperty("m_BackButton").objectReferenceValue = backBtn;
-            guideSo.FindProperty("m_CloseButton").objectReferenceValue = closeBtn;
-            var qChipsProp = guideSo.FindProperty("m_QuestionChips");
-            qChipsProp.arraySize = questionChips.Length;
-            for (var i = 0; i < questionChips.Length; i++)
-                qChipsProp.GetArrayElementAtIndex(i).objectReferenceValue = questionChips[i];
             guideSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire the HUD script.
@@ -334,6 +249,8 @@ namespace Smarak.Editor
             }
             var homeScreenSo = new SerializedObject(homeScreen);
             so.FindProperty("m_Ui").objectReferenceValue = homeScreen.GetComponent<UnityEngine.UIElements.UIDocument>();
+            guideSo.FindProperty("m_Ui").objectReferenceValue = homeScreen.GetComponent<UnityEngine.UIElements.UIDocument>();
+            guideSo.ApplyModifiedPropertiesWithoutUndo();
             so.FindProperty("m_Flow").objectReferenceValue = flow;
             home.transform.SetAsLastSibling(); // above the HUD and the template UI
 

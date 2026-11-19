@@ -1,9 +1,7 @@
 using System;
-using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Smarak.AR
 {
@@ -22,23 +20,36 @@ namespace Smarak.AR
     /// newer state. Back / Next from an answer return to the fact that was showing.
     /// Picking: nearest hotspot volume hit along the camera ray, else the nearest hotspot within 25 points of
     /// the tap (projected collider centre). Hotspots of a group hidden by the Reconstruction slider are skipped.
+    /// View (UI Toolkit migration Phase 3): the card is "hud-card" in Screens/Hud.uxml, inside the HUD screen of the
+    /// "Smarak UI" UIDocument. All card state lives in fields; <see cref="Render"/> pushes it into the elements, which
+    /// are looked up by name once the document's tree exists (retried from Update) and released on disable.
     /// </remarks>
     public class GuideController : MonoBehaviour
     {
         [SerializeField] TextAsset m_Content;
-        [SerializeField] GameObject m_CardPanel;
-        [SerializeField] TMP_Text m_Title;
-        [SerializeField] TMP_Text m_Body;
-        [SerializeField] TMP_Text m_Page;
-        [SerializeField] Button m_NextButton;
-        [SerializeField] Button m_BackButton;
-        [SerializeField] Button m_CloseButton;
-        [SerializeField] Button[] m_QuestionChips;
+        [SerializeField, Tooltip("The \"Smarak UI\" UIDocument (Root.uxml); the card is in its HUD screen.")]
+        UIDocument m_Ui;
+
+        // Element names in Hud.uxml (checked by UiToolkitBuilder).
+        public const string k_Card = "hud-card", k_Title = "hud-card-title", k_Close = "hud-card-close",
+            k_CloseIcon = "hud-card-close-icon", k_Question = "hud-card-question", k_Body = "hud-card-body",
+            k_Chips = "hud-card-chips", k_Back = "hud-card-back", k_BackIcon = "hud-card-back-icon",
+            k_Tag = "hud-card-tag", k_Next = "hud-card-next", k_NextIcon = "hud-card-next-icon",
+            k_TagAIClass = "hud-card__tag--ai";
+        /// <summary>Question chip i (0 or 1) and its label.</summary>
+        public static string ChipName(int i) => $"hud-card-q{i}";
+        public static string ChipLabelName(int i) => $"hud-card-q{i}-label";
+        public const int k_ChipCount = 2;
+
+        /// <summary>Every element <see cref="Bind"/> needs, for the builder's check.</summary>
+        public static readonly string[] k_Required = { k_Card, k_Title, k_Close, k_CloseIcon, k_Question, k_Body, k_Chips,
+            k_Back, k_BackIcon, k_Tag, k_Next, k_NextIcon, ChipName(0), ChipLabelName(0), ChipName(1), ChipLabelName(1) };
 
         /// <summary>Page label while an answer shows. Public so the editor render check uses the same strings.</summary>
         public const string k_TagAI = "Guide AI", k_TagOffline = "Offline", k_TagLoading = "\u2026";
         public const string k_LoadingBody = "Asking Gemini\u2026";
         const int k_AnswerMaxLines = 4;
+        public const int k_MaxAnswerWords = 60; // prompt asks for 50; 60 still fits the 172 pt box (UiRenderCheck)
 
         const string k_HotspotsName = "Hotspots";
         const float k_MaxTapSeconds = 0.6f;
@@ -49,6 +60,7 @@ namespace Smarak.AR
         const float k_PeakTint = 0.90f;
 
         GuideContent m_Parsed;
+        bool m_ParseTried;
         MonumentLayers m_Monument;
         Transform m_HotspotsRoot;
         GuideHotspot[] m_Hotspots = System.Array.Empty<GuideHotspot>();
@@ -61,7 +73,17 @@ namespace Smarak.AR
         int m_Question = -1;    // index of the answer showing, or -1 while a fact shows
         bool m_Loading;         // a Gemini request for m_Question is in flight
         int m_Request;          // bumped on every state change: a late Gemini reply for an older state is dropped
-        UnityEngine.Events.UnityAction[] m_ChipActions;
+        bool m_CardOpen;
+        string m_AnswerTag, m_AnswerBody; // what shows while m_Question >= 0
+
+        // View (null until Bind succeeds; cleared on disable).
+        VisualElement m_Card;
+        Label m_Title, m_Question0, m_Body, m_Tag;
+        Button m_CloseButton, m_BackButton, m_NextButton;
+        readonly Button[] m_Chips = new Button[k_ChipCount];
+        readonly Label[] m_ChipLabels = new Label[k_ChipCount];
+        System.Action[] m_ChipActions;
+        bool m_BindErrorLogged;
 
         bool m_TapActive;
         bool m_TapOverUI;
@@ -70,51 +92,149 @@ namespace Smarak.AR
         Vector2 m_TapStart;
 
         /// <summary>True while a guide card is on screen (the HUD hides its controls panel meanwhile).</summary>
-        public bool cardOpen => m_CardPanel != null && m_CardPanel.activeSelf;
+        public bool cardOpen => m_CardOpen && bound; // unbound (broken UXML): never hide the sheet for an invisible card
 
-        void Awake()
-        {
-            m_Parsed = m_Content != null ? GuideContent.Parse(m_Content.text) : null;
-            if (m_Parsed == null)
-                Debug.LogWarning("GuideController: GuideContent.json missing or invalid; the guide is disabled.", this);
-            if (m_CardPanel != null)
-                m_CardPanel.SetActive(false);
-        }
+        bool bound => m_Card != null;
 
-        void OnEnable()
+        /// <summary>Parsed lazily, so the edit-mode render check (no Awake) can drive the card too.</summary>
+        GuideContent content
         {
-            m_NextButton.onClick.AddListener(OnNext);
-            m_BackButton.onClick.AddListener(OnBack);
-            m_CloseButton.onClick.AddListener(CloseCard);
-            if (m_QuestionChips != null)
+            get
             {
-                m_ChipActions = new UnityEngine.Events.UnityAction[m_QuestionChips.Length];
-                for (var i = 0; i < m_QuestionChips.Length; i++)
+                if (m_Parsed == null && !m_ParseTried)
                 {
-                    var index = i;
-                    m_ChipActions[i] = () => OnQuestion(index);
-                    if (m_QuestionChips[i] != null) m_QuestionChips[i].onClick.AddListener(m_ChipActions[i]);
+                    m_ParseTried = true;
+                    m_Parsed = m_Content != null ? GuideContent.Parse(m_Content.text) : null;
+                    if (m_Parsed == null)
+                        Debug.LogWarning("GuideController: GuideContent.json missing or invalid; the guide is disabled.", this);
                 }
+                return m_Parsed;
             }
         }
 
+        void OnEnable() => Bind();
+
         void OnDisable()
         {
-            m_NextButton.onClick.RemoveListener(OnNext);
-            m_BackButton.onClick.RemoveListener(OnBack);
-            m_CloseButton.onClick.RemoveListener(CloseCard);
-            if (m_QuestionChips != null && m_ChipActions != null)
-                for (var i = 0; i < m_QuestionChips.Length && i < m_ChipActions.Length; i++)
-                    if (m_QuestionChips[i] != null) m_QuestionChips[i].onClick.RemoveListener(m_ChipActions[i]);
             m_TapActive = false;
             // Drop any pending reply and put the fact back, so the card never sits on "Asking Gemini...".
-            // No SetActive here: changing objects while the HUD root is being deactivated is an error.
             if (m_Part != null && m_Question >= 0)
                 ShowPage();
             m_Request++;
             m_Loading = false;
             // The highlight lives on the monument's renderers: never leave it behind.
             ClearHighlight();
+            Unbind();
+        }
+
+        /// <summary>Icon glyphs (private-use code points can't live in UXML). Also called by the builder and render check.</summary>
+        public static void Populate(VisualElement root)
+        {
+            root.Q<Label>(k_CloseIcon).text = Icons.Close;
+            root.Q<Label>(k_BackIcon).text = Icons.Back;
+            root.Q<Label>(k_NextIcon).text = Icons.Forward;
+        }
+
+        /// <summary>Finds the card elements, hooks them up and renders the current state. Retried from Update until the tree exists.</summary>
+        bool Bind()
+        {
+            if (bound)
+                return true;
+            var root = m_Ui != null ? m_Ui.rootVisualElement : null;
+            var card = root?.Q(k_Card);
+            if (card == null)
+            {
+                if (m_Ui == null && !m_BindErrorLogged)
+                {
+                    m_BindErrorLogged = true;
+                    Debug.LogError("GuideController: no UIDocument wired (run Smarak > Build Demo HUD); the card can't show.", this);
+                }
+                return false;
+            }
+            foreach (var name in k_Required)
+                if (root.Q(name) == null)
+                {
+                    if (!m_BindErrorLogged) { m_BindErrorLogged = true; Debug.LogError($"GuideController: Hud.uxml has no '{name}'", this); }
+                    return false; // nothing registered yet, so a retry can't double up handlers
+                }
+
+            Populate(root);
+            m_Title = root.Q<Label>(k_Title);
+            m_Question0 = root.Q<Label>(k_Question);
+            m_Body = root.Q<Label>(k_Body);
+            m_Tag = root.Q<Label>(k_Tag);
+            m_CloseButton = root.Q<Button>(k_Close);
+            m_BackButton = root.Q<Button>(k_Back);
+            m_NextButton = root.Q<Button>(k_Next);
+            m_ChipActions = new System.Action[k_ChipCount];
+            for (var i = 0; i < k_ChipCount; i++)
+            {
+                var index = i;
+                m_Chips[i] = root.Q<Button>(ChipName(i));
+                m_ChipLabels[i] = root.Q<Label>(ChipLabelName(i));
+                m_ChipActions[i] = () => OnQuestion(index);
+                m_Chips[i].clicked += m_ChipActions[i];
+            }
+            m_CloseButton.clicked += CloseCard;
+            m_BackButton.clicked += OnBack;
+            m_NextButton.clicked += OnNext;
+            m_Card = card;
+            Render();
+            return true;
+        }
+
+        void Unbind()
+        {
+            if (!bound)
+                return;
+            m_Card.style.display = DisplayStyle.None;
+            m_CloseButton.clicked -= CloseCard;
+            m_BackButton.clicked -= OnBack;
+            m_NextButton.clicked -= OnNext;
+            for (var i = 0; i < k_ChipCount; i++)
+                m_Chips[i].clicked -= m_ChipActions[i];
+            m_Card = null;
+        }
+
+        /// <summary>Pushes the card state (open, part, page or answer) into the view. No-op while unbound.</summary>
+        void Render()
+        {
+            if (!bound)
+                return;
+            var show = m_CardOpen && m_Part != null;
+            m_Card.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show)
+                return;
+
+            m_Title.text = m_Part.title;
+            for (var i = 0; i < k_ChipCount; i++)
+            {
+                var q = m_Part.questions != null && i < m_Part.questions.Length ? m_Part.questions[i] : null;
+                var has = q != null && !string.IsNullOrEmpty(q.q);
+                m_Chips[i].style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
+                if (has) m_ChipLabels[i].text = q.q;
+            }
+
+            var facts = m_Part.facts;
+            if (m_Question < 0)
+            {
+                m_Question0.style.display = DisplayStyle.None;
+                m_Body.text = facts[m_Page0];
+                m_Tag.text = $"{m_Page0 + 1} / {facts.Length}";
+                m_BackButton.SetEnabled(m_Page0 > 0);
+                m_NextButton.SetEnabled(m_Page0 < facts.Length - 1);
+            }
+            else
+            {
+                // Both enabled: either one returns to the fact.
+                m_Question0.style.display = DisplayStyle.Flex;
+                m_Question0.text = m_Part.questions[m_Question].q;
+                m_Body.text = m_AnswerBody;
+                m_Tag.text = m_AnswerTag;
+                m_BackButton.SetEnabled(true);
+                m_NextButton.SetEnabled(true);
+            }
+            m_Tag.EnableInClassList(k_TagAIClass, m_Question >= 0 && m_AnswerTag == k_TagAI);
         }
 
         /// <summary>
@@ -156,6 +276,8 @@ namespace Smarak.AR
         void Update()
         {
             UpdateHighlightPulse();
+            if (!bound)
+                Bind();
 
             if (!m_Locked)
                 return;
@@ -321,13 +443,16 @@ namespace Smarak.AR
 
         // ---- card ---------------------------------------------------------------------------------------
 
-        void OpenCard(GuideHotspot hotspot)
+        void OpenCard(GuideHotspot hotspot) => Open(hotspot.partId, hotspot.renderers);
+
+        /// <summary>Opens (or re-shows) the card for a part and tints <paramref name="renderers"/>. The render check calls it.</summary>
+        bool Open(string partId, Renderer[] renderers)
         {
-            var part = m_Parsed != null ? m_Parsed.Find(hotspot.partId) : null;
+            var part = content != null ? content.Find(partId) : null;
             if (part == null || part.facts == null || part.facts.Length == 0)
             {
-                Debug.LogWarning($"GuideController: no content for part '{hotspot.partId}'.", this);
-                return;
+                Debug.LogWarning($"GuideController: no content for part '{partId}'.", this);
+                return false;
             }
 
             if (part != m_Part)
@@ -335,14 +460,14 @@ namespace Smarak.AR
                 ClearHighlight(); // switching parts: restore the old one first
                 m_Part = part;
                 m_Page0 = 0;
-                m_Highlighted = hotspot.renderers;
+                m_Highlighted = renderers;
                 m_HighlightStart = Time.unscaledTime;
                 GuideHighlight.Apply(m_Highlighted, k_PeakTint);
-                m_Title.text = part.title;
-                SetupChips(part);
                 ShowPage();
             }
-            m_CardPanel.SetActive(true);
+            m_CardOpen = true;
+            Render();
+            return true;
         }
 
         void ShowPage()
@@ -350,21 +475,8 @@ namespace Smarak.AR
             m_Request++;
             m_Question = -1;
             m_Loading = false;
-            var facts = m_Part.facts;
-            m_Page0 = Mathf.Clamp(m_Page0, 0, facts.Length - 1);
-            m_Body.text = facts[m_Page0];
-            m_Page.text = $"{m_Page0 + 1} / {facts.Length}";
-            SetEnabled(m_BackButton, m_Page0 > 0);
-            SetEnabled(m_NextButton, m_Page0 < facts.Length - 1);
-        }
-
-        /// <summary>Interactable plus a dimmed label: the button tint alone is nearly invisible on a translucent button.</summary>
-        static void SetEnabled(Button button, bool on)
-        {
-            button.interactable = on;
-            var label = button.GetComponentInChildren<TMPro.TMP_Text>(true);
-            if (label != null)
-                label.alpha = on ? 1f : 0.3f;
+            m_Page0 = Mathf.Clamp(m_Page0, 0, m_Part.facts.Length - 1);
+            Render();
         }
 
         void OnNext()
@@ -385,42 +497,23 @@ namespace Smarak.AR
 
         // ---- questions ----------------------------------------------------------------------------------
 
-        void SetupChips(GuidePart part)
-        {
-            if (m_QuestionChips == null)
-                return;
-            for (var i = 0; i < m_QuestionChips.Length; i++)
-            {
-                var chip = m_QuestionChips[i];
-                if (chip == null) continue;
-                var has = part.questions != null && i < part.questions.Length && part.questions[i] != null
-                          && !string.IsNullOrEmpty(part.questions[i].q);
-                chip.gameObject.SetActive(has);
-                var label = chip.GetComponentInChildren<TMP_Text>(true);
-                if (has && label != null) label.text = part.questions[i].q;
-            }
-        }
-
         void OnQuestion(int i)
         {
             if (m_Part == null || m_Part.questions == null || i < 0 || i >= m_Part.questions.Length || m_Part.questions[i] == null)
                 return;
-            if (m_Loading && m_Question == i)
-                return; // same question already being asked: don't spend another request
+            if (m_Question == i)
+                return; // same question already asked or showing: don't spend another request
             m_Request++;
             m_Loading = false;
             m_Question = i;
-            // Both enabled: either one returns to the fact.
-            SetEnabled(m_BackButton, true);
-            SetEnabled(m_NextButton, true);
             if (Application.isPlaying && GeminiClient.HasKey)
             {
-                ShowAnswer(m_Part.questions[i].q, k_TagLoading, k_LoadingBody);
+                ShowAnswer(k_TagLoading, k_LoadingBody);
                 m_Loading = true;
                 RequestAnswer(m_Part, i, m_Request);
             }
             else
-                ShowAnswer(m_Part.questions[i].q, k_TagOffline, m_Part.questions[i].answer);
+                ShowAnswer(k_TagOffline, m_Part.questions[i].answer);
         }
 
         async void RequestAnswer(GuidePart part, int i, int request)
@@ -433,22 +526,39 @@ namespace Smarak.AR
             m_Loading = false;
             try
             {
-                text = GeminiClient.CleanText(text, m_Body.font, k_AnswerMaxLines, false);
-                if (string.IsNullOrEmpty(text)) ShowAnswer(part.questions[i].q, k_TagOffline, part.questions[i].answer);
-                else ShowAnswer(part.questions[i].q, k_TagAI, text);
+                // Drop what the body font (Inter + its Material Symbols fallback) can't draw; unbound: keep everything.
+                var font = bound ? m_Body.resolvedStyle.unityFontDefinition.fontAsset : null;
+                // tryAddCharacter: Inter is a dynamic atlas, so a glyph not drawn yet must be added, not dropped.
+                text = CapWords(GeminiClient.CleanText(text, c => font == null || font.HasCharacter(c, true, true), k_AnswerMaxLines, false));
+                if (string.IsNullOrEmpty(text)) ShowAnswer(k_TagOffline, part.questions[i].answer);
+                else ShowAnswer(k_TagAI, text);
             }
             catch (Exception e) { Debug.LogWarning($"GuideController: showing the answer failed: {e.Message}"); }
         }
 
-        void ShowAnswer(string question, string tag, string answer)
+        /// <summary>
+        /// The text box clips (USS has no multi-line ellipsis), so a reply over <see cref="k_MaxAnswerWords"/> words is cut at its
+        /// last full sentence inside the cap, or at the cap with an ellipsis. Public for the render check.
+        /// </summary>
+        public static string CapWords(string text)
         {
-            m_Body.text = AnswerText(question, answer);
-            m_Page.text = tag;
+            if (string.IsNullOrEmpty(text))
+                return text;
+            var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length <= k_MaxAnswerWords)
+                return text;
+            var cut = string.Join(" ", words, 0, k_MaxAnswerWords);
+            var end = cut.LastIndexOfAny(new[] { '.', '!', '?' });
+            return end > cut.Length / 2 ? cut.Substring(0, end + 1) : cut.TrimEnd(',', ';', ':') + "\u2026";
         }
 
-        /// <summary>Body text for an answer: the question in gold on its own line, then the answer. Public for the render check.</summary>
-        public static string AnswerText(string question, string answer) =>
-            $"<color=#FBBF24><b>{question}</b></color>\n{answer}";
+        /// <summary>An answer for the current question: the question shows in amber above it, the tag in the nav row.</summary>
+        void ShowAnswer(string tag, string answer)
+        {
+            m_AnswerTag = tag;
+            m_AnswerBody = answer;
+            Render();
+        }
 
         static string AnswerPrompt(GuidePart part, string question)
         {
@@ -463,7 +573,7 @@ namespace Smarak.AR
             return sb.ToString();
         }
 
-        /// <summary>Hides the card and restores the part's colours. The controls panel returns (still locked).</summary>
+        /// <summary>Hides the card and restores the part's colours. The controls sheet returns (still locked).</summary>
         public void CloseCard()
         {
             m_Request++;
@@ -471,8 +581,8 @@ namespace Smarak.AR
             m_Loading = false;
             ClearHighlight();
             m_Part = null;
-            if (m_CardPanel != null)
-                m_CardPanel.SetActive(false);
+            m_CardOpen = false;
+            Render();
         }
 
         // ---- highlight ----------------------------------------------------------------------------------

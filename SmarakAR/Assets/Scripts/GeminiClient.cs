@@ -118,7 +118,11 @@ namespace Smarak.AR
         /// lines are joined with newlines; otherwise lines are joined with spaces into one paragraph.
         /// At most <paramref name="maxLines"/> lines are kept. Null if nothing is left.
         /// </summary>
-        public static string CleanText(string text, TMP_FontAsset font, int maxLines, bool bullets)
+        public static string CleanText(string text, TMP_FontAsset font, int maxLines, bool bullets) =>
+            CleanText(text, c => font == null || font.HasCharacter(c, true), maxLines, bullets);
+
+        /// <summary>As above, with <paramref name="canDraw"/> deciding which characters the target font can draw (UI Toolkit).</summary>
+        public static string CleanText(string text, Func<char, bool> canDraw, int maxLines, bool bullets)
         {
             if (string.IsNullOrWhiteSpace(text))
                 return null;
@@ -136,7 +140,7 @@ namespace Smarak.AR
                         _ => ch,
                     };
                     if (c == '*' || c == '#' || c == '`' || c == '<' || c == '>') continue; // markdown, and TMP rich-text tags
-                    if (c == ' ' || font == null || font.HasCharacter(c, true)) sb.Append(c);
+                    if (c == ' ' || canDraw == null || canDraw(c)) sb.Append(c);
                 }
                 var line = sb.ToString().Trim();
                 if (line.Length == 0 || line.EndsWith(":")) continue; // blank, or a preamble like "Here are 3 tips:"

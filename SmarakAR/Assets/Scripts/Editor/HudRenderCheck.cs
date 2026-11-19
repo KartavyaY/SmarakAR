@@ -10,7 +10,7 @@ namespace Smarak.Editor
     /// <summary>
     /// Headless HUD screenshots at iPhone 16 resolution (1179 x 2556 px, safe area 59 pt top / 34 pt bottom),
     /// plus a log of every button and slider's size in points (Apple's minimum touch target is 44 pt).
-    /// Renders what the uGUI canvas still draws: the guide card (longest fact, question answers) and the planner pages.
+    /// Renders what the uGUI canvas still draws: the planner pages (the guide card moved to UI Toolkit, see UiRenderCheck).
     /// The HUD's top bar and controls are UI Toolkit (UiRenderCheck). Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
@@ -93,76 +93,8 @@ namespace Smarak.Editor
             log.AppendLine($"canvas {canvasRect.width:0.0} x {canvasRect.height:0.0} units, scale {scale:0.000} px/unit, " +
                            $"1 unit = {scale / k_PxPerPt:0.000} pt, 44 pt = {44f * k_PxPerPt / scale:0} units");
 
-            // The top bar, controls sheet and disclaimer are UI Toolkit since migration Phase 2 (UiRenderCheck renders
-            // them); this uGUI HUD only has the guide card left.
-            var card = FindGo(hud, "Guide Card");
-
-            // 4. Guide card with the longest fact.
-            SetActive(card, true);
-            var content = Smarak.AR.GuideContent.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(k_ContentPath).text);
-            string longest = "", title = "";
-            Smarak.AR.GuidePart longestPart = null;
-            foreach (var p in content.parts)
-                foreach (var f in p.facts)
-                    if (f.Length > longest.Length) { longest = f; title = p.title; longestPart = p; }
-            // Chip labels as GuideController sets them for that part.
-            for (var i = 0; i < 2; i++)
-            {
-                var chipGo = FindGo(hud, $"Card Question {i + 1}");
-                var chipLabel = chipGo != null ? chipGo.GetComponentInChildren<TMP_Text>(true) : null;
-                if (chipLabel != null && longestPart?.questions != null && i < longestPart.questions.Length)
-                    chipLabel.text = longestPart.questions[i].q;
-            }
-            var cardTitle = Find<TMP_Text>(hud, "Card Title");
-            var cardBody = Find<TMP_Text>(hud, "Card Body");
-            var cardPage = Find<TMP_Text>(hud, "Card Page");
-            if (cardTitle != null) cardTitle.text = title;
-            if (cardBody != null) cardBody.text = longest;
-            if (cardPage != null) cardPage.text = "2 / 4";
-            Shot(cam, rt, dir, "hud_4_card", log);
-            LogTargets(hud, scale, log);
-
-            if (cardBody != null)
-            {
-                // Every fact, not just the longest string: wrapping depends on the words.
-                cardBody.ForceMeshUpdate();
-                var width = cardBody.rectTransform.rect.width;
-                var have = cardBody.rectTransform.rect.height;
-                var needed = 0f;
-                foreach (var p in content.parts)
-                    foreach (var f in p.facts)
-                    {
-                        var h = cardBody.GetPreferredValues(f, width, 0f).y;
-                        needed = Mathf.Max(needed, h);
-                        if (h > have + 0.5f) { log.AppendLine($"FAIL: fact overflows the card body ({h:0} of {have:0}): {f}"); return false; }
-                    }
-                log.AppendLine($"card body: tallest fact needs {needed:0} of {have:0} units");
-
-                // Answers: every offline one must fit; the 50-word sample is what sized the body.
-                foreach (var p in content.parts)
-                    foreach (var q in p.questions ?? System.Array.Empty<Smarak.AR.GuideQuestion>())
-                    {
-                        var h = cardBody.GetPreferredValues(Smarak.AR.GuideController.AnswerText(q.q, q.answer), width, 0f).y;
-                        if (h > have + 0.5f) { log.AppendLine($"FAIL: offline answer overflows the card body ({h:0} of {have:0}): {q.q}"); return false; }
-                    }
-                var askQ = longestPart?.questions != null && longestPart.questions.Length > 0 ? longestPart.questions[0] : null;
-                if (askQ != null)
-                {
-                    var sampleH = cardBody.GetPreferredValues(Smarak.AR.GuideController.AnswerText(askQ.q, HudBuilder.k_SampleAnswer), width, 0f).y;
-                    log.AppendLine($"card body: 50-word sample answer needs {sampleH:0} of {have:0} units");
-                    if (sampleH > have + 0.5f) { log.AppendLine("FAIL: the 50-word sample answer overflows the card body"); return false; }
-                    cardBody.text = Smarak.AR.GuideController.AnswerText(askQ.q, Smarak.AR.GuideController.k_LoadingBody);
-                    if (cardPage != null) cardPage.text = Smarak.AR.GuideController.k_TagLoading;
-                    Shot(cam, rt, dir, "hud_4_card_ask_loading", log);
-                    cardBody.text = Smarak.AR.GuideController.AnswerText(askQ.q, HudBuilder.k_SampleAnswer);
-                    if (cardPage != null) cardPage.text = Smarak.AR.GuideController.k_TagAI;
-                    Shot(cam, rt, dir, "hud_4_card_ask_ai", log);
-                    cardBody.text = Smarak.AR.GuideController.AnswerText(askQ.q, askQ.answer);
-                    if (cardPage != null) cardPage.text = Smarak.AR.GuideController.k_TagOffline;
-                    Shot(cam, rt, dir, "hud_4_card_ask_offline", log);
-                    LogTargets(hud, scale, log);
-                }
-            }
+            // The whole AR HUD (top bar, controls sheet, guide card, disclaimer) is UI Toolkit since migration Phase 3;
+            // UiRenderCheck renders it. Only the planner pages are left here.
 
             // 5. The uGUI Home canvas (planner pages host), if this scene has one.
             Transform home = null;

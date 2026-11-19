@@ -144,3 +144,60 @@
     color: var(--subtle);
     -unity-text-align: middle-center;
 }
+
+/* ---- Guide card (Phase 3): same shell as the sheet, replaces it while a part is open ---- */
+.hud-card { padding-top: 12px; }
+.hud-card__header { padding-bottom: 6px; border-bottom-width: 1px; border-color: var(--raised); }
+.hud-card__title {
+    flex-grow: 1; flex-shrink: 1;
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 18px;
+    color: var(--amber-light);
+    white-space: normal;
+}
+.hud-card__close { margin-left: 8px; flex-shrink: 0; }
+/* Fixed height: the card doesn't jump between pages. UiRenderCheck FAILS if a fact or answer needs more. */
+.hud-card__text { height: 172px; margin-top: 10px; overflow: hidden; }
+.hud-card__question {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 15px;
+    color: var(--amber-light);
+    margin-bottom: 4px;
+    white-space: normal;
+    flex-shrink: 0;  /* rects follow the text, so UiRenderCheck measures real overflow */
+}
+.hud-card__body { font-size: 15px; color: var(--text-2); white-space: normal; flex-shrink: 0; }
+
+.hud-card__chips { margin-top: 12px; }
+.hud-chip {
+    flex-grow: 1; flex-basis: 0;
+    height: 44px;
+    padding: 0 8px;
+    border-radius: 22px;
+    background-color: var(--amber-tint);
+    border-color: var(--amber-tint-border);
+}
+.hud-chip:hover { background-color: var(--amber-tint); }
+.hud-chip--gap { margin-left: 8px; }
+.hud-chip__label { font-size: 13px; color: var(--amber-text); }
+
+.hud-card__nav { margin-top: 12px; }
+.hud-nav { flex-grow: 1; flex-basis: 0; }
+.hud-nav--next { -unity-slice-scale: 0.5px; filter: drop-shadow(0px 3px 8px rgba(245, 158, 11, 0.3)); }
+.hud-nav--next .hud-action__label { -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset"); font-size: 13px; }
+.hud-nav .hud-action__label { font-size: 13px; }
+.hud-nav:disabled { opacity: 0.35; }
+.hud-card__tag-slot { width: 92px; align-items: center; flex-shrink: 0; }
+.hud-card__tag {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 14px;
+    border-color: var(--border-strong);
+    background-color: var(--raised);
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    color: var(--text-3);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+.hud-card__tag--ai { border-color: var(--amber-tint-border); background-color: var(--amber-tint); color: var(--amber-text); }

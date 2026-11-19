@@ -18,7 +18,8 @@ namespace Smarak.AR
     /// The view is the UI Toolkit "hud-screen" (Screens/Hud.uxml) in the "Smarak UI" UIDocument: shown while this
     /// component is enabled, hidden when it is disabled (AppFlow deactivates the HUD root on Home). Elements are
     /// looked up by the names below once the document's tree exists (it may not on the first OnEnable).
-    /// This component stays on the uGUI "Smarak HUD" root, which still hosts the guide card until migration Phase 3.
+    /// This component stays on the uGUI "Smarak HUD" root (with GuideController, whose card is "hud-card" in Hud.uxml), so
+    /// AppFlow can switch both off on Home.
     /// Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.
     /// </remarks>
     public class SmarakHUD : MonoBehaviour

@@ -15,7 +15,12 @@ namespace Smarak.Editor
     /// disclaimer runs into the home bar, or a button is under 44 pt.
     /// AR HUD: searching (longest instruction), controls, collapsed, and locked (longest button labels); FAILS if the
     /// sheet leaves under <see cref="k_MinArRoomPt"/> of AR view under the top bar, runs into the disclaimer or the home
-    /// bar, a button label doesn't fit its button, or a target is under 44 pt. Never saves the scene.
+    /// bar, a button label doesn't fit its button, or a target is under 44 pt.
+    /// Guide card (Phase 3): the scene's real GuideController driven through Bind / open / Next / Back / question /
+    /// close / rebind, card picking, then shots of a fact, a loading, AI and offline answer and an over-long reply. FAILS
+    /// if any fact, offline answer or the 50-word sample doesn't fit the fixed body, the title wraps, the card leaves under
+    /// <see cref="k_MinArRoomPt"/> of AR view or runs into the disclaimer, a label doesn't fit, or a target is under 44 pt.
+    /// Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
     ///   -executeMethod Smarak.Editor.UiRenderCheck.Run   (output dir via env SMARAK_RENDER_DIR)
@@ -87,6 +92,220 @@ namespace Smarak.Editor
             ok &= LogTargets(root, log);
             ok &= SmokeHud(root, log);
             ok &= RenderHud(root, rt, dir, panelBox.height, log);
+            ok &= SmokeGuide(root, content, log);
+            ok &= RenderCard(root, rt, dir, panelBox.height, content, log);
+            return ok;
+        }
+
+        // ---- guide card (Phase 3) ----------------------------------------------------------------------------
+
+        const string k_OverlongAnswer = "This reply is far longer than the fifty words the prompt allows, so it checks that the card clips it " +
+            "inside the body instead of pushing the chips and the buttons down or drawing over them. Gemini can ignore a word limit, " +
+            "so the card must stay the same size whatever comes back. The rest of this paragraph is padding: the builders, the " +
+            "river, the garden, the marble, the inlay, the dome, the minarets and the gateway all fill space here until it overflows.";
+
+        /// <summary>
+        /// The scene's real GuideController against this UIDocument: Bind, open a part, Next / Back enable states, an offline
+        /// question (edit mode never calls Gemini), back to the fact, picking on the card, close, then unbind / rebind with
+        /// one handler per button. Methods are private, so they are called by reflection.
+        /// </summary>
+        static bool SmokeGuide(VisualElement root, Smarak.AR.GuideContent content, System.Text.StringBuilder log)
+        {
+            var guide = Object.FindAnyObjectByType<Smarak.AR.GuideController>(FindObjectsInactive.Include);
+            if (guide == null) { log.AppendLine("FAIL: no GuideController in the scene"); return false; }
+            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
+            var t = typeof(Smarak.AR.GuideController);
+            object Call(string m, params object[] args) => t.GetMethods(inst | BindingFlags.Public).First(x => x.Name == m && x.GetParameters().Length == args.Length).Invoke(guide, args);
+            var ok = true;
+            void Expect(bool cond, string what) { if (!cond) { log.AppendLine("FAIL: guide smoke: " + what); ok = false; } }
+
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.Flex;
+            root.Q(Smarak.AR.SmarakHUD.k_Sheet).style.display = DisplayStyle.None;
+            var card = root.Q(Smarak.AR.GuideController.k_Card);
+            Pump(root, log);
+            Expect(card.resolvedStyle.display == DisplayStyle.None, "card shown before Bind (Hud.uxml must start it hidden)");
+            var bound = (bool)Call("Bind");
+            Expect(bound, "Bind returned false (m_Ui unset or no hud-card)");
+            if (!bound) return false;
+            Expect(card.style.display == DisplayStyle.None, "card shown after Bind with nothing open");
+
+            var part = content.parts.OrderByDescending(p => p.facts.Length).First();
+            var n = part.facts.Length;
+            var tag = root.Q<Label>(Smarak.AR.GuideController.k_Tag);
+            var body = root.Q<Label>(Smarak.AR.GuideController.k_Body);
+            var question = root.Q<Label>(Smarak.AR.GuideController.k_Question);
+            var back = root.Q<Button>(Smarak.AR.GuideController.k_Back);
+            var next = root.Q<Button>(Smarak.AR.GuideController.k_Next);
+            Expect((bool)Call("Open", part.id, System.Array.Empty<Renderer>()), $"Open('{part.id}') returned false");
+            Expect(guide.cardOpen && card.style.display == DisplayStyle.Flex, "card not shown after Open");
+            Expect(root.Q<Label>(Smarak.AR.GuideController.k_Title).text == part.title, "title not the part's");
+            Expect(tag.text == $"1 / {n}" && body.text == part.facts[0], $"page 1 wrong ('{tag.text}')");
+            Expect(!back.enabledSelf && next.enabledSelf, "page 1: Back should be off, Next on");
+            Expect(question.style.display == DisplayStyle.None, "question shown on a fact page");
+            for (var i = 0; i < Smarak.AR.GuideController.k_ChipCount; i++)
+                Expect(root.Q<Label>(Smarak.AR.GuideController.ChipLabelName(i)).text == part.questions[i].q, $"chip {i} label wrong");
+            Call("OnNext");
+            Expect(tag.text == $"2 / {n}" && body.text == part.facts[1] && back.enabledSelf, "Next did not go to page 2");
+            Call("OnQuestion", 0);
+            Expect(question.style.display == DisplayStyle.Flex && question.text == part.questions[0].q, "question not shown");
+            Expect(body.text == part.questions[0].answer && tag.text == Smarak.AR.GuideController.k_TagOffline, "offline answer not shown");
+            Expect(back.enabledSelf && next.enabledSelf, "answer: Back and Next should both be on");
+            Call("OnBack");
+            Expect(tag.text == $"2 / {n}" && question.style.display == DisplayStyle.None, "Back from an answer did not return to page 2");
+            for (var i = 2; i < n; i++) Call("OnNext");
+            Expect(tag.text == $"{n} / {n}" && !next.enabledSelf, "last page: Next should be off");
+            for (var i = 1; i < n; i++) Call("OnBack");
+
+            // Picking (page 1: Back is disabled and must still swallow the tap).
+            Pump(root, log);
+            var cardBox = card.worldBound;
+            var top = root.Q("hud-top").worldBound;
+            Expect(root.panel.Pick(body.worldBound.center) != null, "card body lets taps through");
+            Expect(root.panel.Pick(back.worldBound.center) != null, "disabled Back lets taps through");
+            Expect(root.panel.Pick(new Vector2(cardBox.xMin + 6f, cardBox.center.y)) != null, "card edge lets taps through");
+            var gap = new Vector2(196f, (top.yMax + cardBox.yMin) / 2f);
+            Expect(root.panel.Pick(gap) == null, $"AR gap above the card is picked by '{root.panel.Pick(gap)?.name}'");
+            foreach (var name in new[] { Smarak.AR.GuideController.k_Close, Smarak.AR.GuideController.k_Next, Smarak.AR.GuideController.ChipName(1) })
+            {
+                var hit = root.panel.Pick(root.Q(name).worldBound.center);
+                var under = hit;
+                while (under != null && under.name != name) under = under.parent;
+                Expect(under != null, $"'{name}' does not catch taps (picked '{hit?.name}')");
+            }
+
+            Call("CloseCard");
+            Expect(!guide.cardOpen && card.style.display == DisplayStyle.None, "card still shown after Close");
+            Call("Open", part.id, System.Array.Empty<Renderer>());
+            Call("Unbind");
+            Expect(card.style.display == DisplayStyle.None, "card still shown after Unbind");
+            Call("Bind");
+            Expect(card.style.display == DisplayStyle.Flex && tag.text == $"1 / {n}", "open card not restored on rebind");
+            foreach (var name in new[] { Smarak.AR.GuideController.k_Close, Smarak.AR.GuideController.k_Next, Smarak.AR.GuideController.ChipName(0) })
+            {
+                var field = typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic);
+                var handlers = (field?.GetValue(root.Q<Button>(name).clickable) as System.Delegate)?.GetInvocationList().Length ?? -1;
+                if (handlers < 0) log.AppendLine($"  (could not read handler count for '{name}')");
+                else Expect(handlers == 1, $"'{name}' has {handlers} click handlers after rebind");
+            }
+            Call("CloseCard");
+            Call("Unbind");
+            log.AppendLine(ok ? "GuideController smoke: Bind / open / Next / Back / question / close / rebind OK (wired to the scene's UIDocument)" : "GuideController smoke FAILED");
+            return ok;
+        }
+
+        /// <summary>Card shots and the fixed-body fit for every fact, every offline answer and the 50-word sample.</summary>
+        static bool RenderCard(VisualElement root, RenderTexture rt, string dir, float panelHeight, Smarak.AR.GuideContent content, System.Text.StringBuilder log)
+        {
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.Flex;
+            root.Q(Smarak.AR.SmarakHUD.k_Sheet).style.display = DisplayStyle.None;
+            root.Q<Label>(Smarak.AR.SmarakHUD.k_Instruction).text = Smarak.AR.SmarakHUD.k_Locked;
+            Smarak.AR.GuideController.Populate(root);
+            var card = root.Q(Smarak.AR.GuideController.k_Card);
+            var title = root.Q<Label>(Smarak.AR.GuideController.k_Title);
+            var question = root.Q<Label>(Smarak.AR.GuideController.k_Question);
+            var body = root.Q<Label>(Smarak.AR.GuideController.k_Body);
+            var tag = root.Q<Label>(Smarak.AR.GuideController.k_Tag);
+            var textBox = root.Q("hud-card-text");
+            var back = root.Q<Button>(Smarak.AR.GuideController.k_Back);
+            var next = root.Q<Button>(Smarak.AR.GuideController.k_Next);
+            card.style.display = DisplayStyle.Flex;
+            var ok = true;
+
+            void Show(Smarak.AR.GuidePart p, string q, string text, string tagText)
+            {
+                title.text = p.title;
+                for (var i = 0; i < Smarak.AR.GuideController.k_ChipCount; i++)
+                    root.Q<Label>(Smarak.AR.GuideController.ChipLabelName(i)).text = p.questions[i].q;
+                question.style.display = q != null ? DisplayStyle.Flex : DisplayStyle.None;
+                question.text = q ?? "";
+                body.text = text;
+                tag.text = tagText;
+                tag.EnableInClassList(Smarak.AR.GuideController.k_TagAIClass, tagText == Smarak.AR.GuideController.k_TagAI);
+                back.SetEnabled(true);
+                next.SetEnabled(true);
+                Pump(root, log);
+            }
+            // The text must end inside the fixed text box (it clips, so overflow would be cut off silently).
+            var have = 0f; var need = 0f; var needWhat = "";
+            bool Fits(string what)
+            {
+                var box = textBox.worldBound;
+                have = box.height;
+                var used = body.worldBound.yMax - box.yMin;
+                if (used > need) { need = used; needWhat = what; }
+                if (used > have + 0.5f) { log.AppendLine($"FAIL: card text overflows ({used:0} of {have:0} pt): {what}"); return false; }
+                return true;
+            }
+
+            // Title on one line for every part (a wrap would make the card jump).
+            var oneLine = 0f;
+            foreach (var p in content.parts.OrderBy(p => p.title.Length))
+            {
+                Show(p, null, p.facts[0], "1 / 1");
+                if (oneLine == 0f) oneLine = title.worldBound.height;
+                else if (title.worldBound.height > oneLine + 1f) { log.AppendLine($"FAIL: card title wraps: '{p.title}'"); ok = false; }
+            }
+            string longestQ = "";
+            foreach (var p in content.parts)
+            {
+                foreach (var f in p.facts) { Show(p, null, f, "1 / 4"); ok &= Fits($"fact '{f.Substring(0, Mathf.Min(40, f.Length))}...'"); }
+                foreach (var q in p.questions)
+                {
+                    Show(p, q.q, q.answer, Smarak.AR.GuideController.k_TagOffline); ok &= Fits($"offline answer to '{q.q}'");
+                    if (q.q.Length > longestQ.Length) longestQ = q.q;
+                }
+            }
+            var part = content.parts.First(p => p.questions.Any(q => q.q == longestQ));
+            Show(part, longestQ, HudBuilder.k_SampleAnswer, Smarak.AR.GuideController.k_TagAI);
+            ok &= Fits("50-word sample answer");
+            // An over-long reply after GuideController's word cap (what the device shows) must fit too.
+            var capped = Smarak.AR.GuideController.CapWords(k_OverlongAnswer + " " + k_OverlongAnswer);
+            Show(part, longestQ, capped, Smarak.AR.GuideController.k_TagAI);
+            ok &= Fits($"over-long reply capped to {capped.Split(' ').Length} words");
+            log.AppendLine($"card text box: {have:0} pt, tallest content needs {need:0} pt ({needWhat})");
+
+            // Shots: longest fact (page 2, both nav buttons on), loading, AI, offline, over-long reply.
+            var longest = content.parts.SelectMany(p => p.facts.Select(f => (p, f))).OrderByDescending(x => x.f.Length).First();
+            Show(longest.p, null, longest.f, "2 / " + longest.p.facts.Length);
+            Shot(rt, dir, "uitk_hud_5_card", log);
+            ok &= CheckCard(root, panelHeight, "card", log);
+            ok &= LogTargets(root, log);
+            Show(part, longestQ, Smarak.AR.GuideController.k_LoadingBody, Smarak.AR.GuideController.k_TagLoading);
+            Shot(rt, dir, "uitk_hud_6_card_loading", log);
+            Show(part, longestQ, HudBuilder.k_SampleAnswer, Smarak.AR.GuideController.k_TagAI);
+            Shot(rt, dir, "uitk_hud_7_card_ai", log);
+            ok &= CheckCard(root, panelHeight, "card ai", log);
+            var offlineQ = part.questions.First(q => q.q == longestQ);
+            Show(part, offlineQ.q, offlineQ.answer, Smarak.AR.GuideController.k_TagOffline);
+            Shot(rt, dir, "uitk_hud_8_card_offline", log);
+            var chipsBefore = root.Q(Smarak.AR.GuideController.k_Chips).worldBound;
+            Show(part, longestQ, k_OverlongAnswer, Smarak.AR.GuideController.k_TagAI);
+            Shot(rt, dir, "uitk_hud_9_card_overlong", log);
+            var chipsAfter = root.Q(Smarak.AR.GuideController.k_Chips).worldBound;
+            if (Mathf.Abs(chipsAfter.yMin - chipsBefore.yMin) > 0.5f)
+            { log.AppendLine($"FAIL: an over-long reply moves the chips ({chipsBefore.yMin:0} -> {chipsAfter.yMin:0})"); ok = false; }
+            else log.AppendLine("card: over-long reply clipped inside the text box (chips stay put)");
+            ok &= CheckCard(root, panelHeight, "card overlong", log);
+            card.style.display = DisplayStyle.None;
+            return ok;
+        }
+
+        static bool CheckCard(VisualElement root, float panelHeight, string tag, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            var top = root.Q("hud-top").worldBound;
+            var card = root.Q(Smarak.AR.GuideController.k_Card).worldBound;
+            var disclaimer = root.Q("hud-disclaimer").worldBound;
+            var room = card.yMin - top.yMax;
+            log.AppendLine($"hud ({tag}): card {card.yMin:0}-{card.yMax:0} ({card.height:0} pt), AR room {room:0} pt, " +
+                           $"disclaimer ends {disclaimer.yMax:0} ({panelHeight - k_SafeBottomPt - disclaimer.yMax:0} pt above the home bar)");
+            if (room < k_MinArRoomPt) { log.AppendLine($"FAIL: hud ({tag}) card leaves only {room:0} pt of AR view"); ok = false; }
+            if (card.yMax > disclaimer.yMin + 0.5f) { log.AppendLine($"FAIL: hud ({tag}) card overlaps the disclaimer"); ok = false; }
+            if (panelHeight - k_SafeBottomPt - disclaimer.yMax < -0.5f) { log.AppendLine($"FAIL: hud ({tag}) disclaimer runs into the home bar"); ok = false; }
+            ok &= LabelsFit(root.Q(Smarak.AR.GuideController.k_Chips), tag, log);
+            ok &= LabelsFit(root.Q("hud-card-nav"), tag, log);
             return ok;
         }
 

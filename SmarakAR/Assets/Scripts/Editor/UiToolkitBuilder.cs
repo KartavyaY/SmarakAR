@@ -13,7 +13,8 @@ namespace Smarak.Editor
     /// UI Toolkit migration, Phase 1: the shared theme assets (Inter + Material Symbols
     /// FontAssets, PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and the "Smarak UI"
     /// UIDocument (Root.uxml: the AR HUD and Home) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
-    /// screen is driven by <see cref="SmarakHUD"/> on the uGUI HUD root; HudBuilder wires it to this UIDocument.
+    /// screen is driven by <see cref="SmarakHUD"/> and its guide card by <see cref="GuideController"/>, both on the uGUI
+    /// HUD root; HudBuilder wires them to this UIDocument.
     /// Not run on its own: HudBuilder calls <see cref="BuildUi"/> after it has built the uGUI HUD, the uGUI Home canvas
     /// (now only the planner pages' host) and AppFlow, so one "Build Demo HUD" run builds everything, in order.
     /// </summary>
@@ -80,6 +81,22 @@ namespace Smarak.Editor
                 if (tree.Q<Button>(SmarakHUD.TodName(p)) == null) { log.Append($"FAIL: Hud.uxml has no time-of-day button '{SmarakHUD.TodName(p)}'\n"); return null; }
             try { SmarakHUD.Populate(tree); }
             catch (System.NullReferenceException) { log.Append("FAIL: Hud.uxml is missing an icon label SmarakHUD.Populate sets\n"); return null; }
+            // ...and the guide card GuideController binds (migration Phase 3).
+            foreach (var name in GuideController.k_Required)
+                if (tree.Q(name) == null) { log.Append($"FAIL: Hud.uxml has no guide card element '{name}'\n"); return null; }
+            var cardButtons = new List<string> { GuideController.k_Close, GuideController.k_Back, GuideController.k_Next };
+            for (var i = 0; i < GuideController.k_ChipCount; i++) cardButtons.Add(GuideController.ChipName(i));
+            foreach (var name in cardButtons)
+                if (tree.Q<Button>(name) == null) { log.Append($"FAIL: Hud.uxml '{name}' is not a Button\n"); return null; }
+            foreach (var name in new[] { GuideController.k_Title, GuideController.k_Question, GuideController.k_Body, GuideController.k_Tag,
+                         GuideController.ChipLabelName(0), GuideController.ChipLabelName(1) })
+                if (tree.Q<Label>(name) == null) { log.Append($"FAIL: Hud.uxml '{name}' is not a Label\n"); return null; }
+            // Inline UXML styles only resolve on a panel, so read the source: the card's element must carry display: none.
+            var hudSrc = System.IO.File.ReadAllText("Assets/UI/Toolkit/Screens/Hud.uxml");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(hudSrc, $"name=\"{GuideController.k_Card}\"[^>]*style=\"display: none;\""))
+            { log.Append("FAIL: Hud.uxml hud-card must start hidden (display: none), or it blocks AR taps before GuideController binds\n"); return null; }
+            try { GuideController.Populate(tree); }
+            catch (System.NullReferenceException) { log.Append("FAIL: Hud.uxml is missing an icon label GuideController.Populate sets\n"); return null; }
             log.Append($"ui toolkit: '{k_UiName}' (UIDocument Root.uxml + SafeArea + HomeScreen) wired to AppFlow + VisitPlanner\n");
             return home;
         }

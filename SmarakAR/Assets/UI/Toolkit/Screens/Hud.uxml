@@ -2,7 +2,8 @@
     <!-- AR HUD, per UI Redesign/smarak_ar_viewport_hud (no camera button, Taj label, 1:150 or tracking badge).
          Shown while SmarakHUD is enabled (AppFlow turns it off on Home). Empty space ignores picking so AR taps reach
          the scene; the instruction pill, buttons and the controls sheet swallow taps. Icons and live text are set by
-         SmarakHUD (Populate + Update). The guide card is still uGUI (migration Phase 3). -->
+         SmarakHUD (Populate + Update). The guide card (hud-card, Phase 3) replaces the sheet while a part is open; GuideController
+         drives it. It starts hidden, so it never blocks AR taps before GuideController binds. -->
     <Style src="../Theme/Tokens.uss" />
     <Style src="../Theme/Components.uss" />
     <Style src="Hud.uss" />
@@ -74,6 +75,42 @@
                     </ui:Button>
                     <ui:Button name="hud-collapse-button" class="btn btn--secondary hud-action hud-collapse hud-action--gap">
                         <ui:Label name="hud-collapse-icon" class="icon hud-collapse__icon" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Guide card: GuideController. Title + close, the question (answers only), body (fixed height, sized by
+                 UiRenderCheck for every fact and a 50-word answer), two question chips, Back / page or tag / Next. -->
+            <ui:VisualElement name="hud-card" class="hud-sheet hud-card" style="display: none;">
+                <ui:VisualElement class="row hud-card__header" picking-mode="Ignore">
+                    <ui:Label name="hud-card-title" text="Title" class="hud-card__title" picking-mode="Ignore" />
+                    <ui:Button name="hud-card-close" class="btn btn--round hud-card__close">
+                        <ui:Label name="hud-card-close-icon" class="icon hud-round-icon" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement name="hud-card-text" class="hud-card__text" picking-mode="Ignore">
+                    <ui:Label name="hud-card-question" text="Question" class="hud-card__question" picking-mode="Ignore" style="display: none;" />
+                    <ui:Label name="hud-card-body" text="Fact" class="hud-card__body" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hud-card-chips" class="row hud-card__chips" picking-mode="Ignore">
+                    <ui:Button name="hud-card-q0" class="btn btn--outline hud-chip">
+                        <ui:Label name="hud-card-q0-label" text="Question 1" class="btn__label hud-chip__label" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="hud-card-q1" class="btn btn--outline hud-chip hud-chip--gap">
+                        <ui:Label name="hud-card-q1-label" text="Question 2" class="btn__label hud-chip__label" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement name="hud-card-nav" class="row hud-card__nav" picking-mode="Ignore">
+                    <ui:Button name="hud-card-back" class="btn btn--secondary hud-action hud-nav">
+                        <ui:Label name="hud-card-back-icon" class="icon hud-action__icon" picking-mode="Ignore" />
+                        <ui:Label text="Back" class="btn__label hud-action__label gap-xs" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:VisualElement class="hud-card__tag-slot" picking-mode="Ignore">
+                        <ui:Label name="hud-card-tag" text="1 / 4" class="pill hud-card__tag" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Button name="hud-card-next" class="btn btn--primary hud-action hud-nav hud-nav--next">
+                        <ui:Label text="Next" class="btn__label hud-action__label" picking-mode="Ignore" />
+                        <ui:Label name="hud-card-next-icon" class="icon hud-action__icon gap-xs" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
