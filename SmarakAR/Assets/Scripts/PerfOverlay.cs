@@ -19,7 +19,7 @@ namespace Smarak.AR
     {
         // Off for the demo. Set true for a device perf test (static readonly, not const, so turning it
         // off does not leave the rest of Create() as unreachable code).
-        static readonly bool s_Enabled = false;
+        static readonly bool s_Enabled = true; // ON for the 19 Nov route-scroll test: turn OFF before the demo build
         const float k_Window = 1f;
         const float k_HoldSeconds = 0.4f;
 
@@ -112,7 +112,7 @@ namespace Smarak.AR
 
             m_Text =
                 $"{(int)(elapsed / 60f):00}:{(int)(elapsed % 60f):00}  " +
-                $"{m_Frames / m_SumDt:0} fps  avg {m_SumDt / m_Frames * 1000f:0.0} ms  worst {m_MaxDt * 1000f:0} ms\n" +
+                $"{m_Frames / m_SumDt:0} fps (target {Application.targetFrameRate})  avg {m_SumDt / m_Frames * 1000f:0.0} ms  worst {m_MaxDt * 1000f:0} ms\n" +
                 $"heat {ThermalName(thermal)} (worst {ThermalName(m_WorstThermal)})  gc +{gc - m_GcAtWindowStart}\n" +
                 $"trk {ARSession.state}/{ARSession.notTrackingReason}\n" +
                 $"img {img}  planes {planes}  re-apply img {MarkerPlacer.liveTrackingReapplyCount}  " +

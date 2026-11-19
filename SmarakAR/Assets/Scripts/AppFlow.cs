@@ -58,6 +58,9 @@ namespace Smarak.AR
 
         void Awake()
         {
+            // iOS defaults to 30 fps; ARSession's Match Frame Rate only takes over while the session tracks. Ask for 60
+            // so Home and the planner pages (UI Toolkit scrolling) never run at 30.
+            Application.targetFrameRate = 60;
             var content = m_GuideContent != null ? GuideContent.Parse(m_GuideContent.text) : null;
             m_HomeFacts = content?.homeFacts ?? System.Array.Empty<string>();
         }
