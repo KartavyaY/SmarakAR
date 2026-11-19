@@ -12,7 +12,7 @@ namespace Smarak.Editor
     /// <summary>
     /// UI Toolkit migration, Phase 1: the shared theme assets (Inter + Material Symbols
     /// FontAssets, PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and the "Smarak UI"
-    /// UIDocument (Root.uxml: the AR HUD and Home) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
+    /// UIDocument (Root.uxml: the AR HUD, Home and the planner form) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>. The HUD
     /// screen is driven by <see cref="SmarakHUD"/> and its guide card by <see cref="GuideController"/>, both on the uGUI
     /// HUD root; HudBuilder wires them to this UIDocument.
     /// Not run on its own: HudBuilder calls <see cref="BuildUi"/> after it has built the uGUI HUD, the uGUI Home canvas
@@ -97,6 +97,33 @@ namespace Smarak.Editor
             { log.Append("FAIL: Hud.uxml hud-card must start hidden (display: none), or it blocks AR taps before GuideController binds\n"); return null; }
             try { GuideController.Populate(tree); }
             catch (System.NullReferenceException) { log.Append("FAIL: Hud.uxml is missing an icon label GuideController.Populate sets\n"); return null; }
+            // ...and the planner form VisitPlanner binds (migration Phase 4), against the planner data.
+            foreach (var name in VisitPlanner.FormRequired())
+                if (tree.Q(name) == null) { log.Append($"FAIL: PlannerForm.uxml has no element '{name}'\n"); return null; }
+            var formButtons = new List<string> { VisitPlanner.k_FormBack, VisitPlanner.k_MakeRoute };
+            var formLabels = new List<string> { VisitPlanner.k_City };
+            for (var i = 0; i < VisitPlanner.k_StartCards; i++) { formButtons.Add(VisitPlanner.StartName(i)); formLabels.Add(VisitPlanner.StartName(i) + "-name"); formLabels.Add(VisitPlanner.StartName(i) + "-icon"); }
+            for (var i = 0; i < VisitPlanner.hourCount; i++) formButtons.Add(VisitPlanner.HourName(i));
+            for (var i = 0; i < VisitPlanner.k_DayCount; i++) { formButtons.Add(VisitPlanner.DayName(i)); formLabels.Add(VisitPlanner.DayName(i) + "-sub"); formLabels.Add(VisitPlanner.DayName(i) + "-closed"); formLabels.Add(VisitPlanner.DayName(i) + "-icon"); }
+            for (var i = 0; i < VisitPlanner.k_Visitors.Length; i++) formButtons.Add(VisitPlanner.VisitorName(i));
+            foreach (var name in formButtons)
+                if (tree.Q<Button>(name) == null) { log.Append($"FAIL: PlannerForm.uxml '{name}' is not a Button\n"); return null; }
+            foreach (var name in formLabels)
+                if (tree.Q<Label>(name) == null) { log.Append($"FAIL: PlannerForm.uxml '{name}' is not a Label\n"); return null; }
+            for (var i = 0; i < VisitPlanner.hourCount; i++)
+                if (tree.Q<Button>(VisitPlanner.HourName(i)).Q<Label>() == null) { log.Append($"FAIL: PlannerForm.uxml hour option {i} has no Label\n"); return null; }
+            for (var i = 0; i < VisitPlanner.k_Visitors.Length; i++)
+                if (tree.Q<Button>(VisitPlanner.VisitorName(i)).Q<Label>() == null) { log.Append($"FAIL: PlannerForm.uxml visitor chip {i} has no Label\n"); return null; }
+            if (tree.Q(VisitPlanner.HourName(VisitPlanner.hourCount)) != null || tree.Q(VisitPlanner.VisitorName(VisitPlanner.k_Visitors.Length)) != null)
+            { log.Append("FAIL: PlannerForm.uxml has more hour or visitor items than VisitPlanner has options\n"); return null; }
+            if (planner == null || planner.data == null) { log.Append("FAIL: no VisitPlanner / planner data for the form check\n"); return null; }
+            if (planner.data.starts.Length > VisitPlanner.k_StartCards)
+            { log.Append($"FAIL: planner data has {planner.data.starts.Length} starts, PlannerForm.uxml has {VisitPlanner.k_StartCards} cards\n"); return null; }
+            var formSrc = System.IO.File.ReadAllText("Assets/UI/Toolkit/Screens/PlannerForm.uxml");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(formSrc, $"name=\"{VisitPlanner.k_FormScreen}\"[^>]*style=\"display: none;\""))
+            { log.Append("FAIL: PlannerForm.uxml plan-form-screen must start hidden (display: none), or it covers Home and the Route page before VisitPlanner binds\n"); return null; }
+            try { VisitPlanner.PopulateForm(tree); }
+            catch (System.NullReferenceException) { log.Append("FAIL: PlannerForm.uxml is missing an icon label VisitPlanner.PopulateForm sets\n"); return null; }
             log.Append($"ui toolkit: '{k_UiName}' (UIDocument Root.uxml + SafeArea + HomeScreen) wired to AppFlow + VisitPlanner\n");
             return home;
         }

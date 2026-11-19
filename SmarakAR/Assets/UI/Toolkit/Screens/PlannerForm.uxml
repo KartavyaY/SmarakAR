@@ -1,0 +1,115 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Plan My Visit form, per UI Redesign/smarak_plan_your_visit_2 (no invented subtitles, weather, "Optimal" box or
+         footer line). Shown only while VisitPlanner is on its Form page (it binds by name, sets the start names, day
+         labels, icons and selection classes). Starts hidden: the panel draws above the uGUI Route page. -->
+    <Style src="../Theme/Tokens.uss" />
+    <Style src="../Theme/Components.uss" />
+    <Style src="PlannerForm.uss" />
+    <ui:VisualElement name="plan-form-screen" class="screen screen--opaque" style="display: none;">
+        <ui:VisualElement name="plan-form-safe" class="safe-area" picking-mode="Ignore">
+            <ui:VisualElement name="plan-form-content" class="plan-content" picking-mode="Ignore">
+
+                <ui:VisualElement name="plan-bar" class="row plan-bar" picking-mode="Ignore">
+                    <ui:Button name="plan-form-back" class="btn btn--round">
+                        <ui:Label name="plan-back-icon" class="icon plan-round-icon" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:VisualElement class="row pill pill--amber plan-badge" picking-mode="Ignore">
+                        <ui:VisualElement class="dot dot--amber" picking-mode="Ignore" />
+                        <ui:Label text="SMARAK ITINERARY" class="plan-badge__label gap" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row plan-city" picking-mode="Ignore">
+                        <ui:Label name="plan-city-icon" class="icon icon--amber plan-city__icon" picking-mode="Ignore" />
+                        <ui:Label name="plan-city" text="Agra" class="plan-city__label gap-s" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="plan-head" class="plan-head" picking-mode="Ignore">
+                    <ui:VisualElement class="row plan-title-row" picking-mode="Ignore">
+                        <ui:Label text="Plan Your Visit" class="plan-title" picking-mode="Ignore" />
+                        <ui:VisualElement class="plan-title-dot" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label text="A route that fits the time you have" class="plan-subtitle" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <!-- Start from: one card per PlannerData start, in data order (UiToolkitBuilder checks the count). -->
+                <ui:VisualElement class="row plan-section" picking-mode="Ignore">
+                    <ui:Label name="plan-start-head-icon" class="icon icon--amber plan-section__icon" picking-mode="Ignore" />
+                    <ui:Label text="START FROM" class="plan-section__label gap-s" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="plan-starts" picking-mode="Ignore">
+                    <ui:Button name="plan-start-0" class="btn row plan-start">
+                        <ui:Label name="plan-start-0-icon" class="icon plan-start__icon" picking-mode="Ignore" />
+                        <ui:Label name="plan-start-0-name" text="Start" class="plan-start__name" picking-mode="Ignore" />
+                        <ui:VisualElement class="plan-radio" picking-mode="Ignore"><ui:VisualElement class="plan-radio__dot" picking-mode="Ignore" /></ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="plan-start-1" class="btn row plan-start plan-start--gap">
+                        <ui:Label name="plan-start-1-icon" class="icon plan-start__icon" picking-mode="Ignore" />
+                        <ui:Label name="plan-start-1-name" text="Start" class="plan-start__name" picking-mode="Ignore" />
+                        <ui:VisualElement class="plan-radio" picking-mode="Ignore"><ui:VisualElement class="plan-radio__dot" picking-mode="Ignore" /></ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="plan-start-2" class="btn row plan-start plan-start--gap">
+                        <ui:Label name="plan-start-2-icon" class="icon plan-start__icon" picking-mode="Ignore" />
+                        <ui:Label name="plan-start-2-name" text="Start" class="plan-start__name" picking-mode="Ignore" />
+                        <ui:VisualElement class="plan-radio" picking-mode="Ignore"><ui:VisualElement class="plan-radio__dot" picking-mode="Ignore" /></ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <!-- Time you have: one item per VisitPlanner hour option. -->
+                <ui:VisualElement class="row plan-section" picking-mode="Ignore">
+                    <ui:Label name="plan-time-head-icon" class="icon icon--amber plan-section__icon" picking-mode="Ignore" />
+                    <ui:Label text="TIME YOU HAVE" class="plan-section__label gap-s" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="plan-hours" class="row plan-seg" picking-mode="Ignore">
+                    <ui:Button name="plan-hour-0" class="plan-seg__item"><ui:Label text="2 h" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-1" class="plan-seg__item plan-seg__item--gap"><ui:Label text="4 h" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-2" class="plan-seg__item plan-seg__item--gap"><ui:Label text="6 h" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-hour-3" class="plan-seg__item plan-seg__item--gap"><ui:Label text="Full day" class="plan-seg__label" picking-mode="Ignore" /></ui:Button>
+                </ui:VisualElement>
+
+                <!-- Day: Today / Tomorrow. VisitPlanner writes the weekday and any closure from PlannerData.closedOn. -->
+                <ui:VisualElement class="row plan-section" picking-mode="Ignore">
+                    <ui:Label name="plan-day-head-icon" class="icon icon--amber plan-section__icon" picking-mode="Ignore" />
+                    <ui:Label text="DAY" class="plan-section__label gap-s" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="plan-days" class="row plan-days" picking-mode="Ignore">
+                    <ui:Button name="plan-day-0" class="btn row plan-day">
+                        <ui:VisualElement class="plan-day__text" picking-mode="Ignore">
+                            <ui:Label text="Today" class="plan-day__title" picking-mode="Ignore" />
+                            <ui:Label name="plan-day-0-sub" text="Weekday" class="plan-day__sub" picking-mode="Ignore" />
+                            <ui:Label name="plan-day-0-closed" text="Closed" class="plan-day__closed" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="plan-day-0-icon" class="icon plan-day__icon" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="plan-day-1" class="btn row plan-day plan-day--gap">
+                        <ui:VisualElement class="plan-day__text" picking-mode="Ignore">
+                            <ui:Label text="Tomorrow" class="plan-day__title" picking-mode="Ignore" />
+                            <ui:Label name="plan-day-1-sub" text="Weekday" class="plan-day__sub" picking-mode="Ignore" />
+                            <ui:Label name="plan-day-1-closed" text="Closed" class="plan-day__closed" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="plan-day-1-icon" class="icon plan-day__icon" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <!-- Visiting as: one chip per VisitPlanner.k_Visitors (only changes the Guide's tips prompt). -->
+                <ui:VisualElement class="row plan-section" picking-mode="Ignore">
+                    <ui:Label name="plan-visitor-head-icon" class="icon icon--amber plan-section__icon" picking-mode="Ignore" />
+                    <ui:Label text="VISITING AS" class="plan-section__label gap-s" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="plan-visitors" class="row plan-chips" picking-mode="Ignore">
+                    <ui:Button name="plan-visitor-0" class="btn plan-chip"><ui:Label class="plan-chip__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-visitor-1" class="btn plan-chip plan-chip--gap"><ui:Label class="plan-chip__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-visitor-2" class="btn plan-chip plan-chip--gap"><ui:Label class="plan-chip__label" picking-mode="Ignore" /></ui:Button>
+                    <ui:Button name="plan-visitor-3" class="btn plan-chip plan-chip--gap"><ui:Label class="plan-chip__label" picking-mode="Ignore" /></ui:Button>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="spacer" picking-mode="Ignore" />
+
+                <ui:Button name="plan-make-route" class="btn btn--primary plan-cta">
+                    <ui:Label text="Make my route" class="btn__label" picking-mode="Ignore" />
+                    <ui:Label name="plan-make-icon" class="icon plan-cta__icon gap" picking-mode="Ignore" />
+                </ui:Button>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

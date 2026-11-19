@@ -20,6 +20,10 @@ namespace Smarak.Editor
     /// close / rebind, card picking, then shots of a fact, a loading, AI and offline answer and an over-long reply. FAILS
     /// if any fact, offline answer or the 50-word sample doesn't fit the fixed body, the title wraps, the card leaves under
     /// <see cref="k_MinArRoomPt"/> of AR view or runs into the disclaimer, a label doesn't fit, or a target is under 44 pt.
+    /// Planner form (Phase 4): the scene's real VisitPlanner driven through BindForm / open / taps on every row / day
+    /// labels for a Thursday and a Friday / Back / Make my route / unbind + rebind, then shots on Saturday (demo day) and
+    /// on a Thursday (Tomorrow = Friday, Taj closed: the tallest day cards). FAILS if a row runs into the CTA, the CTA into
+    /// the home bar, the top bar items overlap, a label doesn't fit, or a target is under 44 pt.
     /// Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
@@ -94,6 +98,7 @@ namespace Smarak.Editor
             ok &= RenderHud(root, rt, dir, panelBox.height, log);
             ok &= SmokeGuide(root, content, log);
             ok &= RenderCard(root, rt, dir, panelBox.height, content, log);
+            ok &= FormChecks(root, rt, dir, panelBox.height, log);
             return ok;
         }
 
@@ -466,6 +471,174 @@ namespace Smarak.Editor
             return ok;
         }
 
+        // ---- planner form (Phase 4) ---------------------------------------------------------------------------
+
+        static readonly System.DateTime k_Thursday = new(2026, 11, 19), k_Friday = new(2026, 11, 20), k_DemoDay = new(2026, 11, 21);
+
+        static bool FormChecks(VisualElement root, RenderTexture rt, string dir, float panelHeight, System.Text.StringBuilder log)
+        {
+            var planner = Object.FindAnyObjectByType<Smarak.AR.VisitPlanner>(FindObjectsInactive.Include);
+            if (planner == null || planner.data == null) { log.AppendLine("FAIL: no VisitPlanner / planner data in the scene"); return false; }
+            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
+            bool Call(string m) => (typeof(Smarak.AR.VisitPlanner).GetMethod(m, inst).Invoke(planner, null) as bool?) ?? true;
+            var clickedField = typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic);
+            System.Delegate Handlers(string n) => clickedField?.GetValue(root.Q<Button>(n).clickable) as System.Delegate;
+            void Click(string n) => (Handlers(n) as System.Action)?.Invoke();
+            var ok = true;
+            void Expect(bool cond, string what) { if (!cond) { log.AppendLine("FAIL: planner form smoke: " + what); ok = false; } }
+            var screen = root.Q(Smarak.AR.VisitPlanner.k_FormScreen);
+            string On(System.Func<int, string> name, int count)
+            {
+                var on = Enumerable.Range(0, count).Where(i => root.Q(name(i)).ClassListContains(Smarak.AR.VisitPlanner.k_OnClass)).ToList();
+                return string.Join(",", on);
+            }
+            string Text(string n) => root.Q<Label>(n).text;
+            var starts = planner.data.starts.Length;
+            var hours = Smarak.AR.VisitPlanner.hourCount;
+            var visitors = Smarak.AR.VisitPlanner.k_Visitors.Length;
+
+            // Home and the HUD hide while the form is up (HomeScreen / SmarakHUD do this at runtime).
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.None;
+            root.Q(Smarak.AR.SmarakHUD.k_Screen).style.display = DisplayStyle.None;
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
+            if (clickedField == null) log.AppendLine("  (Clickable.clicked not found: taps and handler counts not checked)");
+
+            Expect(Call("BindForm"), "BindForm returned false (m_Ui unset or no plan-form-screen)");
+            if (!ok) return false;
+            Expect(screen.style.display == DisplayStyle.None, "form shown on the Main page");
+            planner.OpenForm();
+            Expect(planner.page == Smarak.AR.VisitPlanner.Page.Form && screen.style.display == DisplayStyle.Flex, "OpenForm did not show the form");
+            Expect(Text(Smarak.AR.VisitPlanner.k_City) == planner.data.city, "city pill is not data.city");
+            for (var i = 0; i < starts; i++)
+                Expect(Text(Smarak.AR.VisitPlanner.StartName(i) + "-name") == planner.data.starts[i].name, $"start card {i} is not '{planner.data.starts[i].name}'");
+            for (var i = starts; i < Smarak.AR.VisitPlanner.k_StartCards; i++)
+                Expect(root.Q(Smarak.AR.VisitPlanner.StartName(i)).style.display == DisplayStyle.None, $"start card {i} shown with no start");
+            for (var i = 0; i < hours; i++)
+                Expect(root.Q(Smarak.AR.VisitPlanner.HourName(i)).Q<Label>().text == Smarak.AR.VisitPlanner.HourLabel(i), $"hour option {i} label");
+            for (var i = 0; i < visitors; i++)
+                Expect(root.Q(Smarak.AR.VisitPlanner.VisitorName(i)).Q<Label>().text == Smarak.AR.VisitPlanner.k_Visitors[i], $"visitor chip {i} label");
+            var selection = $"{On(Smarak.AR.VisitPlanner.StartName, starts)}|{On(Smarak.AR.VisitPlanner.HourName, hours)}|" +
+                            $"{On(Smarak.AR.VisitPlanner.DayName, Smarak.AR.VisitPlanner.k_DayCount)}|{On(Smarak.AR.VisitPlanner.VisitorName, visitors)}";
+            Expect(selection == "0|1|0|0", $"default selection {selection}, expected start 0, 4 h, Today, Anyone");
+
+            if (clickedField != null)
+            {
+                Click(Smarak.AR.VisitPlanner.StartName(starts - 1));
+                Click(Smarak.AR.VisitPlanner.HourName(hours - 1));
+                Click(Smarak.AR.VisitPlanner.DayName(1));
+                Click(Smarak.AR.VisitPlanner.VisitorName(2));
+                selection = $"{On(Smarak.AR.VisitPlanner.StartName, starts)}|{On(Smarak.AR.VisitPlanner.HourName, hours)}|" +
+                            $"{On(Smarak.AR.VisitPlanner.DayName, Smarak.AR.VisitPlanner.k_DayCount)}|{On(Smarak.AR.VisitPlanner.VisitorName, visitors)}";
+                Expect(selection == $"{starts - 1}|{hours - 1}|1|2", $"selection after taps {selection}");
+            }
+
+            // Day labels from the real closing rule (closedOn): Thursday -> Tomorrow is Friday, Taj closed; Friday -> Today.
+            string Day(int i) => Text(Smarak.AR.VisitPlanner.DayName(i) + "-sub");
+            bool Closed(int i) => root.Q(Smarak.AR.VisitPlanner.DayName(i) + "-closed").style.display == DisplayStyle.Flex;
+            planner.RefreshDays(k_Thursday);
+            Expect(Day(0) == "Thursday" && Day(1) == "Friday", $"Thursday day labels '{Day(0)}' / '{Day(1)}'");
+            Expect(!Closed(0) && Closed(1) && Text(Smarak.AR.VisitPlanner.DayName(1) + "-closed") == planner.ClosedNote(System.DayOfWeek.Friday),
+                "Thursday: only Tomorrow (Friday) should say what is closed");
+            Expect(planner.ClosedNote(System.DayOfWeek.Friday) == "Taj Mahal closed", $"Friday note is '{planner.ClosedNote(System.DayOfWeek.Friday)}'");
+            planner.RefreshDays(k_Friday);
+            Expect(Closed(0) && !Closed(1) && Day(1) == "Saturday", "Friday: only Today should say what is closed");
+
+            if (clickedField != null)
+            {
+                Click(Smarak.AR.VisitPlanner.k_FormBack);
+                Expect(planner.page == Smarak.AR.VisitPlanner.Page.Main && screen.style.display == DisplayStyle.None, "Back did not return to Main and hide the form");
+                planner.OpenForm();
+                Click(Smarak.AR.VisitPlanner.k_MakeRoute);
+                Expect(planner.page == Smarak.AR.VisitPlanner.Page.Route && screen.style.display == DisplayStyle.None, "Make my route did not open the Route page and hide the form");
+            }
+
+            // Home -> AR -> Home: unbind, change page while unbound, bind again; page and selection come back, one handler each.
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Form);
+            Call("UnbindForm");
+            Expect(screen.style.display == DisplayStyle.None, "form still shown after UnbindForm");
+            planner.SetVisitor(1); // unbound: state only
+            Call("BindForm");
+            Expect(screen.style.display == DisplayStyle.Flex, "form not shown on rebind while on the Form page");
+            Expect(On(Smarak.AR.VisitPlanner.VisitorName, visitors) == "1", "visitor chosen while unbound not shown on rebind");
+            if (clickedField != null)
+                foreach (var n in new[] { Smarak.AR.VisitPlanner.k_FormBack, Smarak.AR.VisitPlanner.k_MakeRoute, Smarak.AR.VisitPlanner.StartName(0),
+                             Smarak.AR.VisitPlanner.HourName(0), Smarak.AR.VisitPlanner.DayName(0), Smarak.AR.VisitPlanner.VisitorName(0) })
+                {
+                    var count = Handlers(n)?.GetInvocationList().Length ?? 0;
+                    Expect(count == 1, $"'{n}' has {count} click handlers after rebind");
+                }
+
+            // Shots: demo day (Saturday, nothing closed) with a non-default visitor, then a Thursday (Tomorrow: Taj closed).
+            if (clickedField != null)
+            {
+                Click(Smarak.AR.VisitPlanner.StartName(0));
+                Click(Smarak.AR.VisitPlanner.HourName(1));
+                Click(Smarak.AR.VisitPlanner.DayName(0));
+                Click(Smarak.AR.VisitPlanner.VisitorName(2));
+            }
+            planner.RefreshDays(k_DemoDay);
+            Pump(root, log);
+            Shot(rt, dir, "uitk_planner_form", log);
+            ok &= CheckForm(root, panelHeight, "saturday", log);
+            ok &= LogTargets(root, log);
+            planner.RefreshDays(k_Thursday);
+            Pump(root, log);
+            Shot(rt, dir, "uitk_planner_form_friday_closed", log);
+            ok &= CheckForm(root, panelHeight, "thursday", log);
+
+            // Picking: the opaque form swallows taps everywhere; buttons catch their own.
+            var gapPt = new Vector2(196f, root.Q("plan-head").worldBound.center.y);
+            Expect(root.panel.Pick(gapPt) != null, "the form lets a tap on its title through");
+            foreach (var n in new[] { Smarak.AR.VisitPlanner.k_MakeRoute, Smarak.AR.VisitPlanner.StartName(1), Smarak.AR.VisitPlanner.VisitorName(2) })
+            {
+                var hit = root.panel.Pick(root.Q(n).worldBound.center);
+                var under = hit;
+                while (under != null && under.name != n) under = under.parent;
+                Expect(under != null, $"'{n}' does not catch taps (picked '{hit?.name}')");
+            }
+
+            Call("UnbindForm");
+            planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
+            root.Q(Smarak.AR.HomeScreen.k_Screen).style.display = DisplayStyle.Flex;
+            log.AppendLine(ok ? "planner form smoke + layout OK (wired to the scene's UIDocument)" : "planner form FAILED");
+            return ok;
+        }
+
+        /// <summary>Top bar items apart, every row above the CTA, the CTA above the home bar, labels inside their buttons.</summary>
+        static bool CheckForm(VisualElement root, float panelHeight, string tag, System.Text.StringBuilder log)
+        {
+            var ok = true;
+            var back = root.Q(Smarak.AR.VisitPlanner.k_FormBack).worldBound;
+            var badge = root.Q(className: "plan-badge").worldBound;
+            var city = root.Q(className: "plan-city").worldBound;
+            var lastRow = root.Q("plan-visitors").worldBound;
+            var cta = root.Q(Smarak.AR.VisitPlanner.k_MakeRoute).worldBound;
+            var days = root.Q("plan-days").worldBound;
+            var ctaGap = cta.yMin - lastRow.yMax;
+            var bottomRoom = panelHeight - k_SafeBottomPt - cta.yMax;
+            log.AppendLine($"form ({tag}): bar {back.xMax:0} | badge {badge.xMin:0}-{badge.xMax:0} | city {city.xMin:0}-{city.xMax:0}, " +
+                           $"days {days.height:0} pt, last row ends {lastRow.yMax:0}, CTA {cta.yMin:0}-{cta.yMax:0} (gap {ctaGap:0} pt, {bottomRoom:0} pt above the home bar)");
+            if (back.xMax > badge.xMin - 4f || badge.xMax > city.xMin - 4f || city.xMax > 393.5f - 20f) { log.AppendLine($"FAIL: form ({tag}) top bar items overlap or overflow"); ok = false; }
+            if (ctaGap < 12f) { log.AppendLine($"FAIL: form ({tag}) Visiting as row runs into Make my route ({ctaGap:0} pt)"); ok = false; }
+            if (bottomRoom < -0.5f) { log.AppendLine($"FAIL: form ({tag}) Make my route runs into the home bar"); ok = false; }
+            ok &= LabelsFit(root.Q("plan-hours"), "form " + tag, log);
+            ok &= LabelsFit(root.Q("plan-visitors"), "form " + tag, log);
+            // One-line labels must fit their own box (start names, day titles / weekdays, city).
+            var names = new System.Collections.Generic.List<string> { Smarak.AR.VisitPlanner.k_City };
+            for (var i = 0; i < Smarak.AR.VisitPlanner.k_StartCards; i++) names.Add(Smarak.AR.VisitPlanner.StartName(i) + "-name");
+            for (var i = 0; i < Smarak.AR.VisitPlanner.k_DayCount; i++) names.Add(Smarak.AR.VisitPlanner.DayName(i) + "-sub");
+            foreach (var n in names)
+            {
+                var l = root.Q<Label>(n);
+                if (!Shown(l)) continue;
+                var w = l.MeasureTextSize(l.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                if (w > l.worldBound.width + 0.5f) { log.AppendLine($"FAIL: form ({tag}) '{l.text}' needs {w:0} pt, has {l.worldBound.width:0}"); ok = false; }
+            }
+            foreach (var l in root.Query<Label>(className: "plan-day__closed").ToList())
+                if (Shown(l) && l.worldBound.height > 20f) { log.AppendLine($"FAIL: form ({tag}) '{l.text}' wraps ({l.worldBound.height:0} pt)"); ok = false; }
+            return ok;
+        }
+
         /// <summary>
         /// Layout checks for one HUD state: AR room between the top block and the sheet (expanded only), sheet above the
         /// disclaimer, disclaimer above the home bar, top block inside the screen, and every label inside its button.
@@ -510,7 +683,7 @@ namespace Smarak.Editor
                     var w = c is TextElement t
                         ? t.MeasureTextSize(t.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x
                         : c.layout.width;
-                    if (c.ClassListContains("seg__label")) w += 8f; // the chip needs a little air around its word
+                    if (c.ClassListContains("seg__label") || c.ClassListContains("plan-seg__label")) w += 8f; // a little air around the word
                     need += w + cs.marginLeft + cs.marginRight;
                 }
                 var have = b.worldBound.width;

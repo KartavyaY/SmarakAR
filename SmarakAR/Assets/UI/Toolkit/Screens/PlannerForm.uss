@@ -1,0 +1,200 @@
+/* Plan My Visit form (Stitch smarak_plan_your_visit_2). Sizes are points. All fills opaque (see Tokens.uss).
+   Selection: VisitPlanner puts .plan-on on the chosen start card, hour segment, day card and visitor chip.
+   No ScrollView: every row fits above the CTA on an iPhone 16 (UiRenderCheck FAILS otherwise). */
+.plan-content {
+    flex-grow: 1;
+    padding: 8px 20px 8px 20px;
+}
+
+/* ---- Top bar: back, "SMARAK ITINERARY", city ---- */
+.plan-bar { justify-content: space-between; }
+.plan-round-icon { font-size: 22px; color: var(--text-3); }
+.plan-badge { height: 30px; padding: 0 14px; border-radius: 15px; }
+.plan-badge__label {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 11px;
+    letter-spacing: 1.6px;
+    color: var(--amber-light);
+}
+.plan-city {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--raised);
+}
+.plan-city__icon { font-size: 15px; }
+.plan-city__label { font-size: 13px; color: var(--text-3); }
+
+/* ---- Title ---- */
+.plan-head { margin-top: 18px; }
+.plan-title-row { align-items: flex-end; }
+.plan-title {
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 26px;
+    letter-spacing: -0.6px;
+    color: #FFFFFF;
+}
+.plan-title-dot {
+    width: 6px; height: 6px;
+    border-radius: 3px;
+    margin: 0 0 7px 3px;
+    background-color: var(--amber);
+}
+.plan-subtitle { margin-top: 4px; font-size: 13px; color: var(--muted); }
+
+/* ---- Section headers ---- */
+.plan-section { margin-top: 22px; }
+.plan-section__icon { font-size: 16px; }
+.plan-section__label {
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    letter-spacing: 1.4px;
+    color: var(--text-3);
+}
+
+/* ---- Start from: cards with an icon tile, the name and a radio ---- */
+#plan-starts { margin-top: 10px; }
+.plan-start {
+    height: 58px;
+    padding: 0 14px 0 10px;
+    justify-content: flex-start;
+    border-radius: var(--radius-l);
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--surface);
+}
+.plan-start--gap { margin-top: 8px; }
+.plan-start__icon {
+    width: 38px; height: 38px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: var(--border-strong);
+    background-color: var(--control);
+    color: var(--muted);
+    font-size: 20px;
+}
+.plan-start__name {
+    margin-left: 12px;
+    flex-grow: 1; flex-shrink: 1;
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 15px;
+    color: var(--text-2);
+    -unity-text-align: middle-left;
+}
+.plan-radio {
+    width: 20px; height: 20px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: var(--border-strong);
+    align-items: center;
+    justify-content: center;
+}
+.plan-radio__dot { width: 10px; height: 10px; border-radius: 5px; background-color: var(--amber-light); display: none; }
+
+/* ---- Time you have: segmented control. Each item is a 46 pt button; its label is the visible segment. ---- */
+.plan-seg {
+    margin-top: 10px;
+    padding: 0 3px;
+    border-radius: var(--radius-l);
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--raised);
+}
+.plan-seg__item {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 46px;
+    margin: 0;
+    padding: 4px 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.plan-seg__item:hover, .plan-seg__item:active, .plan-seg__item:focus { background-color: rgba(0, 0, 0, 0); }
+.plan-seg__item--gap { margin-left: 2px; }
+.plan-seg__label {
+    flex-grow: 1;
+    border-radius: var(--radius-m);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 14px;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+
+/* ---- Day: two cards side by side, equal height ---- */
+.plan-days { margin-top: 10px; align-items: stretch; }
+.plan-day {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: auto;
+    min-height: 64px;
+    padding: 10px 12px;
+    justify-content: space-between;
+    border-radius: var(--radius-l);
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--surface);
+}
+.plan-day--gap { margin-left: 10px; }
+.plan-day__text { flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; } /* Button text is centred by default */
+.plan-day__title { -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset"); font-size: 15px; color: var(--text-3); }
+.plan-day__sub { margin-top: 2px; font-size: 12px; color: var(--subtle); }
+.plan-day__closed {
+    margin-top: 2px;
+    -unity-font-definition: url("../Theme/Fonts/Inter SemiBold.asset");
+    font-size: 12px;
+    color: var(--amber-light);
+    white-space: normal;
+}
+.plan-day__icon { margin-left: 6px; flex-shrink: 0; font-size: 20px; color: var(--subtle); }
+
+/* ---- Visiting as: four chips ---- */
+.plan-chips { margin-top: 10px; }
+.plan-chip {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 44px;
+    padding: 0 4px;
+    border-radius: 22px;
+    border-width: 1px;
+    border-color: var(--border);
+    background-color: var(--surface);
+}
+.plan-chip--gap { margin-left: 6px; }
+.plan-chip__label { font-size: 13px; color: var(--text-3); }
+
+/* ---- CTA ---- */
+.plan-cta { margin-top: 16px; margin-bottom: 4px; }
+.plan-cta__icon { font-size: 20px; }
+
+/* ---- Touch has no hover: keep the resting fills (Components' .btn:hover would clear them). ---- */
+.plan-start:hover, .plan-day:hover, .plan-chip:hover { background-color: var(--surface); }
+
+/* ---- Selected (.plan-on): amber rim + amber tint, brighter text. Kept after :hover (same specificity). ---- */
+.plan-start.plan-on, .plan-day.plan-on, .plan-chip.plan-on {
+    border-color: var(--amber-select);
+    background-color: var(--amber-tint);
+}
+.plan-start.plan-on .plan-start__icon {
+    border-color: var(--badge-border);
+    background-color: var(--badge-fill);
+    color: var(--amber-light);
+}
+.plan-start.plan-on .plan-start__name, .plan-day.plan-on .plan-day__title { color: #FFFFFF; }
+.plan-start.plan-on .plan-radio { border-width: 2px; border-color: var(--amber); }
+.plan-start.plan-on .plan-radio__dot { display: flex; }
+.plan-seg__item.plan-on .plan-seg__label {
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    border-color: var(--seg-on-border);
+    background-color: var(--seg-on);
+    color: #FFFFFF;
+}
+.plan-day.plan-on .plan-day__sub { color: var(--amber-text); }
+.plan-day.plan-on .plan-day__icon { color: var(--amber-light); }
+.plan-chip.plan-on .plan-chip__label { color: var(--amber-text); }

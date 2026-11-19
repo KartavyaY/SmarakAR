@@ -17,6 +17,9 @@
     --badge-fill: #2D240D;       /* amber-400 15% over --surface */
     --badge-border: #6F571B;     /* amber-400 40% over --surface */
     --amber-line: #4A360F;       /* step connector */
+    --amber-select: #976207;     /* amber 60% over --bg: border of a selected card or chip */
+    --seg-on: #392C19;           /* amber 15% over --raised: selected segment */
+    --seg-on-border: #875B13;    /* amber 50% over --raised */
     --on-amber: #09090B;
     --text: #FAFAFA;
     --text-2: #E4E4E7;           /* zinc-200 */

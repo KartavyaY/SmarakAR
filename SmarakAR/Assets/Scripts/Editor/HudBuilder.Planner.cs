@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace Smarak.Editor
 {
     /// <summary>
-    /// "Plan My Visit" pages inside the Home screen (Form and Route, siblings of Home Main), plus the VisitPlanner
-    /// wiring. Part of HudBuilder, so one Build Demo HUD run builds Home, the planner, the HUD and AppFlow together.
+    /// "Plan My Visit": the uGUI Route page inside the Home canvas (a sibling of Home Main), the planner data checks and
+    /// the VisitPlanner wiring. The Form page is UI Toolkit (UiToolkitBuilder checks it; HudBuilder wires its UIDocument). Part of HudBuilder, so one Build Demo HUD run builds Home, the planner, the HUD and AppFlow together.
     /// </summary>
     public static partial class HudBuilder
     {
@@ -92,20 +92,8 @@ namespace Smarak.Editor
                 log.Append("  maps url checks passed\n");
             }
 
-            // ---- Form page --------------------------------------------------------------------------------------
-            var form = NewRect("Planner Form", safe);
-            Stretch(form, Vector2.zero, Vector2.one);
-            var formBack = BackButton(form, res);
-            PageTitle(form, "Plan your visit", $"{data.city}, in the time you have");
-            var startChips = ChipSection(form, res, "Start from", -330, System.Array.ConvertAll(data.starts, s => s.name));
-            var hourChips = ChipSection(form, res, "Time you have", -520, new[] { "2 h", "4 h", "6 h", "Full day" }, 1); // VisitPlanner default: 4 h
-            var dayChips = ChipSection(form, res, "Day", -710, new[] { "Today", "Tomorrow" });
-            // Only changes the Gemini tips prompt (VisitPlanner.TipsPrompt); Anyone = no change.
-            var visitorChips = ChipSection(form, res, "Visiting as", -900, VisitPlanner.k_Visitors);
-            var make = Button("Make Route Button", form, res, "Make my route", true, out var makeLabel);
-            makeLabel.fontSizeMax = 36; makeLabel.fontSize = 36;
-            Anchor((RectTransform)make.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(-2 * k_Margin, 112));
-            form.gameObject.SetActive(false);
+            // The form page is UI Toolkit (Screens/PlannerForm.uxml, migration Phase 4): VisitPlanner binds it, and
+            // UiToolkitBuilder checks its elements against this data.
 
             // ---- Route page -------------------------------------------------------------------------------------
             var route = NewRect("Planner Route", safe);
@@ -232,14 +220,7 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_Data").objectReferenceValue = dataAsset;
             plannerSo.FindProperty("m_Flow").objectReferenceValue = flow;
             plannerSo.FindProperty("m_MainPage").objectReferenceValue = main.gameObject;
-            plannerSo.FindProperty("m_FormPage").objectReferenceValue = form.gameObject;
             plannerSo.FindProperty("m_RoutePage").objectReferenceValue = route.gameObject;
-            plannerSo.FindProperty("m_FormBack").objectReferenceValue = formBack;
-            SetArray(plannerSo, "m_StartChips", startChips);
-            SetArray(plannerSo, "m_HourChips", hourChips);
-            SetArray(plannerSo, "m_DayChips", dayChips);
-            SetArray(plannerSo, "m_VisitorChips", visitorChips);
-            plannerSo.FindProperty("m_MakeRoute").objectReferenceValue = make;
             plannerSo.FindProperty("m_RouteBack").objectReferenceValue = routeBack;
             plannerSo.FindProperty("m_RouteTitle").objectReferenceValue = routeTitle;
             plannerSo.FindProperty("m_RouteSubtitle").objectReferenceValue = routeSub;
@@ -253,21 +234,9 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_TipsClose").objectReferenceValue = tipsClose;
             plannerSo.FindProperty("m_TipsBody").objectReferenceValue = tipsBody;
             plannerSo.FindProperty("m_TipsTag").objectReferenceValue = tipsTag;
-            plannerSo.FindProperty("m_ChipOn").colorValue = k_Accent;
-            plannerSo.FindProperty("m_ChipOff").colorValue = k_Secondary;
-            plannerSo.FindProperty("m_TextOn").colorValue = k_AccentLight; // outlined chips: amber rim + tint, amber label
-            plannerSo.FindProperty("m_TextOff").colorValue = k_Text;
             plannerSo.ApplyModifiedPropertiesWithoutUndo();
             log.Append($"planner: {data.places.Length} places, {data.starts.Length} starts, pages built\n");
             return true;
-        }
-
-        static void SetArray(SerializedObject so, string prop, Button[] items)
-        {
-            var p = so.FindProperty(prop);
-            p.arraySize = items.Length;
-            for (var i = 0; i < items.Length; i++)
-                p.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
         static Button BackButton(RectTransform page, TMP_DefaultControls.Resources res)
@@ -277,8 +246,6 @@ namespace Smarak.Editor
             return b;
         }
 
-        static void PageTitle(RectTransform page, string title, string subtitle) => PageTitle(page, title, subtitle, out _, out _);
-
         static void PageTitle(RectTransform page, string title, string subtitle, out TMP_Text titleText, out TMP_Text subText)
         {
             titleText = Text("Page Title", page, title, 56, Color.white);
@@ -287,29 +254,6 @@ namespace Smarak.Editor
             subText = Text("Page Subtitle", page, subtitle, 28, new Color(1, 1, 1, 0.7f));
             subText.alignment = TextAlignmentOptions.TopLeft;
             Anchor(subText.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -232), new Vector2(-2 * k_Margin, 60));
-        }
-
-        /// <summary>A gold section label over a row of equal chips; returns the chips (the one at selected starts gold).</summary>
-        static Button[] ChipSection(RectTransform page, TMP_DefaultControls.Resources res, string label, float top, string[] names, int selected = 0)
-        {
-            var l = Text(label + " Label", page, label, k_LabelFont, k_Accent);
-            l.alignment = TextAlignmentOptions.MidlineLeft;
-            Anchor(l.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top), new Vector2(-2 * k_Margin, 40));
-            var row = NewRect(label + " Chips", page);
-            Anchor(row, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, top - 50), new Vector2(-2 * k_Margin, k_Touch));
-            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 10;
-            h.childControlWidth = h.childControlHeight = true;
-            h.childForceExpandWidth = h.childForceExpandHeight = true;
-            var chips = new Button[names.Length];
-            for (var i = 0; i < names.Length; i++)
-            {
-                // Outlined chips; VisitPlanner paints the selection (amber rim + tint, amber label). Same start state here.
-                chips[i] = Button($"{label} {names[i]} Chip", row, res, names[i], false, out var t);
-                if (i == selected) { chips[i].image.color = k_Accent; t.color = k_AccentLight; }
-                t.fontSizeMax = 26; t.fontSizeMin = 18; t.fontSize = 26;
-            }
-            return chips;
         }
     }
 }

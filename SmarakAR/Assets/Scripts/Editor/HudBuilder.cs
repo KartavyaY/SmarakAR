@@ -251,6 +251,8 @@ namespace Smarak.Editor
             so.FindProperty("m_Ui").objectReferenceValue = homeScreen.GetComponent<UnityEngine.UIElements.UIDocument>();
             guideSo.FindProperty("m_Ui").objectReferenceValue = homeScreen.GetComponent<UnityEngine.UIElements.UIDocument>();
             guideSo.ApplyModifiedPropertiesWithoutUndo();
+            plannerSo.FindProperty("m_Ui").objectReferenceValue = homeScreen.GetComponent<UnityEngine.UIElements.UIDocument>();
+            plannerSo.ApplyModifiedPropertiesWithoutUndo();
             so.FindProperty("m_Flow").objectReferenceValue = flow;
             home.transform.SetAsLastSibling(); // above the HUD and the template UI
 
@@ -447,7 +449,7 @@ namespace Smarak.Editor
         /// <summary>
         /// The uGUI Home canvas: opaque full-bleed background (the AR camera keeps running behind it) and an empty main
         /// page in the safe area. Home itself is drawn on top by the UI Toolkit HomeScreen (UiToolkitBuilder); this canvas
-        /// stays as the host of the planner's Form and Route pages until they move too. Returns its CanvasGroup (AppFlow
+        /// stays as the host of the planner's Route page until it moves too (the Form is UI Toolkit since Phase 4). Returns its CanvasGroup (AppFlow
         /// fades it).
         /// </summary>
         static CanvasGroup BuildHome(Transform canvas, out RectTransform safe, out RectTransform main)
@@ -461,8 +463,8 @@ namespace Smarak.Editor
             safe = NewRect("Home Safe Area", root);
             Stretch(safe, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
-            // Main page (empty: the UI Toolkit Home shows while it is up); the planner's Form and Route pages are
-            // siblings (VisitPlanner switches them).
+            // Main page (empty: the UI Toolkit Home shows while it is up); the planner's Route page is a sibling
+            // (VisitPlanner switches them; its Form page is UI Toolkit).
             main = NewRect("Home Main", safe);
             Stretch(main, Vector2.zero, Vector2.one);
             return group;

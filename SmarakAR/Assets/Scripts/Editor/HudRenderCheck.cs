@@ -116,36 +116,22 @@ namespace Smarak.Editor
                 var group = home.GetComponent<CanvasGroup>();
                 if (group != null) group.alpha = 1f;
                 var planner = home.GetComponent<Smarak.AR.VisitPlanner>();
-                if (planner != null) planner.ShowPage(planner.mainPage);
+                if (planner != null) planner.ShowPage(Smarak.AR.VisitPlanner.Page.Main);
                 // Home itself (title, fact, steps, buttons) is UI Toolkit now: UiRenderCheck renders it (uitk_home_*.png).
                 // This canvas only hosts the planner pages below.
 
-                // Planner pages: the form, then a 4-hour Saturday route from the Taj East Gate (demo day).
+                // Planner route page: a 4-hour Saturday route from the Taj East Gate (demo day).
                 if (planner != null && planner.data != null)
                 {
-                    planner.ShowPage(planner.formPage);
-                    planner.SetVisitor(2); // "History fan": a non-default chip, to see the selection
-                    Shot(cam, rt, dir, "hud_5_planner_form", log);
-                    LogTargets(home, scale, log);
-                    // The last chip row ("Visiting as") must end above the Make my route button.
-                    var visitorRow = FindGo(home, "Visiting as Chips");
-                    var makeBtn = FindGo(home, "Make Route Button");
-                    if (visitorRow == null || makeBtn == null) { log.AppendLine("FAIL: Visiting as chips or Make Route button missing"); return false; }
-                    {
-                        var a = new Vector3[4]; var b = new Vector3[4];
-                        ((RectTransform)visitorRow.transform).GetWorldCorners(a); // 0 = bottom-left
-                        ((RectTransform)makeBtn.transform).GetWorldCorners(b);    // 1 = top-left
-                        var gap = (a[0].y - b[1].y) / ((RectTransform)visitorRow.transform).lossyScale.y;
-                        log.AppendLine($"form: gap between Visiting as chips and Make my route = {gap:0} units");
-                        if (gap < 16f) { log.AppendLine("FAIL: Visiting as chips collide with Make my route"); return false; }
-                    }
+                    // The form is UI Toolkit (Phase 4): UiRenderCheck renders it (uitk_planner_form_*.png).
+                    planner.SetVisitor(2); // "History fan": the tips tag below names the visitor type the route was made for
                     var demoDay = new System.DateTime(2026, 11, 21);
                     foreach (var (start, hours, tag) in new[] { ("taj_east_gate", 4, "4h"), ("agra_cantt", 8, "8h") })
                     {
                         var startName = System.Array.Find(planner.data.starts, x => x.id == start).name;
                         var route = Smarak.AR.RoutePlanner.Plan(planner.data, start, hours * 60, demoDay.DayOfWeek);
                         planner.Show(route, startName, hours, demoDay);
-                        planner.ShowPage(planner.routePage);
+                        planner.ShowPage(Smarak.AR.VisitPlanner.Page.Route);
                         Shot(cam, rt, dir, $"hud_6_planner_route_{tag}", log);
                     }
                     // 8-hour route (the longest list) with the AR (Taj) row open: fact + map pin + View in AR, and the

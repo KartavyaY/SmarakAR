@@ -5,20 +5,26 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
+using UnityEngine.UIElements;       // for the Q<> extension methods (the form)
+using Button = UnityEngine.UI.Button; // the uGUI route page's buttons; the form's are UIE.Button
+using UIE = UnityEngine.UIElements;
 
 namespace Smarak.AR
 {
     /// <summary>
-    /// "Plan My Visit", inside the uGUI Home canvas: three pages under its safe area (Main, Form, Route) that this
-    /// component switches between. Main is empty: the UI Toolkit <see cref="HomeScreen"/> draws Home on top while Main
-    /// is up, and its Plan My Visit button calls <see cref="OpenForm"/>. The form picks a start point, the time available and the day (Today / Tomorrow);
+    /// "Plan My Visit": three pages (<see cref="Page"/>) that this component switches between. Main: the UI Toolkit
+    /// <see cref="HomeScreen"/> draws Home, and its Plan My Visit button calls <see cref="OpenForm"/>. Form: the UI Toolkit
+    /// "plan-form-screen" (Screens/PlannerForm.uxml), bound by name like SmarakHUD (on enable, retried from Update,
+    /// unbound on disable); it picks a start point, the time available, the day (Today / Tomorrow, with the weekday and
+    /// any closure from <see cref="PlannerData.Place.closedOn"/>) and who is visiting. Route: still uGUI, a page inside
+    /// the old Home canvas this component sits on (AppFlow deactivates it in AR, which unbinds the form).
     /// the route page lists the stops <see cref="RoutePlanner"/> picks, with arrival times, time to spend and travel
     /// between them. A stop with an AR reconstruction (the Taj) gets "View in AR", which goes to AR via AppFlow.
     /// "Directions" opens Google Maps with the whole route. Tapping a stop row opens it (one at a time) to show a short
     /// fact and a map-pin button that opens that place in Google Maps; tapping it again closes it.
     /// The page shown is kept across Home -> AR -> Home, so the route is still there when you come back.
     /// </summary>
-    /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder); references are serialized.</remarks>
+    /// <remarks>Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.</remarks>
     public class VisitPlanner : MonoBehaviour
     {
         static readonly int[] k_Hours = { 2, 4, 6, 8 };
@@ -41,30 +47,46 @@ namespace Smarak.AR
         public const string k_More = "More \u203A", k_Less = "Less \u2039";
         const float k_TextRightPad = 20f; // matches HudBuilder's panel padding
 
+        public enum Page { Main, Form, Route } // Main = 0: edit-mode render checks never run Awake
+
+        // Form element names in PlannerForm.uxml (checked by UiToolkitBuilder). Per-item names: see StartName etc.
+        public const string k_FormScreen = "plan-form-screen", k_FormBack = "plan-form-back", k_City = "plan-city",
+            k_MakeRoute = "plan-make-route", k_OnClass = "plan-on";
+        /// <summary>Start cards in PlannerForm.uxml; data with fewer starts hides the rest, more fails the build.</summary>
+        public const int k_StartCards = 3, k_DayCount = 2;
+        public static int hourCount => k_Hours.Length;
+        /// <summary>Label of hour option <paramref name="i"/>: "2 h" ... and "Full day" for 8 h.</summary>
+        public static string HourLabel(int i) => k_Hours[i] >= 8 ? "Full day" : $"{k_Hours[i]} h";
+        public static string StartName(int i) => "plan-start-" + i;      // + "-name", "-icon"
+        public static string HourName(int i) => "plan-hour-" + i;
+        public static string DayName(int i) => "plan-day-" + i;          // + "-sub", "-closed", "-icon"
+        public static string VisitorName(int i) => "plan-visitor-" + i;
+
+        /// <summary>Every form element <see cref="BindForm"/> needs, for the builder's check and Bind's own.</summary>
+        public static IEnumerable<string> FormRequired()
+        {
+            yield return k_FormScreen; yield return k_FormBack; yield return k_City; yield return k_MakeRoute;
+            for (var i = 0; i < k_StartCards; i++) { yield return StartName(i); yield return StartName(i) + "-name"; yield return StartName(i) + "-icon"; }
+            for (var i = 0; i < k_Hours.Length; i++) yield return HourName(i);
+            for (var i = 0; i < k_DayCount; i++) { yield return DayName(i); yield return DayName(i) + "-sub"; yield return DayName(i) + "-closed"; yield return DayName(i) + "-icon"; }
+            for (var i = 0; i < k_Visitors.Length; i++) yield return VisitorName(i);
+        }
+
         [SerializeField] TextAsset m_Data;
         [SerializeField] AppFlow m_Flow;
+        [SerializeField, Tooltip("The \"Smarak UI\" UIDocument (Root.uxml), which holds the planner form.")]
+        UIE.UIDocument m_Ui;
 
-        [Header("Pages")]
+        [Header("Pages (uGUI, inside the Home canvas)")]
         [SerializeField] GameObject m_MainPage;
-        [SerializeField] GameObject m_FormPage;
         [SerializeField] GameObject m_RoutePage;
 
-        public GameObject mainPage => m_MainPage;
-        public GameObject formPage => m_FormPage;
-        public GameObject routePage => m_RoutePage;
         public PlannerData data => m_Parsed ??= m_Data != null ? PlannerData.Parse(m_Data.text) : null;
         /// <summary>False when the planner data is missing or invalid: Home hides Plan My Visit.</summary>
         public bool hasData => data != null;
+        public Page page => m_Page;
         /// <summary>True on the main page, i.e. no planner page is up and the (UI Toolkit) Home shows.</summary>
-        public bool onMainPage => m_MainPage.activeSelf;
-
-        [Header("Form")]
-        [SerializeField] Button m_FormBack;
-        [SerializeField] Button[] m_StartChips;
-        [SerializeField] Button[] m_HourChips;
-        [SerializeField] Button[] m_DayChips;
-        [SerializeField] Button[] m_VisitorChips;
-        [SerializeField] Button m_MakeRoute;
+        public bool onMainPage => m_Page == Page.Main;
 
         [Header("Route")]
         [SerializeField] Button m_RouteBack;
@@ -83,13 +105,8 @@ namespace Smarak.AR
         [SerializeField] TMP_Text m_TipsBody;
         [SerializeField] TMP_Text m_TipsTag;
 
-        [Header("Chip colours (match the HUD)")]
-        [SerializeField] Color m_ChipOn = new Color(0.93f, 0.80f, 0.55f);
-        [SerializeField] Color m_ChipOff = new Color(1f, 1f, 1f, 0.16f);
-        [SerializeField] Color m_TextOn = new Color(0.16f, 0.12f, 0.06f);
-        [SerializeField] Color m_TextOff = Color.white;
-
         PlannerData m_Parsed;
+        Page m_Page;
         int m_Start;
         int m_Hour = 1; // 4 h
         int m_Day;      // 0 = today, 1 = tomorrow
@@ -105,6 +122,14 @@ namespace Smarak.AR
         public enum TipsState { Loading, AI, Offline }
         readonly List<(Button, UnityEngine.Events.UnityAction)> m_Listeners = new List<(Button, UnityEngine.Events.UnityAction)>();
 
+        // Form view (null until BindForm succeeds; cleared on disable).
+        UIE.VisualElement m_FormScreen;
+        UIE.Button m_FormBackButton, m_MakeRouteButton;
+        UIE.Button[] m_StartButtons, m_HourButtons, m_DayButtons, m_VisitorButtons;
+        readonly List<(UIE.Button, Action)> m_FormHandlers = new List<(UIE.Button, Action)>();
+        bool m_BindErrorLogged;
+        bool formBound => m_FormScreen != null;
+
         void Awake()
         {
             m_Parsed = m_Data != null ? PlannerData.Parse(m_Data.text) : null;
@@ -114,23 +139,16 @@ namespace Smarak.AR
             }
             m_StopTemplate.SetActive(false);
             m_TravelTemplate.SetActive(false);
-            ShowPage(m_MainPage);
+            ShowPage(Page.Main);
         }
 
         void OnEnable()
         {
-            Listen(m_FormBack, () => ShowPage(m_MainPage));
-            Listen(m_RouteBack, () => ShowPage(m_FormPage));
-            Listen(m_MakeRoute, MakeRoute);
+            Listen(m_RouteBack, () => ShowPage(Page.Form));
             Listen(m_TipsButton, () => OpenTips(true));
             Listen(m_TipsClose, () => OpenTips(false));
             Listen(m_DirectionsButton, () => OpenUrl(m_RouteUrl));
-            for (var i = 0; i < m_StartChips.Length; i++) { var k = i; Listen(m_StartChips[i], () => { m_Start = k; UpdateChips(); }); }
-            for (var i = 0; i < m_HourChips.Length; i++) { var k = i; Listen(m_HourChips[i], () => { m_Hour = k; UpdateChips(); }); }
-            for (var i = 0; i < m_DayChips.Length; i++) { var k = i; Listen(m_DayChips[i], () => { m_Day = k; UpdateChips(); }); }
-            if (m_VisitorChips != null)
-                for (var i = 0; i < m_VisitorChips.Length; i++) { var k = i; Listen(m_VisitorChips[i], () => SetVisitor(k)); }
-            UpdateChips();
+            BindForm();
         }
 
         void OnDisable()
@@ -138,6 +156,171 @@ namespace Smarak.AR
             foreach (var (b, a) in m_Listeners)
                 if (b != null) b.onClick.RemoveListener(a);
             m_Listeners.Clear();
+            UnbindForm();
+        }
+
+        void Update()
+        {
+            if (!formBound)
+                BindForm(); // the UIDocument may build its tree after our OnEnable
+        }
+
+        // ---- Form (UI Toolkit) ----------------------------------------------------------------------------
+
+        /// <summary>Icon glyphs that don't depend on data (private-use code points can't live in UXML). Also called by the builder.</summary>
+        public static void PopulateForm(UIE.VisualElement root)
+        {
+            root.Q<UIE.Label>("plan-back-icon").text = Icons.Back;
+            root.Q<UIE.Label>("plan-city-icon").text = Icons.Place;
+            root.Q<UIE.Label>("plan-start-head-icon").text = Icons.TripOrigin;
+            root.Q<UIE.Label>("plan-time-head-icon").text = Icons.Schedule;
+            root.Q<UIE.Label>("plan-day-head-icon").text = Icons.Calendar;
+            root.Q<UIE.Label>("plan-visitor-head-icon").text = Icons.Group;
+            root.Q<UIE.Label>("plan-make-icon").text = Icons.ArrowForward;
+            root.Q<UIE.Label>(DayName(0) + "-icon").text = Icons.Sunny;
+            root.Q<UIE.Label>(DayName(1) + "-icon").text = Icons.Event;
+        }
+
+        /// <summary>Icon for a start card, from its id: the Taj gate, the fort, the station, else a pin.</summary>
+        public static string StartIcon(string id)
+        {
+            id = id ?? "";
+            if (id.Contains("taj")) return Icons.Mosque;
+            if (id.Contains("fort")) return Icons.Fort;
+            if (id.Contains("cantt") || id.Contains("station") || id.Contains("rail")) return Icons.Train;
+            return Icons.Place;
+        }
+
+        /// <summary>
+        /// Finds the form elements, hooks them up, fills the data-driven text and pushes the current selection and page.
+        /// Retried from Update until the UIDocument has built its tree (UiToolkitBuilder checks every name exists).
+        /// </summary>
+        bool BindForm()
+        {
+            if (formBound)
+                return true;
+            var root = m_Ui != null ? m_Ui.rootVisualElement : null;
+            var screen = root?.Q(k_FormScreen);
+            if (screen == null)
+            {
+                if (m_Ui == null && !m_BindErrorLogged)
+                {
+                    m_BindErrorLogged = true;
+                    Debug.LogError("VisitPlanner: no UIDocument wired (run Smarak > Build Demo HUD); the form can't show.", this);
+                }
+                return false; // tree not built yet: retried from Update
+            }
+            foreach (var name in FormRequired())
+                if (root.Q(name) == null)
+                {
+                    if (!m_BindErrorLogged) { m_BindErrorLogged = true; Debug.LogError($"VisitPlanner: PlannerForm.uxml has no '{name}'", this); }
+                    return false; // nothing registered yet, so a retry can't double up handlers
+                }
+
+            PopulateForm(root);
+            var starts = data != null ? data.starts : Array.Empty<PlannerData.Start>();
+            root.Q<UIE.Label>(k_City).text = data != null ? data.city : "";
+            m_StartButtons = new UIE.Button[k_StartCards];
+            for (var i = 0; i < k_StartCards; i++)
+            {
+                var b = m_StartButtons[i] = root.Q<UIE.Button>(StartName(i));
+                var has = i < starts.Length;
+                b.style.display = has ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+                if (!has) continue;
+                root.Q<UIE.Label>(StartName(i) + "-name").text = starts[i].name;
+                root.Q<UIE.Label>(StartName(i) + "-icon").text = StartIcon(starts[i].id);
+                var k = i;
+                On(b, () => { m_Start = k; UpdateChips(); });
+            }
+            m_HourButtons = new UIE.Button[k_Hours.Length];
+            for (var i = 0; i < k_Hours.Length; i++)
+            {
+                var b = m_HourButtons[i] = root.Q<UIE.Button>(HourName(i));
+                var label = b.Q<UIE.Label>();
+                if (label != null) label.text = HourLabel(i);
+                var k = i;
+                On(b, () => { m_Hour = k; UpdateChips(); });
+            }
+            m_DayButtons = new UIE.Button[k_DayCount];
+            for (var i = 0; i < k_DayCount; i++) { var k = i; On(m_DayButtons[i] = root.Q<UIE.Button>(DayName(i)), () => { m_Day = k; UpdateChips(); }); }
+            m_VisitorButtons = new UIE.Button[k_Visitors.Length];
+            for (var i = 0; i < k_Visitors.Length; i++)
+            {
+                var b = m_VisitorButtons[i] = root.Q<UIE.Button>(VisitorName(i));
+                var label = b.Q<UIE.Label>();
+                if (label != null) label.text = k_Visitors[i];
+                var k = i;
+                On(b, () => SetVisitor(k));
+            }
+            On(m_FormBackButton = root.Q<UIE.Button>(k_FormBack), () => ShowPage(Page.Main));
+            On(m_MakeRouteButton = root.Q<UIE.Button>(k_MakeRoute), MakeRoute);
+
+            m_FormScreen = screen;
+            RefreshDays(DateTime.Now);
+            UpdateChips();
+            ApplyPage();
+            return true;
+        }
+
+        void On(UIE.Button b, Action a)
+        {
+            b.clicked += a;
+            m_FormHandlers.Add((b, a));
+        }
+
+        void UnbindForm()
+        {
+            if (!formBound)
+                return;
+            m_FormScreen.style.display = UIE.DisplayStyle.None;
+            foreach (var (b, a) in m_FormHandlers)
+                b.clicked -= a;
+            m_FormHandlers.Clear();
+            m_FormScreen = null;
+            m_FormBackButton = m_MakeRouteButton = null;
+            m_StartButtons = m_HourButtons = m_DayButtons = m_VisitorButtons = null;
+        }
+
+        /// <summary>The form shows only on the Form page (the panel draws above the uGUI Route page).</summary>
+        void ApplyPage()
+        {
+            if (!formBound)
+                return;
+            var display = m_Page == Page.Form ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+            if (m_FormScreen.style.display != display)
+                m_FormScreen.style.display = display;
+        }
+
+        /// <summary>
+        /// Day cards: the weekday under Today / Tomorrow and, when a sight is closed that day (PlannerData closedOn), a
+        /// line saying so. Called when the form binds or opens; public so the render check can force a Friday.
+        /// </summary>
+        public void RefreshDays(DateTime today)
+        {
+            if (!formBound)
+                return;
+            var inv = CultureInfo.InvariantCulture; // English day names whatever the phone's language
+            for (var i = 0; i < k_DayCount; i++)
+            {
+                var date = today.Date.AddDays(i);
+                m_FormScreen.Q<UIE.Label>(DayName(i) + "-sub").text = date.ToString("dddd", inv);
+                var closed = m_FormScreen.Q<UIE.Label>(DayName(i) + "-closed");
+                var note = ClosedNote(date.DayOfWeek);
+                closed.text = note ?? "";
+                closed.style.display = note != null ? UIE.DisplayStyle.Flex : UIE.DisplayStyle.None;
+            }
+        }
+
+        /// <summary>"Taj Mahal closed", "2 sights closed", or null when every place is open on that day.</summary>
+        public string ClosedNote(DayOfWeek day)
+        {
+            if (data == null)
+                return null;
+            var names = new List<string>();
+            foreach (var p in data.places)
+                if (p.closedOn != null && Array.IndexOf(p.closedOn, day.ToString()) >= 0)
+                    names.Add(p.name);
+            return names.Count == 0 ? null : names.Count == 1 ? $"{names[0]} closed" : $"{names.Count} sights closed";
         }
 
         void Listen(Button b, UnityEngine.Events.UnityAction a)
@@ -149,14 +332,17 @@ namespace Smarak.AR
         }
 
         /// <summary>Plan My Visit (Home): the form page.</summary>
-        public void OpenForm() => ShowPage(m_FormPage);
+        public void OpenForm() => ShowPage(Page.Form);
 
-        public void ShowPage(GameObject page)
+        public void ShowPage(Page page)
         {
-            m_MainPage.SetActive(page == m_MainPage);
-            m_FormPage.SetActive(page == m_FormPage);
-            m_RoutePage.SetActive(page == m_RoutePage);
+            m_Page = page;
+            m_MainPage.SetActive(page == Page.Main);
+            m_RoutePage.SetActive(page == Page.Route);
             OpenTips(false);
+            if (page == Page.Form)
+                RefreshDays(DateTime.Now); // the app may have been open since yesterday
+            ApplyPage();
         }
 
         public void OpenTips(bool open) => m_TipsPanel.SetActive(open);
@@ -180,7 +366,7 @@ namespace Smarak.AR
             var startMinute = RoutePlanner.StartMinute(m_Parsed, m_Day == 0, now);
             var route = RoutePlanner.Plan(m_Parsed, start.id, hours * 60, date.DayOfWeek, startMinute);
             Show(route, start.name, hours, date);
-            ShowPage(m_RoutePage);
+            ShowPage(Page.Route);
         }
 
         /// <summary>Fills the route page. Public so the editor render check can show a route without tapping.</summary>
@@ -450,23 +636,21 @@ namespace Smarak.AR
                 tmp.text = text;
         }
 
+        /// <summary>.plan-on on the chosen item of each form row (no-op while the form is unbound).</summary>
         void UpdateChips()
         {
-            Paint(m_StartChips, m_Start);
-            Paint(m_HourChips, m_Hour);
-            Paint(m_DayChips, m_Day);
-            if (m_VisitorChips != null) Paint(m_VisitorChips, m_Visitor);
+            if (!formBound)
+                return;
+            Mark(m_StartButtons, m_Start);
+            Mark(m_HourButtons, m_Hour);
+            Mark(m_DayButtons, m_Day);
+            Mark(m_VisitorButtons, m_Visitor);
         }
 
-        void Paint(Button[] chips, int selected)
+        static void Mark(UIE.Button[] items, int selected)
         {
-            for (var i = 0; i < chips.Length; i++)
-            {
-                var on = i == selected;
-                chips[i].image.color = on ? m_ChipOn : m_ChipOff;
-                var label = chips[i].GetComponentInChildren<TMP_Text>(true);
-                if (label != null) label.color = on ? m_TextOn : m_TextOff;
-            }
+            for (var i = 0; i < items.Length; i++)
+                items[i].EnableInClassList(k_OnClass, i == selected);
         }
     }
 }

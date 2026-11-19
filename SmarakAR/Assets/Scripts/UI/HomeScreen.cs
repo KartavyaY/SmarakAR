@@ -7,8 +7,8 @@ namespace Smarak.AR
     /// The UI Toolkit Home screen ("Smarak UI" UIDocument, Screens/Home.uxml). <see cref="AppFlow"/> owns the state
     /// (which screen, fade alpha, the "Did you know?" fact); this view polls it every frame:
     /// <list type="bullet">
-    /// <item>shown while Home is up or fading, and only on the planner's main page (the Form and Route pages are still
-    /// uGUI, inside the old Home canvas underneath, until the planner moves to UI Toolkit),</item>
+    /// <item>shown while Home is up or fading, and only on the planner's main page (the Form page is its own UI Toolkit
+    /// screen; the Route page is still uGUI, inside the old Home canvas underneath),</item>
     /// <item>opacity follows <see cref="AppFlow.homeAlpha"/>; the screen stays pickable until it is hidden, so it swallows
     /// every touch while fading out (no tap reaches the table during the fade).</item>
     /// </list>
