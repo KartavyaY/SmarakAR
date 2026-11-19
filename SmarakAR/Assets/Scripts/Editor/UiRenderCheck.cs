@@ -11,7 +11,8 @@ namespace Smarak.Editor
     /// <summary>
     /// Headless UI Toolkit screenshots at iPhone 16 resolution (1179 x 2556 px, safe area 59 pt top / 34 pt bottom),
     /// through a PanelSettings targetTexture, plus a log of touch targets in points (Apple minimum 44 pt).
-    /// Phase 0: renders the spike only. Never saves the scene.
+    /// Home: rendered with the longest and the shortest "Did you know?" fact; FAILS if the three blocks overlap, the
+    /// disclaimer runs into the home bar, or a button is under 44 pt. Never saves the scene.
     ///
     /// Batchmode (needs a GPU, so no -nographics; Unity must be closed):
     ///   -executeMethod Smarak.Editor.UiRenderCheck.Run   (output dir via env SMARAK_RENDER_DIR)
@@ -19,6 +20,7 @@ namespace Smarak.Editor
     public static class UiRenderCheck
     {
         const string k_ScenePath = "Assets/Scenes/SampleScene.unity";
+        const string k_ContentPath = "Assets/Guide/GuideContent.json";
         const int k_Width = 1179, k_Height = 2556;
         const float k_SafeTopPt = 59f, k_SafeBottomPt = 34f;
 
@@ -35,6 +37,7 @@ namespace Smarak.Editor
             }
             try { ok = Render(dir, log); }
             catch (System.Exception e) { log.AppendLine("EXCEPTION " + e); }
+            log.AppendLine(ok ? "OK" : "FAILED");
             Debug.Log(log.ToString());
             EditorApplication.Exit(ok ? 0 : 1);
         }
@@ -42,42 +45,60 @@ namespace Smarak.Editor
         static bool Render(string dir, System.Text.StringBuilder log)
         {
             EditorSceneManager.OpenScene(k_ScenePath, OpenSceneMode.Single);
-            var go = GameObject.Find(UiToolkitSpikeBuilder.k_SpikeName);
+            var go = GameObject.Find(UiToolkitBuilder.k_UiName);
             var doc = go != null ? go.GetComponent<UIDocument>() : null;
-            if (doc == null) { log.AppendLine("FAIL: no spike UIDocument (run UiToolkitSpikeBuilder first)"); return false; }
+            if (doc == null) { log.AppendLine("FAIL: no 'Smarak UI' UIDocument (run Smarak > Build Demo HUD first)"); return false; }
+            var content = Smarak.AR.GuideContent.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(k_ContentPath).text);
+            if (content?.homeFacts == null || content.homeFacts.Length == 0) { log.AppendLine("FAIL: no homeFacts"); return false; }
 
             var rt = new RenderTexture(k_Width, k_Height, 24, RenderTextureFormat.ARGB32) { name = "UiRenderCheck" };
             var ps = Object.Instantiate(doc.panelSettings);
             ps.targetTexture = rt;
             ps.clearColor = true;
-            ps.colorClearValue = new Color(0.62f, 0.56f, 0.47f); // warm floor-ish backdrop, like HudRenderCheck
+            ps.colorClearValue = new Color(0.62f, 0.56f, 0.47f); // warm floor-ish backdrop: shows anything see-through
             doc.panelSettings = ps;
 
             var root = doc.rootVisualElement;
             if (root == null) { log.AppendLine("FAIL: rootVisualElement null in batchmode"); return false; }
             root.pickingMode = PickingMode.Ignore;
-            Smarak.AR.SpikeScreen.Populate(root);
-            var safe = root.Q("safe-area");
-            safe.style.paddingTop = k_SafeTopPt;
-            safe.style.paddingBottom = k_SafeBottomPt;
-            root.Q<Label>("diag").text =
-                "touch #3 at 590,1300px  EventSystem=UI  Pick=btn-gradient\nclicks: gradient 2, outline 1, float 0\n" +
-                "spawn trigger: on, attempts 4, blocked as UI 3\n" +
-                "screen 1179x2556px  panel 393x852pt\nsafeArea x0 y102 w1179 h2277px  pad L0 T59 R0 B34pt";
+            Smarak.AR.HomeScreen.Populate(root);
+            root.Query(className: Smarak.AR.SafeArea.k_Class).ForEach(e =>
+                Smarak.AR.SafeArea.Apply(e, new Vector4(0f, k_SafeTopPt, 0f, k_SafeBottomPt)));
 
             Pump(root, log);
             var panelBox = root.panel.visualTree.layout;
             log.AppendLine($"panel {panelBox.width:0.0} x {panelBox.height:0.0} units for {k_Width}x{k_Height} px " +
                            $"(expect 393 x 852: 1 unit = 1 pt)");
-            var okScale = Mathf.Abs(panelBox.width - 393f) < 1f;
+            var ok = Mathf.Abs(panelBox.width - 393f) < 1f;
 
-            Shot(rt, dir, "uitk_0_spike", log);
-            LogTargets(root, log);
+            var facts = content.homeFacts.OrderBy(f => f.Length).ToArray();
+            var fact = root.Q<Label>(Smarak.AR.HomeScreen.k_Fact);
+            foreach (var (text, tag) in new[] { (facts[facts.Length - 1], "longest"), (facts[0], "shortest") })
+            {
+                fact.text = text;
+                Pump(root, log);
+                Shot(rt, dir, $"uitk_home_{tag}_fact", log);
+                ok &= CheckHome(root, panelBox.height, tag, log);
+            }
+            ok &= LogTargets(root, log);
+            return ok;
+        }
 
-            root.Q("spike-body").style.display = DisplayStyle.None;
-            Pump(root, log);
-            Shot(rt, dir, "uitk_1_spike_collapsed", log);
-            return okScale;
+        /// <summary>Hero, steps and footer must not overlap, and the disclaimer must end above the home bar.</summary>
+        static bool CheckHome(VisualElement root, float panelHeight, string tag, System.Text.StringBuilder log)
+        {
+            var hero = root.Q("home-hero").worldBound;
+            var steps = root.Q("home-steps").worldBound;
+            var footer = root.Q("home-footer").worldBound;
+            var disclaimer = root.Q("home-disclaimer").worldBound;
+            var gapTop = steps.yMin - hero.yMax;
+            var gapBottom = footer.yMin - steps.yMax;
+            var bottomRoom = panelHeight - k_SafeBottomPt - disclaimer.yMax;
+            log.AppendLine($"home ({tag} fact): hero ends {hero.yMax:0}, steps {steps.yMin:0}-{steps.yMax:0}, footer from {footer.yMin:0}, " +
+                           $"gaps {gapTop:0} / {gapBottom:0} pt, disclaimer ends {disclaimer.yMax:0} ({bottomRoom:0} pt above the home bar)");
+            var ok = gapTop >= 8f && gapBottom >= 8f && bottomRoom >= -0.5f;
+            if (!ok) log.AppendLine($"FAIL: home layout overflows with the {tag} fact");
+            return ok;
         }
 
         // ---- headless panel update + repaint (internal API, via reflection) ------------------------------------
@@ -164,17 +185,19 @@ namespace Smarak.Editor
             log.AppendLine($"{(distinct ? "wrote" : "BLANK")} {path}");
         }
 
-        static void LogTargets(VisualElement root, System.Text.StringBuilder log)
+        static bool LogTargets(VisualElement root, System.Text.StringBuilder log)
         {
             var under = 0;
             root.Query<VisualElement>().Where(e => e is Button || e is Slider).ForEach(e =>
             {
+                if (e.resolvedStyle.display == DisplayStyle.None) return;
                 var b = e.worldBound;
                 var small = b.width < 44f || b.height < 44f;
                 if (small) under++;
-                log.AppendLine($"  target {e.name,-14} {b.width:0} x {b.height:0} pt at ({b.x:0},{b.y:0}){(small ? "  < 44 pt" : "")}");
+                log.AppendLine($"  target {e.name,-16} {b.width:0} x {b.height:0} pt at ({b.x:0},{b.y:0}){(small ? "  < 44 pt" : "")}");
             });
-            log.AppendLine(under == 0 ? "touch targets: all >= 44 pt" : $"touch targets: {under} under 44 pt");
+            log.AppendLine(under == 0 ? "touch targets: all >= 44 pt" : $"FAIL: {under} touch targets under 44 pt");
+            return under == 0;
         }
     }
 }

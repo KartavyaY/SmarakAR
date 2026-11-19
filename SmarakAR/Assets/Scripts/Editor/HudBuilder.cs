@@ -410,26 +410,32 @@ namespace Smarak.Editor
             so.FindProperty("m_ShadowValue").objectReferenceValue = shadowValue;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var home = BuildHome(canvas, tmpRes, content, out var exploreBtn, out var planBtn, out var homeSafe, out var homeMain, out var homeFact);
+            var home = BuildHome(canvas, out var homeSafe, out var homeMain);
             var app = NewRect(k_AppName, canvas);
             var flow = app.gameObject.AddComponent<AppFlow>();
             var appSo = new SerializedObject(flow);
             appSo.FindProperty("m_Home").objectReferenceValue = home;
-            appSo.FindProperty("m_ExploreButton").objectReferenceValue = exploreBtn;
             appSo.FindProperty("m_HomeButton").objectReferenceValue = homeBtn;
             appSo.FindProperty("m_Hud").objectReferenceValue = hud.gameObject;
             appSo.FindProperty("m_HudScript").objectReferenceValue = hudScript;
             appSo.FindProperty("m_Guide").objectReferenceValue = guide;
             appSo.FindProperty("m_GuideContent").objectReferenceValue = contentAsset;
-            appSo.FindProperty("m_HomeFact").objectReferenceValue = homeFact;
             appSo.FindProperty("m_MarkerPlacer").objectReferenceValue = placer;
             appSo.FindProperty("m_SpawnTrigger").objectReferenceValue = trigger;
             appSo.ApplyModifiedPropertiesWithoutUndo();
-            if (!BuildPlanner((RectTransform)home.transform, homeSafe, homeMain, planBtn, flow, tmpRes, log, out var plannerSo))
+            if (!BuildPlanner((RectTransform)home.transform, homeSafe, homeMain, flow, tmpRes, log, out var plannerSo))
             {
                 report = log.Append("Scene NOT saved.").ToString();
                 return false;
             }
+            // UI Toolkit (migration Phase 1): theme + the "Smarak UI" UIDocument with the Home screen, drawn above.
+            var homeScreen = UiToolkitBuilder.BuildUi(scene, flow, (VisitPlanner)plannerSo.targetObject, log);
+            if (homeScreen == null)
+            {
+                report = log.Append("Scene NOT saved.").ToString();
+                return false;
+            }
+            var homeScreenSo = new SerializedObject(homeScreen);
             home.transform.SetAsLastSibling(); // above the HUD and the template UI
 
             // Time of day: TimeOfDay on the sun, and a sky tint that darkens/warms only the camera feed. The tint is its
@@ -480,10 +486,10 @@ namespace Smarak.Editor
             log.Append($"time of day: {chips.Length} chips, TimeOfDay on '{estimator.name}'\n");
             log.Append("home screen + AppFlow built (app opens on Home)\n");
 
-            // Every reference must be set, on all five components (array elements included).
+            // Every reference must be set, on all six components (array elements included).
             for (var i = 0; i < chips.Length; i++)
                 if (chips[i] == null) { log.Append($"FAIL: time chip {i} missing\n"); ok = false; }
-            foreach (var target in new[] { so, guideSo, appSo, todSo, plannerSo })
+            foreach (var target in new[] { so, guideSo, appSo, todSo, plannerSo, homeScreenSo })
             {
                 var it = target.GetIterator();
                 for (var enter = true; it.NextVisible(enter); enter = false)
@@ -495,6 +501,8 @@ namespace Smarak.Editor
             LockPortrait(log);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            if (!UiToolkitBuilder.CheckSaved(k_ScenePath, log)) { report = log.ToString(); return false; }
             report = log.Append("built Smarak HUD under '").Append(canvas.name).Append("', scene saved. OK").ToString();
             return true;
         }
@@ -682,11 +690,12 @@ namespace Smarak.Editor
         }
 
         /// <summary>
-        /// The Home screen: opaque full-bleed background (the AR camera keeps running behind it), content in the
-        /// safe area. Title block at the top, a three-step "how it works" panel in the middle, the Explore button
-        /// and disclaimer at the bottom. Returns its CanvasGroup (AppFlow fades it).
+        /// The uGUI Home canvas: opaque full-bleed background (the AR camera keeps running behind it) and an empty main
+        /// page in the safe area. Home itself is drawn on top by the UI Toolkit HomeScreen (UiToolkitBuilder); this canvas
+        /// stays as the host of the planner's Form and Route pages until they move too. Returns its CanvasGroup (AppFlow
+        /// fades it).
         /// </summary>
-        static CanvasGroup BuildHome(Transform canvas, TMP_DefaultControls.Resources res, GuideContent content, out Button explore, out Button plan, out RectTransform safe, out RectTransform main, out TMP_Text fact)
+        static CanvasGroup BuildHome(Transform canvas, out RectTransform safe, out RectTransform main)
         {
             var root = NewRect(k_HomeName, canvas);
             Stretch(root, Vector2.zero, Vector2.one);
@@ -697,82 +706,10 @@ namespace Smarak.Editor
             safe = NewRect("Home Safe Area", root);
             Stretch(safe, Vector2.zero, Vector2.one);
             safe.gameObject.AddComponent<SafeAreaFitter>();
-            // Main page; the planner's Form and Route pages are siblings (VisitPlanner switches them).
+            // Main page (empty: the UI Toolkit Home shows while it is up); the planner's Form and Route pages are
+            // siblings (VisitPlanner switches them).
             main = NewRect("Home Main", safe);
             Stretch(main, Vector2.zero, Vector2.one);
-
-            // Title block, from the top.
-            var eyebrow = Text("Home Eyebrow", main, "AR HERITAGE GUIDE", 26, k_Accent);
-            eyebrow.characterSpacing = 18; eyebrow.fontStyle = FontStyles.Bold;
-            Anchor(eyebrow.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(-2 * k_Margin, 40));
-            var title = Text("Home Title", main, "Smarak", 132, Color.white);
-            title.fontStyle = FontStyles.Bold;
-            Anchor(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(-2 * k_Margin, 160));
-            var tagline = Text("Home Tagline", main, "See the Taj Mahal rebuilt\non your table", 38, new Color(1, 1, 1, 0.82f));
-            Anchor(tagline.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -330), new Vector2(-2 * k_Margin, 110));
-            var rule = NewRect("Home Rule", main);
-            Anchor(rule, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -470), new Vector2(120, 4));
-            var ruleImg = rule.gameObject.AddComponent<Image>();
-            ruleImg.color = k_Accent; ruleImg.raycastTarget = false;
-
-            // "Did you know?" in the band between the rule and the steps; AppFlow picks a fact each time Home shows.
-            var factLabel = Text("Home Fact Label", main, "DID YOU KNOW?", 24, k_Accent);
-            factLabel.characterSpacing = 12; factLabel.fontStyle = FontStyles.Bold;
-            Anchor(factLabel.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -515), new Vector2(-2 * k_Margin, 36));
-            var longestHome = "";
-            foreach (var f in content.homeFacts)
-                if (f.Length > longestHome.Length) longestHome = f;
-            fact = Text("Home Fact", main, longestHome, 30, new Color(1, 1, 1, 0.9f));
-            fact.alignment = TextAlignmentOptions.Top;
-            fact.overflowMode = TextOverflowModes.Ellipsis;
-            Anchor(fact.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -559), new Vector2(-2 * k_Margin - 2 * k_Pad, 150));
-
-            // How it works: three numbered steps, panel sized to its content, centred a little below the middle.
-            var steps = Panel("Home Steps", main);
-            Anchor(steps, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -120), new Vector2(-2 * k_Margin, 0));
-            steps.GetComponent<Image>().raycastTarget = false;
-            var sl = steps.gameObject.AddComponent<VerticalLayoutGroup>();
-            sl.padding = new RectOffset(28, 28, 28, 28);
-            sl.spacing = 24;
-            sl.childControlWidth = sl.childControlHeight = true;
-            sl.childForceExpandWidth = true; sl.childForceExpandHeight = false;
-            var sf = steps.gameObject.AddComponent<ContentSizeFitter>();
-            sf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var stepTexts = new[]
-            {
-                "Point at the printed Smarak marker",
-                "Rebuild it layer by layer",
-                "Lock it, then tap any part to learn its story",
-            };
-            for (var i = 0; i < stepTexts.Length; i++)
-            {
-                var rowRt = NewRect($"Step {i + 1}", steps);
-                Fixed(rowRt.gameObject, 72);
-                var badge = NewRect("Badge", rowRt);
-                Anchor(badge, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(60, 60));
-                var badgeImg = badge.gameObject.AddComponent<Image>();
-                badgeImg.sprite = s_Circle; badgeImg.color = k_Accent; badgeImg.raycastTarget = false;
-                var num = Text("Number", badge, (i + 1).ToString(), 30, k_OnAccent);
-                num.fontStyle = FontStyles.Bold;
-                Stretch(num.rectTransform, Vector2.zero, Vector2.one);
-                var label = Text("Label", rowRt, stepTexts[i], k_BodyFont, Color.white);
-                label.alignment = TextAlignmentOptions.MidlineLeft;
-                Stretch(label.rectTransform, Vector2.zero, Vector2.one);
-                label.rectTransform.offsetMin = new Vector2(84, 0);
-            }
-
-            // Bottom: disclaimer, then the primary button above it.
-            var disclaimer = Text("Home Disclaimer", main, k_Disclaimer, 22, new Color(1, 1, 1, 0.6f));
-            disclaimer.fontStyle = FontStyles.Italic;
-            Anchor(disclaimer.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(-2 * k_Margin, 32));
-            var hint = Text("Home Hint", main, "Keep the Smarak marker handy", k_LabelFont, new Color(1, 1, 1, 0.7f));
-            Anchor(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 300), new Vector2(-2 * k_Margin, 40));
-            explore = Button("Explore Button", main, res, "Explore in AR", true, out var exploreLabel);
-            exploreLabel.fontSizeMax = 36; exploreLabel.fontSize = 36;
-            Anchor((RectTransform)explore.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(-2 * k_Margin, 112));
-            plan = Button("Plan Button", main, res, "Plan My Visit", false, out var planLabel);
-            planLabel.fontSizeMax = 34; planLabel.fontSize = 34;
-            Anchor((RectTransform)plan.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 172), new Vector2(-2 * k_Margin, 112));
             return group;
         }
 

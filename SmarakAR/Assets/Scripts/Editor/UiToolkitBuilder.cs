@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Smarak.AR;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
@@ -10,81 +10,79 @@ using UnityEngine.UIElements;
 namespace Smarak.Editor
 {
     /// <summary>
-    /// UI Toolkit migration Phase 0 (spike). Creates the shared theme assets (Inter + Material Symbols FontAssets,
-    /// PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and adds one "Smarak UI Spike"
-    /// UIDocument to the scene. Leaves the uGUI HUD, Home and AppFlow untouched. Re-runnable.
-    ///
-    /// Batchmode (Unity must be closed): -executeMethod Smarak.Editor.UiToolkitSpikeBuilder.BuildBatch
+    /// UI Toolkit migration, Phase 1: the shared theme assets (Inter + Material Symbols
+    /// FontAssets, PanelTextSettings, PanelSettings at the iPhone 16 393 x 852 pt reference) and the "Smarak UI"
+    /// UIDocument (Root.uxml: Home for now) with <see cref="SafeArea"/> and <see cref="HomeScreen"/>.
+    /// Not run on its own: HudBuilder calls <see cref="BuildUi"/> after it has built the uGUI HUD, the uGUI Home canvas
+    /// (now only the planner pages' host) and AppFlow, so one "Build Demo HUD" run builds everything, in order.
     /// </summary>
-    public static class UiToolkitSpikeBuilder
+    public static class UiToolkitBuilder
     {
-        const string k_ScenePath = "Assets/Scenes/SampleScene.unity";
         const string k_FontSrc = "Assets/Fonts";
         public const string k_ThemeDir = "Assets/UI/Toolkit/Theme";
         public const string k_FontDir = k_ThemeDir + "/Fonts";
         public const string k_PanelSettingsPath = k_ThemeDir + "/SmarakPanelSettings.asset";
         const string k_TextSettingsPath = k_ThemeDir + "/SmarakTextSettings.asset";
         const string k_ThemePath = k_ThemeDir + "/SmarakRuntime.tss";
-        const string k_SpikeUxml = "Assets/UI/Toolkit/Spike/Spike.uxml";
-        public const string k_SpikeName = "Smarak UI Spike";
+        public const string k_RootUxml = "Assets/UI/Toolkit/Root.uxml";
+        public const string k_UiName = "Smarak UI";
+        const string k_OldSpikeName = "Smarak UI Spike"; // Phase 0 throwaway; removed if a scene still has it
         public static readonly Vector2Int k_Reference = new(393, 852); // iPhone 16 in points
 
-        [MenuItem("Smarak/UI Toolkit/Build Spike")]
-        public static void BuildMenu()
+        /// <summary>
+        /// Theme + the "Smarak UI" root object, wired to AppFlow and the planner. The scene must already be open
+        /// (OpenScene unloads unreferenced assets, which would null the theme). Null (with a FAIL line) on any problem.
+        /// </summary>
+        public static HomeScreen BuildUi(Scene scene, AppFlow flow, VisitPlanner planner, System.Text.StringBuilder log)
         {
-            var ok = Build(out var report);
-            Debug.Log(report);
-            EditorUtility.DisplayDialog("UI Toolkit spike", ok ? "Done. See Console." : "FAILED. See Console.", "OK");
-        }
-
-        public static void BuildBatch()
-        {
-            var ok = false;
-            string report;
-            try { ok = Build(out report); }
-            catch (System.Exception e) { report = "[UITK] EXCEPTION " + e; }
-            Debug.Log(report);
-            EditorApplication.Exit(ok ? 0 : 1);
-        }
-
-        static bool Build(out string report)
-        {
-            var log = new System.Text.StringBuilder("[UITK spike]\n");
-            // Open the scene first: OpenScene unloads unreferenced assets, which would null the theme loaded below.
-            var scene = EditorSceneManager.OpenScene(k_ScenePath, OpenSceneMode.Single);
             var panel = BuildTheme(log);
-            if (panel == null) { report = log.Append("FAIL: theme").ToString(); return false; }
-
-            var uxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(k_SpikeUxml);
-            if (uxml == null) { report = log.Append($"FAIL: {k_SpikeUxml} did not import").ToString(); return false; }
+            if (panel == null) return null;
+            var uxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(k_RootUxml);
+            if (uxml == null) { log.Append($"FAIL: {k_RootUxml} did not import\n"); return null; }
 
             foreach (var go in scene.GetRootGameObjects())
-                if (go.name == k_SpikeName) Object.DestroyImmediate(go);
+                if (go.name == k_UiName || go.name == k_OldSpikeName)
+                {
+                    log.Append($"scene: removed old '{go.name}'\n");
+                    Object.DestroyImmediate(go);
+                }
 
-            var spike = new GameObject(k_SpikeName);
-            var doc = spike.AddComponent<UIDocument>();
-            // Serialized fields directly, so the saved scene is exactly what is checked below.
+            var ui = new GameObject(k_UiName);
+            var doc = ui.AddComponent<UIDocument>();
+            // Serialized fields directly, so the saved scene is exactly what is checked in CheckSaved.
             var so = new SerializedObject(doc);
             so.FindProperty("m_PanelSettings").objectReferenceValue = panel;
             so.FindProperty("sourceAsset").objectReferenceValue = uxml;
             so.ApplyModifiedPropertiesWithoutUndo();
-            if (doc.panelSettings != panel) { report = log.Append("FAIL: UIDocument.panelSettings not set").ToString(); return false; }
-            spike.AddComponent<SafeArea>();
-            spike.AddComponent<SpikeScreen>();
-            log.Append($"scene: added '{k_SpikeName}' (UIDocument + SafeArea + SpikeScreen)\n");
+            if (doc.panelSettings != panel) { log.Append("FAIL: UIDocument.panelSettings not set\n"); return null; }
+            ui.AddComponent<SafeArea>();
+            var home = ui.AddComponent<HomeScreen>();
+            var homeSo = new SerializedObject(home);
+            homeSo.FindProperty("m_Flow").objectReferenceValue = flow;
+            homeSo.FindProperty("m_Planner").objectReferenceValue = planner;
+            homeSo.ApplyModifiedPropertiesWithoutUndo();
 
-            EditorSceneManager.MarkSceneDirty(scene);
-            if (!EditorSceneManager.SaveScene(scene)) { report = log.Append("FAIL: scene save").ToString(); return false; }
-            AssetDatabase.SaveAssets();
-            var saved = System.IO.File.ReadAllText(k_ScenePath);
+            // Every element HomeScreen queries must exist in the imported tree.
+            var tree = uxml.Instantiate();
+            foreach (var name in new[] { HomeScreen.k_Screen, HomeScreen.k_Fact, HomeScreen.k_Plan, HomeScreen.k_Explore })
+                if (tree.Q(name) == null) { log.Append($"FAIL: Root.uxml has no element '{name}'\n"); return null; }
+            try { HomeScreen.Populate(tree); }
+            catch (System.NullReferenceException) { log.Append("FAIL: Home.uxml is missing an icon label HomeScreen.Populate sets\n"); return null; }
+            log.Append($"ui toolkit: '{k_UiName}' (UIDocument Root.uxml + SafeArea + HomeScreen) wired to AppFlow + VisitPlanner\n");
+            return home;
+        }
+
+        /// <summary>After the scene is saved: the UIDocument's PanelSettings reference must be in the file.</summary>
+        public static bool CheckSaved(string scenePath, System.Text.StringBuilder log)
+        {
+            var saved = System.IO.File.ReadAllText(scenePath);
             var guid = AssetDatabase.AssetPathToGUID(k_PanelSettingsPath);
             if (!saved.Contains("m_PanelSettings: {fileID: 11400000, guid: " + guid))
             {
-                report = log.Append($"FAIL: saved scene has no PanelSettings reference (persistent={EditorUtility.IsPersistent(panel)})").ToString();
+                log.Append("FAIL: saved scene has no PanelSettings reference on the UIDocument\n");
                 return false;
             }
             log.Append("scene: UIDocument -> SmarakPanelSettings saved\n");
-            report = log.Append("OK").ToString();
             return true;
         }
 
@@ -101,9 +99,11 @@ namespace Smarak.Editor
             foreach (var guid in AssetDatabase.FindAssets("t:StyleSheet", new[] { "Assets/UI/Toolkit" }))
                 AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
 
-            foreach (var c in new[] { SpikeScreen.IcHome, SpikeScreen.IcHand, SpikeScreen.IcExpand, SpikeScreen.IcCollapse, SpikeScreen.IcLayers })
+            var missing = new List<string>();
+            foreach (var c in Icons.All)
                 if (!icons.HasCharacter(c[0], false, true))
-                    log.Append($"WARN icon U+{(int)c[0]:X4} not in Material Symbols\n");
+                    missing.Add($"U+{(int)c[0]:X4}");
+            if (missing.Count > 0) { log.Append($"FAIL: Material Symbols has no glyph for {string.Join(", ", missing)}\n"); return null; }
 
             foreach (var fa in new[] { regular, semi, bold })
             {
@@ -135,11 +135,11 @@ namespace Smarak.Editor
             panel.referenceResolution = k_Reference;
             panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             panel.match = 0f; // match width: 1 panel unit = 1 pt on a 393 pt wide phone
-            panel.sortingOrder = 100;
+            panel.sortingOrder = 100; // above the uGUI canvases
             panel.clearColor = false;
             EditorUtility.SetDirty(panel);
             AssetDatabase.SaveAssets();
-            log.Append($"theme: PanelSettings {k_Reference.x}x{k_Reference.y} match width, Inter R/SB/B + Material Symbols fallback\n");
+            log.Append($"theme: PanelSettings {k_Reference.x}x{k_Reference.y} match width, Inter R/SB/B + Material Symbols fallback, {Icons.All.Length} icons present\n");
             return panel;
         }
 

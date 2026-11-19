@@ -1,0 +1,91 @@
+/* Home layout (Stitch smarak_home_screen_redesign). Sizes are points. Three blocks, spread with space-between. */
+.home-content {
+    flex-grow: 1;
+    justify-content: space-between;
+    padding: 8px 20px 4px 20px;
+}
+
+/* Hero */
+.home-hero { align-items: center; }
+.home-eyebrow { -unity-text-align: middle-left; }
+.home-title-row { margin-top: 14px; align-items: flex-end; }
+.home-title {
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 40px;
+    letter-spacing: -1.2px;
+    color: #FFFFFF;
+}
+.home-title-dot {
+    width: 8px; height: 8px;
+    border-radius: 4px;
+    margin: 0 0 11px 4px;
+    background-color: var(--amber-light);
+}
+.home-tagline {
+    margin-top: 6px;
+    font-size: 17px;
+    color: var(--text-3);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+.home-divider { width: 144px; margin: 16px 0; }
+.home-divider__line { flex-grow: 1; height: 1px; background-color: var(--border-strong); }
+.home-divider__diamond {
+    width: 7px; height: 7px;
+    margin: 0 12px;
+    rotate: 45deg;
+    border-width: 1px;
+    border-color: var(--amber-light);
+    background-color: var(--raised);
+}
+.home-fact-card { align-self: stretch; padding: 16px; }
+.home-fact-icon { font-size: 17px; }
+.home-fact-label { -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset"); color: var(--amber-light); letter-spacing: 1.6px; }
+.home-fact {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--text-3);
+    white-space: normal;
+}
+
+/* Steps: one connector line behind opaque cards, so it shows in the gaps between badges. */
+.home-steps { position: relative; }
+.home-steps__line {
+    position: absolute;
+    left: 29px; top: 30px; bottom: 30px;
+    width: 1px;
+    background-color: var(--amber-line);
+}
+.home-step { padding: 12px; border-radius: var(--radius-m); min-height: 64px; }
+.home-step--next { margin-top: 14px; }
+.home-step__badge {
+    width: 32px; height: 32px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--badge-border);
+    background-color: var(--badge-fill);
+    color: var(--amber-text);
+    -unity-font-definition: url("../Theme/Fonts/Inter Bold.asset");
+    font-size: 13px;
+    -unity-text-align: middle-center;
+}
+.home-step__text { flex-grow: 1; flex-shrink: 1; }
+.home-step__title { font-size: 14px; color: var(--text-2); white-space: normal; }
+.home-step__sub { margin-top: 3px; font-size: 12px; color: var(--subtle); white-space: normal; }
+.home-step__icon { font-size: 19px; color: var(--subtle); flex-shrink: 0; }
+
+/* Footer */
+.home-hint { justify-content: center; }
+.home-hint__icon { font-size: 15px; }
+.home-hint__text { font-size: 13px; color: var(--text-3); }
+.home-plan { margin-top: 12px; }
+.home-explore { margin-top: 10px; }
+.home-btn-icon { font-size: 20px; }
+.home-disclaimer {
+    margin-top: 12px;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    color: var(--subtle);
+    -unity-text-align: middle-center;
+}

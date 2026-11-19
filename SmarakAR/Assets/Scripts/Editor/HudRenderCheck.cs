@@ -190,7 +190,7 @@ namespace Smarak.Editor
                 }
             }
 
-            // 5. Home screen (the app's first screen), if this scene has one.
+            // 5. The uGUI Home canvas (planner pages host), if this scene has one.
             Transform home = null;
             foreach (Transform child in canvas.transform)
                 if (child.name == "Smarak Home") home = child;
@@ -211,18 +211,8 @@ namespace Smarak.Editor
                 if (group != null) group.alpha = 1f;
                 var planner = home.GetComponent<Smarak.AR.VisitPlanner>();
                 if (planner != null) planner.ShowPage(planner.mainPage);
-                // "Did you know?": the tallest home fact must fit (the builder leaves the longest one in place).
-                var homeFact = Find<TMP_Text>(home, "Home Fact");
-                if (homeFact == null || content.homeFacts == null) { log.AppendLine("FAIL: Home Fact text or homeFacts missing"); return false; }
-                {
-                    var w = homeFact.rectTransform.rect.width; var have = homeFact.rectTransform.rect.height;
-                    var need = 0f;
-                    foreach (var f in content.homeFacts) need = Mathf.Max(need, homeFact.GetPreferredValues(f, w, 0f).y);
-                    log.AppendLine($"home fact: tallest needs {need:0} of {have:0} units");
-                    if (need > have + 0.5f) { log.AppendLine("FAIL: a home fact overflows"); return false; }
-                }
-                Shot(cam, rt, dir, "hud_0_home", log);
-                LogTargets(home, scale, log);
+                // Home itself (title, fact, steps, buttons) is UI Toolkit now: UiRenderCheck renders it (uitk_home_*.png).
+                // This canvas only hosts the planner pages below.
 
                 // Planner pages: the form, then a 4-hour Saturday route from the Taj East Gate (demo day).
                 if (planner != null && planner.data != null)

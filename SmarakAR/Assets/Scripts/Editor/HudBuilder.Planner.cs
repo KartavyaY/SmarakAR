@@ -18,7 +18,7 @@ namespace Smarak.Editor
         const float k_TravelRow = 44f;
 
         /// <summary>Builds the pages and wires VisitPlanner on the Home root. False (with a log line) on any problem.</summary>
-        static bool BuildPlanner(RectTransform homeRoot, RectTransform safe, RectTransform main, Button planBtn, AppFlow flow,
+        static bool BuildPlanner(RectTransform homeRoot, RectTransform safe, RectTransform main, AppFlow flow,
                                  TMP_DefaultControls.Resources res, System.Text.StringBuilder log, out SerializedObject plannerSo)
         {
             plannerSo = null;
@@ -234,7 +234,6 @@ namespace Smarak.Editor
             plannerSo.FindProperty("m_MainPage").objectReferenceValue = main.gameObject;
             plannerSo.FindProperty("m_FormPage").objectReferenceValue = form.gameObject;
             plannerSo.FindProperty("m_RoutePage").objectReferenceValue = route.gameObject;
-            plannerSo.FindProperty("m_PlanButton").objectReferenceValue = planBtn;
             plannerSo.FindProperty("m_FormBack").objectReferenceValue = formBack;
             SetArray(plannerSo, "m_StartChips", startChips);
             SetArray(plannerSo, "m_HourChips", hourChips);

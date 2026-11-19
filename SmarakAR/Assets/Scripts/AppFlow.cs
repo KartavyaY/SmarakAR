@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -9,6 +8,9 @@ namespace Smarak.AR
 {
     /// <summary>
     /// Top-level screens in the single AR scene: Home (opaque, full screen) and AR (the existing HUD).
+    /// Home is drawn by <see cref="HomeScreen"/> (UI Toolkit), which polls <see cref="homeAlpha"/> and
+    /// <see cref="homeFact"/>; <see cref="m_Home"/> is the old uGUI Home canvas, which still hosts the planner's Form
+    /// and Route pages and fades with the same alpha.
     /// The AR session keeps running behind Home so going back to AR is instant and ARKit is never
     /// reconfigured; only placement and touch interaction are paused while Home is up:
     /// <list type="bullet">
@@ -21,7 +23,7 @@ namespace Smarak.AR
     /// to whatever the HUD's Lock state says.
     /// </summary>
     /// <remarks>
-    /// Built and wired by Smarak > Build Demo HUD (HudBuilder); references are serialized.
+    /// Built and wired by Smarak > Build Demo HUD (HudBuilder + UiToolkitBuilder); references are serialized.
     /// Runs after the default order so SmarakHUD.Start has run before Start here deactivates the HUD.
     /// </remarks>
     [DefaultExecutionOrder(100)]
@@ -29,9 +31,10 @@ namespace Smarak.AR
     {
         public enum AppScreen { Home, AR }
 
-        [SerializeField] CanvasGroup m_Home;
-        [SerializeField] Button m_ExploreButton;
-        [SerializeField] Button m_HomeButton;
+        [SerializeField, Tooltip("uGUI Home canvas: opaque backdrop + the planner's Form/Route pages.")]
+        CanvasGroup m_Home;
+        [SerializeField, Tooltip("House button on the uGUI HUD.")]
+        Button m_HomeButton;
         [SerializeField] GameObject m_Hud;
         [SerializeField] SmarakHUD m_HudScript;
         [SerializeField] GuideController m_Guide;
@@ -39,7 +42,6 @@ namespace Smarak.AR
         [SerializeField] ARInteractorSpawnTrigger m_SpawnTrigger;
 
         [SerializeField] TextAsset m_GuideContent;
-        [SerializeField] TMP_Text m_HomeFact;
         [SerializeField, Tooltip("Seconds for the Home screen to fade in or out.")]
         float m_FadeSeconds = 0.25f;
 
@@ -50,18 +52,14 @@ namespace Smarak.AR
         int m_LastFact = -1;
 
         public AppScreen current => m_Screen;
+        /// <summary>Home opacity, 0 (AR) to 1 (Home); fades both ways. Home views show while this is above 0.</summary>
+        public float homeAlpha => m_Home.alpha;
+        /// <summary>The "Did you know?" fact for this visit to Home (a new one on every EnterHome), or null.</summary>
+        public string homeFact { get; private set; }
 
-        void OnEnable()
-        {
-            m_ExploreButton.onClick.AddListener(ShowAR);
-            m_HomeButton.onClick.AddListener(ShowHome);
-        }
+        void OnEnable() => m_HomeButton.onClick.AddListener(ShowHome);
 
-        void OnDisable()
-        {
-            m_ExploreButton.onClick.RemoveListener(ShowAR);
-            m_HomeButton.onClick.RemoveListener(ShowHome);
-        }
+        void OnDisable() => m_HomeButton.onClick.RemoveListener(ShowHome);
 
         void Awake()
         {
@@ -90,8 +88,8 @@ namespace Smarak.AR
             m_Screen = AppScreen.AR;
             m_Target = 0f;
             m_ArPending = true;
-            // Home keeps swallowing touches while it fades (no taps reach a half-hidden HUD or the table), but its
-            // button can't be pressed twice. AR itself comes on in FinishAR, after the fade.
+            // Home keeps swallowing touches while it fades (no taps reach a half-hidden HUD or the table); a second
+            // Explore tap returns above. AR itself comes on in FinishAR, after the fade.
             m_Home.interactable = false;
         }
 
@@ -135,13 +133,13 @@ namespace Smarak.AR
         /// <summary>"Did you know?": a random home fact, never the same one twice in a row.</summary>
         void ShowNextFact()
         {
-            if (m_HomeFact == null || m_HomeFacts == null || m_HomeFacts.Length == 0)
+            if (m_HomeFacts == null || m_HomeFacts.Length == 0)
                 return;
             var i = Random.Range(0, m_HomeFacts.Length);
             if (m_HomeFacts.Length > 1 && i == m_LastFact)
                 i = (i + 1 + Random.Range(0, m_HomeFacts.Length - 1)) % m_HomeFacts.Length;
             m_LastFact = i;
-            m_HomeFact.text = m_HomeFacts[i];
+            homeFact = m_HomeFacts[i];
         }
 
         void Update()

@@ -1,15 +1,28 @@
-/* Heritage Lens tokens (Stitch "UI Redesign"). 1 px = 1 iPhone point (PanelSettings 393 x 852, match width). */
+/* Heritage Lens tokens (Stitch "UI Redesign"). 1 px = 1 iPhone point (PanelSettings 393 x 852, match width).
+   Every surface is OPAQUE (user's call, 19 Nov): UI Toolkit blends in linear space, so translucent dark fills
+   render grey. Stitch's tinted fills (amber 10-40%, zinc-900/50) are pre-composited over --bg in sRGB below. */
 :root {
     --bg: #09090B;
     --surface: #121215;
-    --surface-glass: rgba(18, 18, 21, 0.92);
     --raised: #18181B;
+    --control: #1F1F23;          /* zinc-800/80 over --bg: secondary buttons */
     --border: #27272A;
     --border-strong: #3F3F46;
     --amber: #F59E0B;
     --amber-light: #FBBF24;
+    --amber-soft: #FDE68A;       /* amber-200: highlighted words */
+    --amber-text: #FCD34D;       /* amber-300: text on amber tints */
+    --amber-tint: #211809;       /* amber 10% over --bg */
+    --amber-tint-border: #442E0A;/* amber 25% over --bg */
+    --badge-fill: #2D240D;       /* amber-400 15% over --surface */
+    --badge-border: #6F571B;     /* amber-400 40% over --surface */
+    --amber-line: #4A360F;       /* step connector */
+    --on-amber: #09090B;
     --text: #FAFAFA;
+    --text-2: #E4E4E7;           /* zinc-200 */
+    --text-3: #D4D4D8;           /* zinc-300 */
     --muted: #A1A1AA;
+    --subtle: #8B8B94;           /* zinc-500 lifted to 4.5:1 on --surface */
     --live: #10B981;
     --radius-s: 8px;
     --radius-m: 12px;

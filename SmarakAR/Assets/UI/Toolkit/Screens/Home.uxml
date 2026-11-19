@@ -1,0 +1,81 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Home, per UI Redesign/smarak_home_screen_redesign. Icons and the fact text are set by HomeScreen.Populate. -->
+    <Style src="../Theme/Tokens.uss" />
+    <Style src="../Theme/Components.uss" />
+    <Style src="Home.uss" />
+    <ui:VisualElement name="home-screen" class="screen screen--opaque">
+        <ui:VisualElement name="home-safe" class="safe-area" picking-mode="Ignore">
+            <ui:VisualElement name="home-content" class="home-content" picking-mode="Ignore">
+
+                <ui:VisualElement name="home-hero" class="home-hero" picking-mode="Ignore">
+                    <ui:VisualElement class="row pill pill--amber" picking-mode="Ignore">
+                        <ui:VisualElement class="dot dot--amber" picking-mode="Ignore" />
+                        <ui:Label text="AR HERITAGE GUIDE" class="eyebrow home-eyebrow gap" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row home-title-row" picking-mode="Ignore">
+                        <ui:Label text="Smarak" class="home-title" picking-mode="Ignore" />
+                        <ui:VisualElement class="home-title-dot" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label text="See the &lt;color=#FDE68A&gt;Taj Mahal&lt;/color&gt; rebuilt on your table" class="home-tagline" picking-mode="Ignore" />
+                    <ui:VisualElement class="row home-divider" picking-mode="Ignore">
+                        <ui:VisualElement class="home-divider__line" picking-mode="Ignore" />
+                        <ui:VisualElement class="home-divider__diamond" picking-mode="Ignore" />
+                        <ui:VisualElement class="home-divider__line" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="home-fact-card" class="card home-fact-card" picking-mode="Ignore">
+                        <ui:VisualElement class="row" picking-mode="Ignore">
+                            <ui:Label name="home-fact-icon" class="icon icon--amber home-fact-icon" picking-mode="Ignore" />
+                            <ui:Label text="DID YOU KNOW?" class="eyebrow home-fact-label gap" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="home-fact" class="home-fact" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="home-steps" class="home-steps" picking-mode="Ignore">
+                    <ui:VisualElement class="home-steps__line" picking-mode="Ignore" />
+                    <ui:VisualElement class="card row home-step" picking-mode="Ignore">
+                        <ui:Label text="1" class="home-step__badge" picking-mode="Ignore" />
+                        <ui:VisualElement class="home-step__text gap-l" picking-mode="Ignore">
+                            <ui:Label text="Point at the printed Smarak marker" class="home-step__title" picking-mode="Ignore" />
+                            <ui:Label text="Or tap any flat table" class="home-step__sub" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="step-icon-1" class="icon home-step__icon gap" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card row home-step home-step--next" picking-mode="Ignore">
+                        <ui:Label text="2" class="home-step__badge" picking-mode="Ignore" />
+                        <ui:VisualElement class="home-step__text gap-l" picking-mode="Ignore">
+                            <ui:Label text="Rebuild it layer by layer" class="home-step__title" picking-mode="Ignore" />
+                            <ui:Label text="Base, walls, domes, then minarets" class="home-step__sub" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="step-icon-2" class="icon home-step__icon gap" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="card row home-step home-step--next" picking-mode="Ignore">
+                        <ui:Label text="3" class="home-step__badge" picking-mode="Ignore" />
+                        <ui:VisualElement class="home-step__text gap-l" picking-mode="Ignore">
+                            <ui:Label text="Lock it, then tap any part to learn its story" class="home-step__title" picking-mode="Ignore" />
+                            <ui:Label text="Ask the guide your questions" class="home-step__sub" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="step-icon-3" class="icon home-step__icon gap" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="home-footer" class="home-footer" picking-mode="Ignore">
+                    <ui:VisualElement class="row home-hint" picking-mode="Ignore">
+                        <ui:Label name="home-hint-icon" class="icon icon--amber home-hint__icon" picking-mode="Ignore" />
+                        <ui:Label text="Keep the Smarak marker handy" class="home-hint__text gap-s" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Button name="plan-button" class="btn btn--secondary home-plan">
+                        <ui:Label name="plan-icon" class="icon home-btn-icon" picking-mode="Ignore" />
+                        <ui:Label text="Plan My Visit" class="btn__label gap" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="explore-button" class="btn btn--primary home-explore">
+                        <ui:Label name="explore-icon" class="icon home-btn-icon" picking-mode="Ignore" />
+                        <ui:Label text="Explore in AR" class="btn__label gap" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Label name="home-disclaimer" text="Interpretation, not a survey-accurate model" class="home-disclaimer" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

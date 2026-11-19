@@ -1,0 +1,119 @@
+/* Shared components (UI Toolkit migration). Device-proven in the Phase 0 spike: fonts, icons, the baked gradient,
+   drop-shadow glow, 1 px borders, radii. USS has no gap and no :first-child: put .gap on every item after the first. */
+
+.screen {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    -unity-font-definition: url("Fonts/Inter Regular.asset");
+    color: var(--text);
+    font-size: 15px;
+}
+.screen--opaque { background-color: var(--bg); } /* full-bleed: swallows every touch while shown */
+.safe-area { flex-grow: 1; }                     /* SafeArea.cs pads every .safe-area from Screen.safeArea */
+
+.row { flex-direction: row; align-items: center; }
+.gap { margin-left: var(--space-2); }
+.gap-s { margin-left: 6px; }
+.gap-l { margin-left: 14px; }
+.spacer { flex-grow: 1; }
+
+Label { padding: 0; margin: 0; }
+
+.icon {
+    -unity-font-definition: url("Fonts/Material Symbols.asset");
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}
+.icon--amber { color: var(--amber-light); }
+
+.eyebrow {
+    -unity-font-definition: url("Fonts/Inter SemiBold.asset");
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--amber-text);
+}
+
+.pill {
+    padding: 4px 12px;
+    border-radius: 12px;
+    border-width: 1px;
+}
+.pill--amber {
+    background-color: var(--amber-tint);
+    border-color: var(--amber-tint-border);
+}
+.dot { width: 6px; height: 6px; border-radius: 3px; }
+.dot--amber { background-color: var(--amber-light); }
+
+.card {
+    background-color: var(--surface);
+    border-width: 1px;
+    border-color: var(--border);
+    border-radius: var(--radius-l);
+}
+
+.btn {
+    margin: 0;
+    padding: 0 16px;
+    height: 48px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    border-width: 0;
+    border-radius: var(--radius-m);
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 15px;
+    -unity-font-definition: url("Fonts/Inter SemiBold.asset");
+    color: var(--text);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+}
+.btn:hover { background-color: rgba(0, 0, 0, 0); } /* default theme tints hover; touch has no hover */
+.btn:active { scale: 0.98 0.98; opacity: 0.9; }
+.btn__label { -unity-font-definition: url("Fonts/Inter SemiBold.asset"); font-size: 15px; }
+.btn--primary {
+    /* USS in 6000.6 rejects linear-gradient() for background-image: baked 9-slice gradient sprite instead. */
+    height: 52px;
+    color: var(--on-amber);
+    background-image: url("../../Generated/AmberGradient.png");
+    -unity-slice-scale: 0.4px;
+    filter: drop-shadow(0px 4px 14px rgba(245, 158, 11, 0.45));
+}
+.btn--primary:hover { background-color: rgba(0, 0, 0, 0); }
+.btn--primary .btn__label, .btn--primary .icon { color: var(--on-amber); }
+.btn--primary .btn__label { font-size: 16px; }
+.btn--secondary {
+    background-color: var(--control);
+    border-width: 1px;
+    border-color: var(--border-strong);
+}
+.btn--secondary:hover { background-color: var(--control); }
+.btn--secondary .icon { color: var(--text-3); }
+.btn--outline {
+    border-width: 1px;
+    border-color: var(--border-strong);
+}
+.btn--round {
+    width: 44px; height: 44px;
+    padding: 0;
+    border-radius: 22px;
+    border-width: 1px;
+    border-color: var(--border-strong);
+    background-color: var(--raised);
+}
+.btn--round:hover { background-color: var(--raised); }
+
+.slider { height: 44px; margin: 0; padding: 0; }
+.slider #unity-drag-container { height: 44px; }
+.slider #unity-tracker {
+    height: 4px; top: 50%; margin-top: -2px;
+    background-color: var(--border-strong);
+    border-width: 0; border-radius: 2px;
+}
+.slider #unity-fill { background-color: var(--amber); border-radius: 2px; }
+.slider #unity-dragger {
+    width: 22px; height: 22px; top: 50%; margin-top: -11px;
+    background-color: var(--amber-light);
+    border-width: 2px; border-color: #FFFFFF; border-radius: 11px;
+}
+.slider #unity-dragger-border { display: none; }

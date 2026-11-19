@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- One UIDocument ("Smarak UI") for every UI Toolkit screen. Screens are toggled with display, never SetActive.
+         Hosts ignore picking so empty space reaches the AR view; each screen decides what it swallows. -->
+    <Style src="Theme/Tokens.uss" />
+    <Style src="Theme/Components.uss" />
+    <ui:Template name="Home" src="Screens/Home.uxml" />
+    <ui:Instance template="Home" name="home-host" class="screen" picking-mode="Ignore" />
+</ui:UXML>

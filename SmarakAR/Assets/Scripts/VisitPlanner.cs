@@ -9,8 +9,9 @@ using UnityEngine.UI;
 namespace Smarak.AR
 {
     /// <summary>
-    /// "Plan My Visit", inside the Home screen: three pages under Home's safe area (Main, Form, Route) that this
-    /// component switches between. The form picks a start point, the time available and the day (Today / Tomorrow);
+    /// "Plan My Visit", inside the uGUI Home canvas: three pages under its safe area (Main, Form, Route) that this
+    /// component switches between. Main is empty: the UI Toolkit <see cref="HomeScreen"/> draws Home on top while Main
+    /// is up, and its Plan My Visit button calls <see cref="OpenForm"/>. The form picks a start point, the time available and the day (Today / Tomorrow);
     /// the route page lists the stops <see cref="RoutePlanner"/> picks, with arrival times, time to spend and travel
     /// between them. A stop with an AR reconstruction (the Taj) gets "View in AR", which goes to AR via AppFlow.
     /// "Directions" opens Google Maps with the whole route. Tapping a stop row opens it (one at a time) to show a short
@@ -52,9 +53,12 @@ namespace Smarak.AR
         public GameObject formPage => m_FormPage;
         public GameObject routePage => m_RoutePage;
         public PlannerData data => m_Parsed ??= m_Data != null ? PlannerData.Parse(m_Data.text) : null;
+        /// <summary>False when the planner data is missing or invalid: Home hides Plan My Visit.</summary>
+        public bool hasData => data != null;
+        /// <summary>True on the main page, i.e. no planner page is up and the (UI Toolkit) Home shows.</summary>
+        public bool onMainPage => m_MainPage.activeSelf;
 
-        [Header("Main / form")]
-        [SerializeField] Button m_PlanButton;
+        [Header("Form")]
         [SerializeField] Button m_FormBack;
         [SerializeField] Button[] m_StartChips;
         [SerializeField] Button[] m_HourChips;
@@ -107,7 +111,6 @@ namespace Smarak.AR
             if (m_Parsed == null)
             {
                 Debug.LogWarning("VisitPlanner: planner data missing or invalid; Plan My Visit is hidden.", this);
-                m_PlanButton.gameObject.SetActive(false);
             }
             m_StopTemplate.SetActive(false);
             m_TravelTemplate.SetActive(false);
@@ -116,7 +119,6 @@ namespace Smarak.AR
 
         void OnEnable()
         {
-            Listen(m_PlanButton, () => ShowPage(m_FormPage));
             Listen(m_FormBack, () => ShowPage(m_MainPage));
             Listen(m_RouteBack, () => ShowPage(m_FormPage));
             Listen(m_MakeRoute, MakeRoute);
@@ -145,6 +147,9 @@ namespace Smarak.AR
             b.onClick.AddListener(a);
             m_Listeners.Add((b, a));
         }
+
+        /// <summary>Plan My Visit (Home): the form page.</summary>
+        public void OpenForm() => ShowPage(m_FormPage);
 
         public void ShowPage(GameObject page)
         {
